@@ -1,9 +1,16 @@
-import { Link } from "@inertiajs/react";
+import { Link, usePage } from "@inertiajs/react";
 import { Clock, Mail, MapPin, ShieldCheck } from "lucide-react";
 import { TRUST_INFO } from "@/data/trust";
 import { TrustEmblem } from "./TrustEmblem";
+import { SocialLinks } from "./SocialLinks";
+import type { SharedPageProps } from "@/types/trust";
 
 export function Footer() {
+  const { props } = usePage<SharedPageProps>();
+  const mapDirections =
+    props.siteSettings?.map_location?.directions_url ||
+    TRUST_INFO.address.mapsQueryUrl;
+
   return (
     <footer className="bg-maroon text-amber-50 border-t border-amber-900/40">
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
@@ -27,56 +34,57 @@ export function Footer() {
               <ShieldCheck className="h-4 w-4 text-amber-400 shrink-0" />
               <span>Reg. u/s 332(8) &amp; 354(4) • TY 2026-27 to 2028-29</span>
             </div>
+            <div className="pt-1">
+              <span className="block text-xs font-semibold uppercase tracking-wider text-amber-300 mb-2">
+                Follow Us
+              </span>
+              <SocialLinks variant="dark" />
+            </div>
           </div>
 
           <div>
             <h3 className="font-serif text-base font-semibold text-white mb-4">
-              Quick Navigation
+              Explore &amp; Community
             </h3>
-            <ul className="space-y-2.5 text-sm text-amber-100/80">
+            <ul className="space-y-2 text-sm text-amber-100/80">
               <li>
-                <Link href="/" className="hover:text-white transition-colors">
-                  Home
+                <Link href="/about" className="hover:text-white transition-colors">
+                  About Us, Objectives &amp; Team
                 </Link>
               </li>
               <li>
-                <Link
-                  href="/about"
-                  className="hover:text-white transition-colors"
-                >
-                  About &amp; Trustees
+                <Link href="/activities" className="hover:text-white transition-colors">
+                  Latest &amp; Recent Activities
                 </Link>
               </li>
               <li>
-                <Link
-                  href="/programs"
-                  className="hover:text-white transition-colors"
-                >
-                  Religious &amp; Charitable Seva
+                <Link href="/events" className="hover:text-white transition-colors">
+                  Upcoming Events
                 </Link>
               </li>
               <li>
-                <Link
-                  href="/transparency"
-                  className="hover:text-white transition-colors"
-                >
-                  Compliance &amp; Transparency
+                <Link href="/gallery" className="hover:text-white transition-colors">
+                  Photo Gallery
                 </Link>
               </li>
               <li>
-                <Link
-                  href="/donate"
-                  className="hover:text-white transition-colors"
-                >
-                  Support / Donate
+                <Link href="/videos" className="hover:text-white transition-colors">
+                  YouTube Videos
                 </Link>
               </li>
               <li>
-                <Link
-                  href="/contact"
-                  className="hover:text-white transition-colors"
-                >
-                  Contact &amp; Visit Mandir
+                <Link href="/donors" className="hover:text-white transition-colors">
+                  List of Donors
+                </Link>
+              </li>
+              <li>
+                <Link href="/membership" className="hover:text-white transition-colors">
+                  Membership Application Form
+                </Link>
+              </li>
+              <li>
+                <Link href="/donate" className="hover:text-white transition-colors">
+                  Support / Donate Online
                 </Link>
               </li>
             </ul>
@@ -84,10 +92,24 @@ export function Footer() {
 
           <div>
             <h3 className="font-serif text-base font-semibold text-white mb-4">
-              Daily Darshan &amp; Aarti
+              Portals &amp; Daily Darshan
             </h3>
+            <div className="mb-4 flex flex-wrap gap-2">
+              <Link
+                href="/member/login"
+                className="rounded-full bg-amber-500 px-3.5 py-1.5 text-xs font-bold text-stone-950 hover:bg-amber-400 transition-colors"
+              >
+                Member Login
+              </Link>
+              <Link
+                href="/admin/login"
+                className="rounded-full border border-amber-500/50 px-3.5 py-1.5 text-xs font-semibold text-amber-100 hover:bg-amber-900/60 transition-colors"
+              >
+                Admin Login
+              </Link>
+            </div>
             <ul className="space-y-2.5 text-sm text-amber-100/80">
-              {TRUST_INFO.darshanTimings.slice(0, 4).map((slot) => (
+              {TRUST_INFO.darshanTimings.slice(0, 3).map((slot) => (
                 <li key={slot.label} className="flex items-start gap-2">
                   <Clock
                     className="h-4 w-4 text-amber-400 mt-0.5 shrink-0"
@@ -136,12 +158,12 @@ export function Footer() {
                 </a>
               </div>
               <a
-                href={TRUST_INFO.address.mapsQueryUrl}
+                href={mapDirections}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-block mt-2 text-xs font-semibold text-amber-300 underline underline-offset-4 hover:text-white"
               >
-                View Madhinath Location on Maps →
+                View Madhinath Location on Google Maps →
               </a>
             </div>
           </div>

@@ -1,0 +1,401 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Mail\TrustActionMail;
+use App\Models\Activity;
+use App\Models\AppointmentLetter;
+use App\Models\Donation;
+use App\Models\EmailLog;
+use App\Models\Event;
+use App\Models\MemberProfile;
+use App\Models\MembershipApplication;
+use App\Models\Notice;
+use App\Models\TeamMember;
+use App\Models\Testimonial;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\TestCase;
+
+class TrustPortalExpansionTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_all_new_public_pages_render_and_seed_data_works(): void
+    {
+        $this->seed();
+
+        $this->get('/')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Home')
+                ->has('aboutNgo')
+                ->has('presidentMessage')
+                ->has('objectives')
+                ->has('upcomingEvents')
+                ->has('latestActivity')
+                ->has('testimonials')
+            );
+
+        $this->get('/about')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('About')
+                ->has('teamMembers')
+                ->has('objectives')
+                ->has('presidentMessage')
+            );
+
+        $this->get('/activities')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('Activities/Index'));
+
+        $activity = Activity::firstOrFail();
+        $this->get("/activities/{$activity->slug}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('Activities/Show'));
+
+        $this->get('/events')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('Events/Index'));
+
+        $this->get('/gallery')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('Gallery/Index'));
+
+        $this->get('/videos')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('Videos/Index'));
+
+        $this->get('/donors')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('Donors/Index'));
+
+        $this->get('/membership')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('Membership/Apply'));
+    }
+
+    public function test_auth_portals_and_role_isolation(): void
+    {
+        $admin = User::create([
+            'name' => 'Admin User',
+            'email' => 'admin@example.com',
+            'password' => Hash::make('secret123'),
+            'role' => 'admin',
+            'is_active' => true,
+        ]);
+
+        $member = User::create([
+            'name' => 'Member User',
+            'email' => 'member@example.com',
+            'password' => Hash::make('secret123'),
+            'role' => 'member',
+            'is_active' => true,
+        ]);
+
+        // Guest redirects
+        $this->get('/admin')->assertRedirect('/admin/login');
+        $this->get('/member')->assertRedirect('/member/login');
+
+        // Member cannot log in via admin portal
+        $this->post('/admin/login', [
+            'email' => $member->email,
+            'password' => 'secret123',
+        ])->assertSessionHasErrors('email');
+
+        // Member login succeeds on member portal & blocks /admin
+        $this->post('/member/login', [
+            'email' => $member->email,
+            'password' => 'secret123',
+        ])->assertRedirect('/member');
+
+        $this->get('/admin')->assertRedirect('/member');
+
+        $this->post('/logout')->assertRedirect('/member/login');
+
+        // Admin login succeeds on admin portal
+        $this->post('/admin/login', [
+            'email' => $admin->email,
+            'password' => 'secret123',
+        ])->assertRedirect('/admin');
+
+        $this->get('/admin')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('Admin/Dashboard'));
+    }
+
+    public function test_membership_application_approval_id_card_and_appointment_letter_flow(): void
+    {
+        Mail::fake();
+
+        $admin = User::create([
+            'name' => 'Admin',
+            'email' => 'admin@example.com',
+            'password' => Hash::make('secret123'),
+            'role' => 'admin',
+            'is_active' => true,
+        ]);
+
+        // Public submits membership application
+        $this->post('/membership', [
+            'name' => 'Suresh Pandey',
+            'email' => 'suresh@example.com',
+            'phone' => '+91 98111 00001',
+            'address' => '12, Civil Lines',
+            'city' => 'Bareilly',
+            'state' => 'Uttar Pradesh',
+            'pincode' => '243001',
+            'membership_tier' => 'Life Member',
+            'seva_interest' => 'Gau Seva & Fodder Support',
+        ])->assertRedirect()->assertSessionHas('success');
+
+        $application = MembershipApplication::where('email', 'suresh@example.com')->firstOrFail();
+        $this->assertSame('pending', $application->status);
+
+        Mail::assertSent(TrustActionMail::class, 2);
+
+        // Admin approves application -> creates member + profile + issues ready-made ID card
+        $this->actingAs($admin)
+            ->post("/admin/membership-applications/{$application->id}/approve", [
+                'designation' => 'Gau Seva Lead',
+                'issue_id_card' => true,
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $application->refresh();
+        $this->assertSame('approved', $application->status);
+
+        $memberUser = User::where('email', 'suresh@example.com')->firstOrFail();
+        $profile = MemberProfile::where('user_id', $memberUser->id)->firstOrFail();
+        $this->assertSame('issued', $profile->id_card_status);
+
+        // Admin issues Appointment Letter
+        $this->actingAs($admin)
+            ->post('/admin/appointment-letters', [
+                'user_id' => $memberUser->id,
+                'role_title' => 'Gau Seva Lead',
+                'department' => 'Gau Seva Committee',
+                'effective_date' => now()->toDateString(),
+                'terms_summary' => 'Coordinate weekly Gau Seva fodder support.',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $letter = AppointmentLetter::where('user_id', $memberUser->id)->firstOrFail();
+
+        // Public QR verification for ID Card works
+        $this->get("/verify/member/{$profile->membership_number}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Verify/Member')
+                ->where('found', true)
+            );
+
+        // Member downloads ready-made ID Card PDF & Appointment Letter PDF
+        $this->actingAs($memberUser)
+            ->get('/member/id-card/pdf')
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+
+        $this->actingAs($memberUser)
+            ->get("/member/appointment-letters/{$letter->id}/pdf")
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+    }
+
+    public function test_online_and_cash_donations_receipts_and_donor_list(): void
+    {
+        Mail::fake();
+
+        $admin = User::create([
+            'name' => 'Admin',
+            'email' => 'admin@example.com',
+            'password' => Hash::make('secret123'),
+            'role' => 'admin',
+            'is_active' => true,
+        ]);
+
+        // Public online pledge with donor info
+        $this->post('/donate/pledge', [
+            'amount' => 5100,
+            'frequency' => 'One-Time',
+            'cause' => 'Annadan & Mangalwar Bhandara Seva',
+            'donor_name' => 'Kavita Sharma',
+            'donor_email' => 'kavita@example.com',
+            'donor_city' => 'Bareilly',
+            'transaction_ref' => 'UPI99887766',
+            'show_in_donor_list' => true,
+        ])->assertRedirect()->assertSessionHas('pledge');
+
+        $onlineDonation = Donation::where('donor_email', 'kavita@example.com')->firstOrFail();
+        $this->assertSame('pledged', $onlineDonation->status);
+
+        // Admin verifies online pledge & issues receipt
+        $this->actingAs($admin)
+            ->post("/admin/donations/{$onlineDonation->id}/issue-receipt")
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $onlineDonation->refresh();
+        $this->assertSame('receipt_issued', $onlineDonation->status);
+        $this->assertNotNull($onlineDonation->receipt_number);
+
+        // Admin records cash donation & instant receipt
+        $this->actingAs($admin)
+            ->post('/admin/donations/cash', [
+                'donor_name' => 'Mohan Lal',
+                'donor_email' => 'mohan@example.com',
+                'amount' => 2100,
+                'cause' => 'Gau Seva & Fodder Support',
+                'payment_mode' => 'cash',
+                'cash_book_ref' => 'CB-101',
+                'collected_by' => 'Treasurer',
+                'show_in_donor_list' => true,
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $cashDonation = Donation::where('payment_mode', 'cash')->firstOrFail();
+        $this->assertStringStartsWith('HDT-CASH/', (string) $cashDonation->receipt_number);
+
+        // Download Cash Donation Receipt PDF
+        $this->actingAs($admin)
+            ->get("/admin/donations/{$cashDonation->id}/receipt-pdf")
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+
+        // Verify Receipt QR URL
+        $this->get("/verify/receipt/{$cashDonation->receipt_number}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Verify/Receipt')
+                ->where('found', true)
+            );
+
+        // Both donors appear on public List of Donors
+        $this->get('/donors')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Donors/Index')
+                ->has('donors', 2)
+            );
+    }
+
+    public function test_notice_system_broadcast_and_member_read_tracking(): void
+    {
+        Mail::fake();
+
+        $admin = User::create([
+            'name' => 'Admin',
+            'email' => 'admin@example.com',
+            'password' => Hash::make('secret123'),
+            'role' => 'admin',
+            'is_active' => true,
+        ]);
+
+        $member = User::create([
+            'name' => 'Member',
+            'email' => 'member@example.com',
+            'password' => Hash::make('secret123'),
+            'role' => 'member',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($admin)
+            ->post('/admin/notices', [
+                'title' => 'Emergency Bhandara Volunteers Needed',
+                'body' => 'Please report at 4:00 PM on Tuesday.',
+                'category' => 'Urgent',
+                'audience' => 'all_members',
+                'is_pinned' => true,
+                'send_email' => true,
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $notice = Notice::firstOrFail();
+        Mail::assertSent(TrustActionMail::class, fn (TrustActionMail $mail) => $mail->hasTo('member@example.com'));
+        $this->assertGreaterThan(0, EmailLog::where('action_name', 'member_notice_published')->count());
+
+        $this->actingAs($member)
+            ->post("/member/notices/{$notice->id}/read")
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('notice_reads', [
+            'notice_id' => $notice->id,
+            'user_id' => $member->id,
+        ]);
+    }
+
+    public function test_admin_cms_modules_and_email_on_inquiry(): void
+    {
+        Mail::fake();
+
+        $admin = User::create([
+            'name' => 'Admin',
+            'email' => 'admin@example.com',
+            'password' => Hash::make('secret123'),
+            'role' => 'admin',
+            'is_active' => true,
+        ]);
+
+        $this->post('/contact', [
+            'name' => 'Deepak Verma',
+            'email' => 'deepak@example.com',
+            'interest' => 'Annadan & Bhandara Support',
+            'message' => 'Want to sponsor Tuesday prasad.',
+        ])->assertRedirect();
+
+        Mail::assertSent(TrustActionMail::class, 2);
+
+        $this->actingAs($admin)->post('/admin/videos', [
+            'title' => 'Evening Aarti Live',
+            'youtube_url' => 'https://youtu.be/dQw4w9WgXcQ',
+            'category' => 'Aarti & Bhajan',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('videos', ['youtube_id' => 'dQw4w9WgXcQ']);
+
+        $this->actingAs($admin)->post('/admin/events', [
+            'title' => 'Ram Navami Utsav',
+            'category' => 'Mahotsav',
+            'summary' => 'Special puja and prasad.',
+            'event_date' => now()->addDays(10)->toDateString(),
+            'venue' => '181 Madhinath, Bareilly',
+            'status' => 'upcoming',
+        ])->assertRedirect();
+
+        $this->assertSame(1, Event::where('title', 'Ram Navami Utsav')->count());
+
+        $this->actingAs($admin)->post('/admin/activities', [
+            'title' => 'Blanket Seva Camp',
+            'category' => 'Welfare Drive',
+            'summary' => 'Distributed 200 blankets.',
+            'activity_date' => now()->toDateString(),
+        ])->assertRedirect();
+
+        $this->assertSame(1, Activity::where('title', 'Blanket Seva Camp')->count());
+
+        $this->actingAs($admin)->post('/admin/team', [
+            'name' => 'Shri Hari Mohan',
+            'designation' => 'Vice President',
+            'role_group' => 'Executive',
+        ])->assertRedirect();
+
+        $this->assertSame(1, TeamMember::where('name', 'Shri Hari Mohan')->count());
+
+        $this->actingAs($admin)->post('/admin/testimonials', [
+            'author_name' => 'Pooja Gupta',
+            'role_or_city' => 'Bareilly',
+            'quote' => 'Very transparent and welcoming Trust.',
+            'rating' => 5,
+        ])->assertRedirect();
+
+        $this->assertSame(1, Testimonial::where('author_name', 'Pooja Gupta')->count());
+    }
+}

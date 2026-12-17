@@ -1,16 +1,40 @@
 import { useEffect, useState } from "react";
 import { Link, usePage } from "@inertiajs/react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Heart, Menu, X } from "lucide-react";
+import { ChevronDown, Heart, LogIn, Menu, ShieldCheck, X } from "lucide-react";
 import { TRUST_INFO } from "@/data/trust";
 import { TrustEmblem } from "./TrustEmblem";
+import type { SharedPageProps } from "@/types/trust";
 
-const NAV_LINKS = [
-  { href: "/", label: "Home" },
-  { href: "/about", label: "About Trust" },
-  { href: "/programs", label: "Programs & Seva" },
-  { href: "/transparency", label: "Transparency" },
-  { href: "/contact", label: "Contact & Visit" },
+const NAV_GROUPS = [
+  {
+    label: "About",
+    items: [
+      { href: "/about", label: "About Us & NGO" },
+      { href: "/about#objectives", label: "Our Objectives" },
+      { href: "/about#president-message", label: "President's Message" },
+      { href: "/about#management-team", label: "Management Team" },
+      { href: "/transparency", label: "Transparency & 354(4)" },
+    ],
+  },
+  {
+    label: "Seva & Media",
+    items: [
+      { href: "/programs", label: "Programs & Seva" },
+      { href: "/activities", label: "Latest & Recent Activities" },
+      { href: "/events", label: "Upcoming Events" },
+      { href: "/gallery", label: "Photo Gallery" },
+      { href: "/videos", label: "YouTube Videos" },
+    ],
+  },
+  {
+    label: "Community",
+    items: [
+      { href: "/membership", label: "Membership Application Form" },
+      { href: "/donors", label: "List of Donors" },
+      { href: "/contact", label: "Contact & Google Map" },
+    ],
+  },
 ];
 
 function normalizePath(url: string): string {
@@ -19,15 +43,18 @@ function normalizePath(url: string): string {
 }
 
 export function Navbar() {
-  const { url } = usePage();
+  const { url, props } = usePage<SharedPageProps>();
   const pathname = normalizePath(url || "/");
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const shouldReduceMotion = useReducedMotion();
+  const user = props.auth?.user;
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setMobileOpen(false);
+        setOpenDropdown(null);
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -36,12 +63,34 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-border/80 bg-background/95 backdrop-blur-md">
-      <div className="bg-maroon text-amber-100 text-xs py-1.5 px-4 text-center font-medium tracking-wide">
-        <span className="font-devanagari mr-2">{TRUST_INFO.invocation}</span>
-        <span className="hidden sm:inline opacity-90">
-          • Registered Public Religious &amp; Charitable Trust • Madhinath,
-          Bareilly
-        </span>
+      <div className="bg-maroon text-amber-100 text-xs py-1.5 px-4 flex flex-wrap items-center justify-between gap-2 max-w-7xl mx-auto">
+        <div className="font-medium tracking-wide">
+          <span className="font-devanagari mr-2">{TRUST_INFO.invocation}</span>
+          <span className="hidden sm:inline opacity-90">
+            • Registered Public Religious &amp; Charitable Trust • Madhinath, Bareilly
+          </span>
+        </div>
+        <div className="flex items-center gap-3 text-[11px] font-semibold">
+          {user ? (
+            <Link
+              href={user.role === "admin" ? "/admin" : "/member"}
+              className="inline-flex items-center gap-1 text-amber-300 hover:text-white"
+            >
+              <ShieldCheck className="h-3.5 w-3.5" />
+              {user.role === "admin" ? "Admin Console" : "Member Portal"}
+            </Link>
+          ) : (
+            <>
+              <Link href="/member/login" className="hover:text-white transition-colors">
+                Member Login
+              </Link>
+              <span className="opacity-40">|</span>
+              <Link href="/admin/login" className="hover:text-white transition-colors">
+                Admin Login
+              </Link>
+            </>
+          )}
+        </div>
       </div>
 
       <nav
@@ -65,29 +114,78 @@ export function Navbar() {
         </Link>
 
         <div className="hidden lg:flex items-center gap-1">
-          {NAV_LINKS.map((link) => {
-            const isActive =
-              link.href === "/"
-                ? pathname === "/"
-                : pathname.startsWith(link.href);
+          <Link
+            href="/"
+            className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+              pathname === "/"
+                ? "text-primary bg-surface"
+                : "text-foreground/85 hover:text-primary hover:bg-surface/60"
+            }`}
+          >
+            Home
+          </Link>
 
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={`relative px-3.5 py-2 text-sm font-medium rounded-lg transition-colors ${
-                  isActive
-                    ? "text-primary bg-surface"
-                    : "text-foreground/85 hover:text-primary hover:bg-surface/60"
-                }`}
+          {NAV_GROUPS.map((group) => (
+            <div
+              key={group.label}
+              className="relative"
+              onMouseEnter={() => setOpenDropdown(group.label)}
+              onMouseLeave={() => setOpenDropdown(null)}
+            >
+              <button
+                type="button"
+                onClick={() =>
+                  setOpenDropdown((cur) => (cur === group.label ? null : group.label))
+                }
+                className="inline-flex items-center gap-1 px-3 py-2 text-sm font-medium rounded-lg text-foreground/85 hover:text-primary hover:bg-surface/60 transition-colors cursor-pointer"
               >
-                {link.label}
-              </Link>
-            );
-          })}
+                {group.label}
+                <ChevronDown className="h-3.5 w-3.5 opacity-70" aria-hidden="true" />
+              </button>
+              {openDropdown === group.label && (
+                <div className="absolute left-0 top-full pt-1 w-60 z-50">
+                  <div className="rounded-2xl border border-border bg-white shadow-xl py-2">
+                    {group.items.map((item) => (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => setOpenDropdown(null)}
+                        className="block px-4 py-2 text-sm text-foreground/90 hover:bg-surface hover:text-primary transition-colors"
+                      >
+                        {item.label}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
+
+          <Link
+            href="/membership"
+            className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+              pathname === "/membership"
+                ? "text-primary bg-surface"
+                : "text-foreground/85 hover:text-primary hover:bg-surface/60"
+            }`}
+          >
+            Join Trust
+          </Link>
+
+          <Link
+            href="/contact"
+            className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+              pathname === "/contact"
+                ? "text-primary bg-surface"
+                : "text-foreground/85 hover:text-primary hover:bg-surface/60"
+            }`}
+          >
+            Contact
+          </Link>
+
           <Link
             href="/donate"
-            className="ml-3 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-primary-hover hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+            className="ml-2 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-primary-hover hover:shadow-md"
           >
             <Heart className="h-4 w-4" aria-hidden="true" />
             Donate / Seva
@@ -125,30 +223,51 @@ export function Navbar() {
             animate={{ opacity: 1, height: "auto" }}
             exit={shouldReduceMotion ? undefined : { opacity: 0, height: 0 }}
             transition={{ duration: 0.22 }}
-            className="lg:hidden overflow-hidden border-t border-border bg-background"
+            className="lg:hidden overflow-hidden border-t border-border bg-background max-h-[80vh] overflow-y-auto"
           >
-            <div className="space-y-1 px-4 py-4">
-              {NAV_LINKS.map((link) => {
-                const isActive =
-                  link.href === "/"
-                    ? pathname === "/"
-                    : pathname.startsWith(link.href);
-
-                return (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    onClick={() => setMobileOpen(false)}
-                    className={`block rounded-lg px-4 py-2.5 text-sm font-medium ${
-                      isActive
-                        ? "bg-surface text-primary font-semibold"
-                        : "text-foreground hover:bg-surface/60"
-                    }`}
-                  >
-                    {link.label}
-                  </Link>
-                );
-              })}
+            <div className="space-y-3 px-4 py-4">
+              <Link
+                href="/"
+                onClick={() => setMobileOpen(false)}
+                className="block rounded-lg px-3 py-2 text-sm font-semibold text-maroon hover:bg-surface"
+              >
+                Home
+              </Link>
+              {NAV_GROUPS.map((group) => (
+                <div key={group.label} className="space-y-1">
+                  <div className="px-3 text-[11px] font-bold uppercase tracking-wider text-primary">
+                    {group.label}
+                  </div>
+                  {group.items.map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setMobileOpen(false)}
+                      className="block rounded-lg px-3 py-2 text-sm text-foreground hover:bg-surface"
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
+                </div>
+              ))}
+              <div className="pt-2 border-t border-border flex flex-wrap gap-2">
+                <Link
+                  href="/member/login"
+                  onClick={() => setMobileOpen(false)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-4 py-2 text-xs font-semibold text-maroon"
+                >
+                  <LogIn className="h-3.5 w-3.5" />
+                  Member Login
+                </Link>
+                <Link
+                  href="/admin/login"
+                  onClick={() => setMobileOpen(false)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-4 py-2 text-xs font-semibold text-maroon"
+                >
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  Admin Login
+                </Link>
+              </div>
             </div>
           </motion.div>
         )}

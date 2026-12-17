@@ -1,0 +1,73 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Notice;
+use App\Services\ActionMailService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class NoticeManagementController extends Controller
+{
+    public function index(): Response
+    {
+        return Inertia::render('Admin/Notices', [
+            'notices' => Notice::with('creator')->orderByDesc('is_pinned')->orderByDesc('id')->get(),
+        ]);
+    }
+
+    public function store(Request $request, ActionMailService $mailService): RedirectResponse
+    {
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:200'],
+            'body' => ['required', 'string', 'max:5000'],
+            'category' => ['required', 'in:General,Meeting,Event,Urgent'],
+            'audience' => ['required', 'in:all_members,committee,public'],
+            'is_pinned' => ['nullable', 'boolean'],
+            'is_public' => ['nullable', 'boolean'],
+            'send_email' => ['nullable', 'boolean'],
+            'expires_at' => ['nullable', 'date'],
+        ]);
+
+        $notice = Notice::create([
+            'title' => $validated['title'],
+            'body' => $validated['body'],
+            'category' => $validated['category'],
+            'audience' => $validated['audience'],
+            'is_pinned' => (bool) ($validated['is_pinned'] ?? false),
+            'is_public' => (bool) ($validated['is_public'] ?? false),
+            'published_at' => now(),
+            'expires_at' => $validated['expires_at'] ?? null,
+            'created_by' => $request->user()->id,
+        ]);
+
+        $emailedCount = 0;
+        if ($request->boolean('send_email', true)) {
+            $emailedCount = $mailService->sendNoticeBroadcast($notice);
+        }
+
+        return back()->with(
+            'success',
+            $emailedCount > 0
+                ? "Notice published and emailed to {$emailedCount} active member(s)."
+                : 'Notice published to the portal.'
+        );
+    }
+
+    public function broadcast(Notice $notice, ActionMailService $mailService): RedirectResponse
+    {
+        $count = $mailService->sendNoticeBroadcast($notice);
+
+        return back()->with('success', "Notice emailed to {$count} active member(s).");
+    }
+
+    public function destroy(Notice $notice): RedirectResponse
+    {
+        $notice->delete();
+
+        return back()->with('success', 'Notice deleted.');
+    }
+}

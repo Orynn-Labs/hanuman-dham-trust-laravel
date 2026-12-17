@@ -1,0 +1,355 @@
+import { FormEvent, useState } from "react";
+import { Head, router } from "@inertiajs/react";
+import { CheckCircle2, Download, Eye, EyeOff, PlusCircle } from "lucide-react";
+import { PortalLayout } from "@/Layouts/PortalLayout";
+import { PROGRAMS } from "@/data/programs";
+import type { DonationRecord } from "@/types/trust";
+
+interface AdminDonationsProps {
+  donations: DonationRecord[];
+  summary: {
+    total_verified: number;
+    total_cash: number;
+    pending_count: number;
+    receipt_count: number;
+  };
+}
+
+export default function AdminDonations({
+  donations,
+  summary,
+}: AdminDonationsProps) {
+  const [showCashForm, setShowCashForm] = useState(false);
+  const [cashForm, setCashForm] = useState({
+    donor_name: "",
+    donor_email: "",
+    donor_phone: "",
+    donor_city: "Bareilly",
+    donor_address: "",
+    donor_pan: "",
+    amount: "1100",
+    cause: "General Trust Fund (Seva & Welfare)",
+    payment_mode: "cash",
+    cash_book_ref: "",
+    collected_by: "Trust Cashier",
+    donated_at: new Date().toISOString().slice(0, 10),
+    show_in_donor_list: true,
+    hide_amount_publicly: false,
+  });
+
+  const handleCashSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    router.post("/admin/donations/cash", cashForm, {
+      onSuccess: () => {
+        setShowCashForm(false);
+        setCashForm((prev) => ({
+          ...prev,
+          donor_name: "",
+          donor_email: "",
+          donor_phone: "",
+          donor_address: "",
+          donor_pan: "",
+          cash_book_ref: "",
+        }));
+      },
+    });
+  };
+
+  return (
+    <PortalLayout portal="admin" title="Donations & Cash Donation Receipts">
+      <Head title="Donations & Cash Receipts" />
+
+      {/* Summary Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+        <div className="rounded-2xl border border-border bg-white p-5">
+          <div className="text-xs text-muted font-semibold">Total Verified</div>
+          <div className="mt-1 font-serif text-2xl font-bold text-primary">
+            ₹{summary.total_verified.toLocaleString("en-IN")}
+          </div>
+        </div>
+        <div className="rounded-2xl border border-border bg-white p-5">
+          <div className="text-xs text-muted font-semibold">Cash Donations</div>
+          <div className="mt-1 font-serif text-2xl font-bold text-maroon">
+            ₹{summary.total_cash.toLocaleString("en-IN")}
+          </div>
+        </div>
+        <div className="rounded-2xl border border-border bg-white p-5">
+          <div className="text-xs text-muted font-semibold">Receipts Issued</div>
+          <div className="mt-1 font-serif text-2xl font-bold text-emerald-700">
+            {summary.receipt_count}
+          </div>
+        </div>
+        <div className="rounded-2xl border border-border bg-white p-5">
+          <div className="text-xs text-muted font-semibold">Pending Pledges</div>
+          <div className="mt-1 font-serif text-2xl font-bold text-amber-700">
+            {summary.pending_count}
+          </div>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-muted">
+          Record offline cash/cheque offerings for instant Cash Donation Receipts, or verify online UPI pledges.
+        </p>
+        <button
+          type="button"
+          onClick={() => setShowCashForm((v) => !v)}
+          className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-xs font-semibold text-white hover:bg-primary-hover cursor-pointer"
+        >
+          <PlusCircle className="h-4 w-4" />
+          Record Cash Donation &amp; Issue Receipt
+        </button>
+      </div>
+
+      {showCashForm && (
+        <form
+          onSubmit={handleCashSubmit}
+          className="rounded-3xl border border-amber-300 bg-white p-6 space-y-4 shadow-xs"
+        >
+          <h2 className="font-serif text-lg font-bold text-maroon">
+            New Cash / Cheque Donation Receipt
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <input
+              type="text"
+              required
+              placeholder="Donor Full Name *"
+              value={cashForm.donor_name}
+              onChange={(e) =>
+                setCashForm({ ...cashForm, donor_name: e.target.value })
+              }
+              className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
+            />
+            <input
+              type="number"
+              required
+              min={1}
+              placeholder="Amount (INR) *"
+              value={cashForm.amount}
+              onChange={(e) =>
+                setCashForm({ ...cashForm, amount: e.target.value })
+              }
+              className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
+            />
+            <select
+              value={cashForm.payment_mode}
+              onChange={(e) =>
+                setCashForm({ ...cashForm, payment_mode: e.target.value })
+              }
+              className="rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm"
+            >
+              <option value="cash">Cash Donation</option>
+              <option value="cheque">Cheque</option>
+            </select>
+            <select
+              value={cashForm.cause}
+              onChange={(e) =>
+                setCashForm({ ...cashForm, cause: e.target.value })
+              }
+              className="rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm"
+            >
+              <option value="General Trust Fund (Seva & Welfare)">
+                General Trust Fund (Seva &amp; Welfare)
+              </option>
+              {PROGRAMS.map((p) => (
+                <option key={p.slug} value={p.title}>
+                  {p.title}
+                </option>
+              ))}
+            </select>
+            <input
+              type="text"
+              required
+              placeholder="Collected By (Receiver Name) *"
+              value={cashForm.collected_by}
+              onChange={(e) =>
+                setCashForm({ ...cashForm, collected_by: e.target.value })
+              }
+              className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
+            />
+            <input
+              type="text"
+              placeholder="Cash Book / Voucher Ref"
+              value={cashForm.cash_book_ref}
+              onChange={(e) =>
+                setCashForm({ ...cashForm, cash_book_ref: e.target.value })
+              }
+              className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
+            />
+            <input
+              type="email"
+              placeholder="Donor Email (to auto-email PDF)"
+              value={cashForm.donor_email}
+              onChange={(e) =>
+                setCashForm({ ...cashForm, donor_email: e.target.value })
+              }
+              className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
+            />
+            <input
+              type="text"
+              placeholder="Donor Phone"
+              value={cashForm.donor_phone}
+              onChange={(e) =>
+                setCashForm({ ...cashForm, donor_phone: e.target.value })
+              }
+              className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
+            />
+            <input
+              type="text"
+              placeholder="Donor PAN (Optional)"
+              value={cashForm.donor_pan}
+              onChange={(e) =>
+                setCashForm({
+                  ...cashForm,
+                  donor_pan: e.target.value.toUpperCase(),
+                })
+              }
+              className="rounded-xl border border-border px-3.5 py-2.5 text-sm uppercase"
+            />
+            <input
+              type="text"
+              placeholder="City"
+              value={cashForm.donor_city}
+              onChange={(e) =>
+                setCashForm({ ...cashForm, donor_city: e.target.value })
+              }
+              className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
+            />
+            <input
+              type="text"
+              placeholder="Address"
+              value={cashForm.donor_address}
+              onChange={(e) =>
+                setCashForm({ ...cashForm, donor_address: e.target.value })
+              }
+              className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
+            />
+            <input
+              type="date"
+              value={cashForm.donated_at}
+              onChange={(e) =>
+                setCashForm({ ...cashForm, donated_at: e.target.value })
+              }
+              className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
+            />
+          </div>
+          <label className="inline-flex items-center gap-2 text-xs text-maroon cursor-pointer">
+            <input
+              type="checkbox"
+              checked={cashForm.show_in_donor_list}
+              onChange={(e) =>
+                setCashForm({
+                  ...cashForm,
+                  show_in_donor_list: e.target.checked,
+                })
+              }
+            />
+            Show in public List of Donors
+          </label>
+          <div>
+            <button
+              type="submit"
+              className="rounded-full bg-maroon px-6 py-2.5 text-xs font-semibold text-white hover:bg-primary cursor-pointer"
+            >
+              Issue Cash Donation Receipt Now
+            </button>
+          </div>
+        </form>
+      )}
+
+      <div className="rounded-3xl border border-border bg-white overflow-hidden shadow-xs">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-surface text-xs uppercase tracking-wider text-maroon border-b border-border">
+              <tr>
+                <th className="px-5 py-3.5">Receipt / Ref</th>
+                <th className="px-5 py-3.5">Donor</th>
+                <th className="px-5 py-3.5">Cause &amp; Mode</th>
+                <th className="px-5 py-3.5">Amount</th>
+                <th className="px-5 py-3.5">Donor List</th>
+                <th className="px-5 py-3.5 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border/70">
+              {donations.map((d) => (
+                <tr key={d.id}>
+                  <td className="px-5 py-3.5 font-mono text-xs font-bold text-maroon">
+                    {d.receipt_number || `Pledge #${d.id}`}
+                    {d.transaction_ref && (
+                      <div className="text-[11px] font-normal text-muted">
+                        Txn: {d.transaction_ref}
+                      </div>
+                    )}
+                    {d.cash_book_ref && (
+                      <div className="text-[11px] font-normal text-muted">
+                        CB: {d.cash_book_ref}
+                      </div>
+                    )}
+                  </td>
+                  <td className="px-5 py-3.5">
+                    <div className="font-semibold text-maroon">{d.donor_name}</div>
+                    <div className="text-xs text-muted">
+                      {d.donor_email || d.donor_phone || "No contact"}
+                    </div>
+                  </td>
+                  <td className="px-5 py-3.5 text-xs">
+                    <div>{d.cause}</div>
+                    <span className="inline-block mt-0.5 rounded-full bg-surface px-2 py-0.5 font-semibold uppercase text-maroon">
+                      {d.payment_mode.replace("_", " ")}
+                    </span>
+                  </td>
+                  <td className="px-5 py-3.5 font-serif font-bold text-primary">
+                    ₹{d.amount.toLocaleString("en-IN")}
+                  </td>
+                  <td className="px-5 py-3.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        router.patch(`/admin/donations/${d.id}/visibility`)
+                      }
+                      className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-1 text-xs font-medium text-maroon hover:bg-surface cursor-pointer"
+                    >
+                      {d.show_in_donor_list ? (
+                        <>
+                          <Eye className="h-3.5 w-3.5 text-emerald-600" />
+                          Visible
+                        </>
+                      ) : (
+                        <>
+                          <EyeOff className="h-3.5 w-3.5 text-muted" />
+                          Hidden
+                        </>
+                      )}
+                    </button>
+                  </td>
+                  <td className="px-5 py-3.5 text-right">
+                    {d.status === "receipt_issued" ? (
+                      <a
+                        href={`/admin/donations/${d.id}/receipt-pdf`}
+                        className="inline-flex items-center gap-1 rounded-full bg-maroon px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-primary"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        Receipt PDF
+                      </a>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          router.post(`/admin/donations/${d.id}/issue-receipt`)
+                        }
+                        className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 cursor-pointer"
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        Verify &amp; Issue Receipt
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </PortalLayout>
+  );
+}

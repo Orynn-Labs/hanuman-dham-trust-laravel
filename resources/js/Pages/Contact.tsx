@@ -1,4 +1,4 @@
-import { Head } from "@inertiajs/react";
+import { Head, usePage } from "@inertiajs/react";
 import { Clock, ExternalLink, Mail, MapPin, Phone } from "lucide-react";
 import { AppLayout } from "@/Layouts/AppLayout";
 import { TRUST_INFO } from "@/data/trust";
@@ -6,15 +6,25 @@ import { APP_ASSETS } from "@/config/assets";
 import { AppImage } from "@/Components/AppImage";
 import { Reveal } from "@/Components/motion/Reveal";
 import { ContactForm } from "@/Components/ContactForm";
+import { SocialLinks } from "@/Components/SocialLinks";
+import type { SharedPageProps } from "@/types/trust";
 
 export default function Contact() {
+  const { props } = usePage<SharedPageProps>();
+  const mapLocation = props.siteSettings?.map_location;
+  const directionsUrl =
+    mapLocation?.directions_url || TRUST_INFO.address.mapsQueryUrl;
+  const embedUrl =
+    mapLocation?.embed_url ||
+    "https://maps.google.com/maps?q=181%20Madhinath%2C%20Bareilly%2C%20Uttar%20Pradesh%20243001%2C%20India&t=&z=15&ie=UTF8&iwloc=&output=embed";
+
   return (
     <AppLayout>
       <Head title="Contact & Visit Mandir" />
 
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 space-y-12">
         <Reveal>
-          <div className="max-w-3xl mb-12">
+          <div className="max-w-3xl">
             <span className="text-xs font-bold uppercase tracking-widest text-primary">
               Visit &amp; Volunteer
             </span>
@@ -22,9 +32,7 @@ export default function Contact() {
               Connect With the Dham
             </h1>
             <p className="mt-4 text-base sm:text-lg text-muted leading-relaxed">
-              Whether you wish to visit for Darshan, join our volunteer seva
-              team, or inquire about sponsoring a Bhandara or welfare drive, we
-              welcome you warmly.
+              Whether you wish to visit for Darshan, join our volunteer seva team, or inquire about sponsoring a Bhandara or welfare drive, we welcome you warmly.
             </p>
           </div>
         </Reveal>
@@ -49,33 +57,21 @@ export default function Contact() {
                     </h2>
                     <div className="mt-4 space-y-4 text-sm text-foreground/90">
                       <div className="flex items-start gap-3">
-                        <MapPin
-                          className="h-5 w-5 text-primary shrink-0 mt-0.5"
-                          aria-hidden="true"
-                        />
+                        <MapPin className="h-5 w-5 text-primary shrink-0 mt-0.5" aria-hidden="true" />
                         <address className="not-italic leading-relaxed">
                           <strong>{TRUST_INFO.name}</strong>
                           <br />
-                          {TRUST_INFO.address.street},{" "}
-                          {TRUST_INFO.address.locality}
+                          {TRUST_INFO.address.street}, {TRUST_INFO.address.locality}
                           <br />
-                          {TRUST_INFO.address.state},{" "}
-                          {TRUST_INFO.address.country} -{" "}
-                          {TRUST_INFO.address.postalCode}
+                          {TRUST_INFO.address.state}, {TRUST_INFO.address.country} - {TRUST_INFO.address.postalCode}
                         </address>
                       </div>
                       <div className="flex items-center gap-3">
-                        <Phone
-                          className="h-5 w-5 text-primary shrink-0"
-                          aria-hidden="true"
-                        />
+                        <Phone className="h-5 w-5 text-primary shrink-0" aria-hidden="true" />
                         <span>{TRUST_INFO.contact.phone}</span>
                       </div>
                       <div className="flex items-center gap-3">
-                        <Mail
-                          className="h-5 w-5 text-primary shrink-0"
-                          aria-hidden="true"
-                        />
+                        <Mail className="h-5 w-5 text-primary shrink-0" aria-hidden="true" />
                         <a
                           href={`mailto:${TRUST_INFO.contact.email}`}
                           className="font-medium text-primary hover:underline"
@@ -84,25 +80,26 @@ export default function Contact() {
                         </a>
                       </div>
                       <div className="flex items-center gap-3">
-                        <Clock
-                          className="h-5 w-5 text-primary shrink-0"
-                          aria-hidden="true"
-                        />
+                        <Clock className="h-5 w-5 text-primary shrink-0" aria-hidden="true" />
                         <span>{TRUST_INFO.contact.officeHours}</span>
                       </div>
                     </div>
 
+                    <div className="mt-6 pt-5 border-t border-border">
+                      <span className="block text-xs font-bold uppercase tracking-wider text-maroon mb-2.5">
+                        Connect on Social Media
+                      </span>
+                      <SocialLinks />
+                    </div>
+
                     <a
-                      href={TRUST_INFO.address.mapsQueryUrl}
+                      href={directionsUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="mt-5 inline-flex items-center gap-2 rounded-full border border-maroon/20 bg-white px-5 py-2.5 text-xs font-semibold text-maroon hover:border-primary/40 transition-colors"
                     >
                       Open Bareilly Location in Google Maps
-                      <ExternalLink
-                        className="h-3.5 w-3.5"
-                        aria-hidden="true"
-                      />
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                     </a>
                   </div>
                 </div>
@@ -117,14 +114,45 @@ export default function Contact() {
                   Volunteer or Send an Inquiry
                 </h2>
                 <p className="text-sm text-muted mb-6">
-                  Fill out the form below to connect with our Madhinath seva
-                  coordinators.
+                  Fill out the form below to connect with our Madhinath seva coordinators. Automated confirmation &amp; admin notification emails are sent on submission.
                 </p>
                 <ContactForm />
               </div>
             </Reveal>
           </div>
         </div>
+
+        {/* Embedded Google Map */}
+        <section className="rounded-3xl border border-border bg-white overflow-hidden shadow-xs">
+          <div className="px-6 py-4 bg-surface/70 border-b border-border flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-serif text-lg font-bold text-maroon">
+                Google Map Location — Madhinath, Bareilly
+              </h2>
+              <p className="text-xs text-muted">
+                {mapLocation?.landmark || TRUST_INFO.address.full}
+              </p>
+            </div>
+            <a
+              href={directionsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
+            >
+              Get Directions
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          </div>
+          <div className="h-[360px] w-full bg-surface">
+            <iframe
+              src={embedUrl}
+              title="Shri Rameshwar Hanuman Dham Mandir Location Map"
+              className="h-full w-full border-0"
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+            />
+          </div>
+        </section>
       </div>
     </AppLayout>
   );

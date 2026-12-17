@@ -2,6 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Activity;
+use App\Models\Donation;
+use App\Models\Event;
+use App\Models\GalleryItem;
+use App\Models\Notice;
+use App\Models\SiteSetting;
+use App\Models\TeamMember;
+use App\Models\Testimonial;
+use App\Models\Video;
 use App\Support\TrustCatalog;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -11,7 +20,77 @@ class TrustPageController extends Controller
 {
     public function home(Request $request): Response
     {
-        return Inertia::render('Home')->withViewData([
+        $latestActivity = Activity::where('is_published', true)
+            ->orderByDesc('is_featured')
+            ->orderByDesc('activity_date')
+            ->first();
+
+        $recentActivities = Activity::where('is_published', true)
+            ->when($latestActivity, fn ($q) => $q->where('id', '!=', $latestActivity->id))
+            ->orderByDesc('activity_date')
+            ->take(3)
+            ->get();
+
+        $upcomingEvents = Event::where('status', 'upcoming')
+            ->orderBy('event_date')
+            ->take(3)
+            ->get();
+
+        $featuredGallery = GalleryItem::where('is_published', true)
+            ->orderByDesc('is_featured')
+            ->orderBy('sort_order')
+            ->orderByDesc('id')
+            ->take(4)
+            ->get();
+
+        $featuredVideos = Video::where('is_published', true)
+            ->orderByDesc('is_featured')
+            ->orderBy('sort_order')
+            ->orderByDesc('id')
+            ->take(2)
+            ->get();
+
+        $testimonials = Testimonial::where('is_published', true)
+            ->orderBy('sort_order')
+            ->orderByDesc('id')
+            ->take(6)
+            ->get();
+
+        $recentDonors = Donation::where('status', 'receipt_issued')
+            ->where('show_in_donor_list', true)
+            ->orderByDesc('donated_at')
+            ->take(6)
+            ->get()
+            ->map(fn (Donation $d) => [
+                'id' => $d->id,
+                'donor_name' => $d->donor_name,
+                'donor_city' => $d->donor_city,
+                'cause' => $d->cause,
+                'amount' => $d->hide_amount_publicly ? null : $d->amount,
+                'donated_at' => optional($d->donated_at)->format('d M Y'),
+            ]);
+
+        $publicNotices = Notice::where('is_public', true)
+            ->whereNotNull('published_at')
+            ->where('published_at', '<=', now())
+            ->orderByDesc('is_pinned')
+            ->orderByDesc('published_at')
+            ->take(3)
+            ->get();
+
+        return Inertia::render('Home', [
+            'aboutNgo' => SiteSetting::getJson('about_ngo'),
+            'presidentMessage' => SiteSetting::getJson('president_message'),
+            'objectives' => SiteSetting::getJson('objectives'),
+            'latestActivity' => $latestActivity,
+            'recentActivities' => $recentActivities,
+            'upcomingEvents' => $upcomingEvents,
+            'featuredGallery' => $featuredGallery,
+            'featuredVideos' => $featuredVideos,
+            'testimonials' => $testimonials,
+            'recentDonors' => $recentDonors,
+            'publicNotices' => $publicNotices,
+        ])->withViewData([
             'seo' => $this->seo(
                 $request,
                 TrustCatalog::TRUST_NAME.' | Madhinath, Bareilly',
@@ -23,11 +102,21 @@ class TrustPageController extends Controller
 
     public function about(Request $request): Response
     {
-        return Inertia::render('About')->withViewData([
+        $teamMembers = TeamMember::where('is_published', true)
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+
+        return Inertia::render('About', [
+            'aboutNgo' => SiteSetting::getJson('about_ngo'),
+            'presidentMessage' => SiteSetting::getJson('president_message'),
+            'objectives' => SiteSetting::getJson('objectives'),
+            'teamMembers' => $teamMembers,
+        ])->withViewData([
             'seo' => $this->seo(
                 $request,
                 'About the Trust & Governance | '.TrustCatalog::SHORT_NAME,
-                'Learn about the spiritual mission, charitable pillars, and governance of '.TrustCatalog::TRUST_NAME.' at '.TrustCatalog::ADDRESS_FULL.'.',
+                'Learn about the spiritual mission, charitable pillars, objectives, and management team of '.TrustCatalog::TRUST_NAME.' at '.TrustCatalog::ADDRESS_FULL.'.',
                 '/about',
             ),
         ]);
