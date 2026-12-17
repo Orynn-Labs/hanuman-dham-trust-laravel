@@ -1,0 +1,85 @@
+@import "tailwindcss";
+
+@source "../views/**/*.blade.php";
+@source "../js/**/*.tsx";
+@source "../js/**/*.ts";
+
+/* Fallback defaults; runtime source of truth is injected from resources/js/config/theme.ts */
+:root {
+  --background: #fffbf5;
+  --foreground: #1c1917;
+  --surface: #fef4e6;
+  --surface-strong: #f9e6cc;
+  --primary: #c2410c;
+  --primary-hover: #9a3412;
+  --accent-gold: #d97706;
+  --maroon: #4a1510;
+  --muted: #57534e;
+  --border: #ead5be;
+  --hero-bg: #2a0e09;
+  --hero-overlay-from: rgba(37, 11, 7, 0.95);
+  --hero-overlay-via: rgba(59, 18, 12, 0.85);
+  --hero-overlay-to: rgba(37, 11, 7, 0.6);
+  --font-plus-jakarta: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-lora: "Lora", Georgia, serif;
+  --font-devanagari: "Noto Sans Devanagari", sans-serif;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-strong: var(--surface-strong);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-accent-gold: var(--accent-gold);
+  --color-maroon: var(--maroon);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-hero-bg: var(--hero-bg);
+  --font-sans: var(--font-plus-jakarta), system-ui, sans-serif;
+  --font-serif: var(--font-lora), Georgia, serif;
+  --font-devanagari: var(--font-devanagari), sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+}
+
+.bg-hero-overlay {
+  background-image: linear-gradient(
+    to right,
+    var(--hero-overlay-from),
+    var(--hero-overlay-via),
+    var(--hero-overlay-to)
+  );
+}
+
+.bg-sacred-pattern {
+  background-image: radial-gradient(
+      circle at 1px 1px,
+      color-mix(in srgb, var(--primary) 10%, transparent) 1px,
+      transparent 0
+    );
+  background-size: 28px 28px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

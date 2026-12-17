@@ -1,0 +1,181 @@
+import { FormEvent, useState } from "react";
+import { useForm, usePage } from "@inertiajs/react";
+import { CheckCircle2, Send } from "lucide-react";
+import { TRUST_INFO } from "@/data/trust";
+
+export function ContactForm() {
+  const { props } = usePage<{ flash?: { success?: string } }>();
+  const [submittedVisible, setSubmittedVisible] = useState(false);
+
+  const { data, setData, post, processing, errors, reset } = useForm({
+    name: "",
+    phone: "",
+    email: "",
+    interest: "Volunteer for Seva / Bhandara",
+    message: "",
+  });
+
+  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    post("/contact", {
+      preserveScroll: true,
+      onSuccess: () => {
+        reset();
+        setSubmittedVisible(true);
+      },
+    });
+  };
+
+  if (submittedVisible && props.flash?.success) {
+    return (
+      <div
+        role="status"
+        className="rounded-2xl border border-amber-300 bg-surface p-8 text-center space-y-3"
+      >
+        <CheckCircle2
+          className="h-10 w-10 text-primary mx-auto"
+          aria-hidden="true"
+        />
+        <h3 className="font-serif text-2xl font-bold text-maroon">
+          Thank You for Reaching Out
+        </h3>
+        <p className="text-sm text-muted max-w-md mx-auto leading-relaxed">
+          {props.flash.success} For urgent Mandir coordination, you can also
+          email{" "}
+          <a
+            href={`mailto:${TRUST_INFO.contact.email}`}
+            className="font-semibold text-primary underline"
+          >
+            {TRUST_INFO.contact.email}
+          </a>
+          .
+        </p>
+        <button
+          type="button"
+          onClick={() => setSubmittedVisible(false)}
+          className="mt-2 inline-flex rounded-full border border-border bg-white px-5 py-2 text-xs font-semibold text-maroon hover:bg-surface-strong cursor-pointer"
+        >
+          Send another message
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-5">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+        <div>
+          <label
+            htmlFor="contact-name"
+            className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5"
+          >
+            Full Name *
+          </label>
+          <input
+            id="contact-name"
+            type="text"
+            required
+            value={data.name}
+            onChange={(e) => setData("name", e.target.value)}
+            placeholder="Your name"
+            className="w-full rounded-xl border border-border bg-white px-4 py-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+          />
+          {errors.name && (
+            <p className="mt-1 text-xs text-red-700">{errors.name}</p>
+          )}
+        </div>
+        <div>
+          <label
+            htmlFor="contact-phone"
+            className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5"
+          >
+            Phone / WhatsApp
+          </label>
+          <input
+            id="contact-phone"
+            type="tel"
+            value={data.phone}
+            onChange={(e) => setData("phone", e.target.value)}
+            placeholder="+91 98XXX XXXXX"
+            className="w-full rounded-xl border border-border bg-white px-4 py-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+          />
+          {errors.phone && (
+            <p className="mt-1 text-xs text-red-700">{errors.phone}</p>
+          )}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+        <div>
+          <label
+            htmlFor="contact-email"
+            className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5"
+          >
+            Email Address *
+          </label>
+          <input
+            id="contact-email"
+            type="email"
+            required
+            value={data.email}
+            onChange={(e) => setData("email", e.target.value)}
+            placeholder="you@example.com"
+            className="w-full rounded-xl border border-border bg-white px-4 py-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+          />
+          {errors.email && (
+            <p className="mt-1 text-xs text-red-700">{errors.email}</p>
+          )}
+        </div>
+        <div>
+          <label
+            htmlFor="contact-interest"
+            className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5"
+          >
+            Purpose
+          </label>
+          <select
+            id="contact-interest"
+            value={data.interest}
+            onChange={(e) => setData("interest", e.target.value)}
+            className="w-full rounded-xl border border-border bg-white px-4 py-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+          >
+            <option>Volunteer for Seva / Bhandara</option>
+            <option>Sponsor a Pooja / Annadan</option>
+            <option>Donation Receipt Inquiry (u/s 354)</option>
+            <option>General Mandir Inquiry</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label
+          htmlFor="contact-message"
+          className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5"
+        >
+          Message *
+        </label>
+        <textarea
+          id="contact-message"
+          rows={4}
+          required
+          value={data.message}
+          onChange={(e) => setData("message", e.target.value)}
+          placeholder="How would you like to connect or volunteer with the Trust?"
+          className="w-full rounded-xl border border-border bg-white px-4 py-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+        />
+        {errors.message && (
+          <p className="mt-1 text-xs text-red-700">{errors.message}</p>
+        )}
+      </div>
+
+      <button
+        type="submit"
+        disabled={processing}
+        className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-7 py-3.5 text-sm font-bold text-white shadow-sm hover:bg-primary-hover transition-colors disabled:opacity-60 cursor-pointer"
+      >
+        <Send className="h-4 w-4" aria-hidden="true" />
+        {processing ? "Sending..." : "Submit Inquiry"}
+      </button>
+    </form>
+  );
+}

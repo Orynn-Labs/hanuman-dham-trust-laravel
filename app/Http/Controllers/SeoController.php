@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Support\TrustCatalog;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+
+class SeoController extends Controller
+{
+    public function sitemap(Request $request): Response
+    {
+        $baseUrl = rtrim($request->getSchemeAndHttpHost(), '/');
+        $lastMod = now()->toAtomString();
+
+        $urls = [
+            ['loc' => $baseUrl.'/', 'changefreq' => 'weekly', 'priority' => '1.0'],
+            ['loc' => $baseUrl.'/about', 'changefreq' => 'monthly', 'priority' => '0.8'],
+            ['loc' => $baseUrl.'/programs', 'changefreq' => 'monthly', 'priority' => '0.8'],
+            ['loc' => $baseUrl.'/transparency', 'changefreq' => 'monthly', 'priority' => '0.8'],
+            ['loc' => $baseUrl.'/donate', 'changefreq' => 'monthly', 'priority' => '0.8'],
+            ['loc' => $baseUrl.'/contact', 'changefreq' => 'monthly', 'priority' => '0.8'],
+        ];
+
+        foreach (array_keys(TrustCatalog::programs()) as $slug) {
+            $urls[] = [
+                'loc' => $baseUrl."/programs/{$slug}",
+                'changefreq' => 'monthly',
+                'priority' => '0.7',
+            ];
+        }
+
+        $xml = view('seo.sitemap', [
+            'urls' => $urls,
+            'lastMod' => $lastMod,
+        ])->render();
+
+        return response($xml, 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
+    }
+
+    public function robots(Request $request): Response
+    {
+        $baseUrl = rtrim($request->getSchemeAndHttpHost(), '/');
+        $content = "User-agent: *\nAllow: /\n\nSitemap: {$baseUrl}/sitemap.xml\n";
+
+        return response($content, 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
+    }
+}
