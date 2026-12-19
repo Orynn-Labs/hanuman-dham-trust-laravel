@@ -398,4 +398,95 @@ class TrustPortalExpansionTest extends TestCase
 
         $this->assertSame(1, Testimonial::where('author_name', 'Pooja Gupta')->count());
     }
+
+    public function test_member_verification_form_validates_id_card_number_and_date_of_birth(): void
+    {
+        $this->seed();
+
+        $this->get('/member-verification')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Verify/MemberSearch')
+                ->where('searched', false)
+            );
+
+        // Correct ID card number + matching DOB (from seeded HDT-MEM-2026-0001)
+        $this->post('/member-verification', [
+            'membership_number' => 'hdt-mem-2026-0001',
+            'date_of_birth' => '1988-04-12',
+        ])
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Verify/MemberSearch')
+                ->where('searched', true)
+                ->where('found', true)
+                ->where('member.membership_number', 'HDT-MEM-2026-0001')
+            );
+
+        // Mismatched DOB fails verification
+        $this->post('/member-verification', [
+            'membership_number' => 'HDT-MEM-2026-0001',
+            'date_of_birth' => '1999-01-01',
+        ])
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Verify/MemberSearch')
+                ->where('searched', true)
+                ->where('found', false)
+                ->where('member', null)
+            );
+    }
+
+    public function test_admin_can_register_member_with_full_profile_fields_and_verify(): void
+    {
+        Mail::fake();
+
+        $admin = User::create([
+            'name' => 'Admin',
+            'email' => 'admin@example.com',
+            'password' => Hash::make('secret123'),
+            'role' => 'admin',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($admin)
+            ->post('/admin/members', [
+                'name' => 'Rajeshwari Devi',
+                'father_or_spouse_name' => 'Shri Rameshwar Dayal',
+                'email' => 'rajeshwari@example.com',
+                'phone' => '+91 98111 77889',
+                'membership_tier' => 'Life Member',
+                'designation' => 'Trustee',
+                'date_of_birth' => '1982-09-15',
+                'gender' => 'Female',
+                'blood_group' => 'A+',
+                'occupation' => 'Social Worker',
+                'address' => '25, Madhinath Road',
+                'city' => 'Bareilly',
+                'state' => 'Uttar Pradesh',
+                'pincode' => '243001',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $user = User::where('email', 'rajeshwari@example.com')->firstOrFail();
+        $profile = MemberProfile::where('user_id', $user->id)->firstOrFail();
+
+        $this->assertSame('Shri Rameshwar Dayal', $profile->father_or_spouse_name);
+        $this->assertSame('Female', $profile->gender);
+        $this->assertSame('Social Worker', $profile->occupation);
+        $this->assertSame('243001', $profile->pincode);
+        $this->assertSame('1982-09-15', $profile->date_of_birth?->toDateString());
+
+        $this->post('/member-verification', [
+            'membership_number' => $profile->membership_number,
+            'date_of_birth' => '1982-09-15',
+        ])
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Verify/MemberSearch')
+                ->where('found', true)
+                ->where('member.name', 'Rajeshwari Devi')
+            );
+    }
 }

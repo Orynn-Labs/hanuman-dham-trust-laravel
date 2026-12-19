@@ -40,7 +40,9 @@ Route::post('/contact', [InquiryController::class, 'store'])->name('contact.stor
 Route::post('/donate/pledge', [DonationPledgeController::class, 'store'])->name('donate.pledge');
 Route::post('/membership', [MembershipController::class, 'store'])->name('membership.store');
 
-// Public QR Document Verification
+// Public Member & Document Verification
+Route::get('/member-verification', [VerifyDocumentController::class, 'showMemberVerification'])->name('member.verify.form');
+Route::post('/member-verification', [VerifyDocumentController::class, 'checkMemberVerification'])->name('member.verify.check');
 Route::get('/verify/member/{membershipNumber}', [VerifyDocumentController::class, 'verifyMember'])->name('verify.member');
 Route::get('/verify/receipt/{receiptNumber}', [VerifyDocumentController::class, 'verifyReceipt'])
     ->where('receiptNumber', '.*')

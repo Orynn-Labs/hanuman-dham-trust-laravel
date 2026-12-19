@@ -83,6 +83,11 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/member-verification" className="hover:text-white transition-colors">
+                  Member Verification
+                </Link>
+              </li>
+              <li>
                 <Link href="/donate" className="hover:text-white transition-colors">
                   Support / Donate Online
                 </Link>
