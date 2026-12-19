@@ -3,6 +3,7 @@ import { Download, Eye, Printer, ShieldAlert } from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
 import { TRUST_INFO } from "@/data/trust";
 import { TrustEmblem } from "@/Components/TrustEmblem";
+import { useTranslation } from "@/i18n/useTranslation";
 import type { MemberProfileItem, SharedPageProps } from "@/types/trust";
 
 interface MemberIdCardProps {
@@ -17,20 +18,22 @@ export default function MemberIdCard({
   verifyUrl,
 }: MemberIdCardProps) {
   const { props } = usePage<SharedPageProps>();
+  const { t, locale } = useTranslation();
+  const dateLocale = locale === "hi" ? "hi-IN" : "en-IN";
   const user = props.auth?.user;
 
   return (
     <PortalLayout portal="member" title="Ready-Made Member ID Card">
-      <Head title="Member ID Card" />
+      <Head title={t("Member ID Card")} />
 
       {!profile || profile.id_card_status !== "issued" ? (
         <div className="rounded-3xl border border-amber-300 bg-amber-50 p-8 text-center space-y-3">
           <ShieldAlert className="h-10 w-10 text-amber-600 mx-auto" />
           <h2 className="font-serif text-xl font-bold text-maroon">
-            ID Card Pending Issuance
+            {t("ID Card Pending Issuance")}
           </h2>
           <p className="text-sm text-muted max-w-md mx-auto">
-            Your membership profile exists, and Trust Administration will issue your ready-made digital &amp; printable ID card shortly.
+            {t("Your membership profile exists, and Trust Administration will issue your ready-made digital & printable ID card shortly.")}
           </p>
         </div>
       ) : (
@@ -38,10 +41,10 @@ export default function MemberIdCard({
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-white p-5">
             <div>
               <h2 className="font-serif text-lg font-bold text-maroon">
-                Official Identity Card ({profile.membership_number})
+                {t("Official Identity Card")} ({profile.membership_number})
               </h2>
               <p className="text-xs text-muted">
-                Ready-made front &amp; back card with QR verification. Print directly or download PDF.
+                {t("Ready-made front & back card with QR verification. Print directly or download PDF.")}
               </p>
             </div>
             <div className="flex flex-wrap gap-3">
@@ -52,7 +55,7 @@ export default function MemberIdCard({
                 className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-5 py-2.5 text-xs font-semibold text-maroon hover:bg-surface-strong"
               >
                 <Eye className="h-4 w-4" />
-                Preview PDF
+                {t("Preview PDF")}
               </a>
               <button
                 type="button"
@@ -60,14 +63,14 @@ export default function MemberIdCard({
                 className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-5 py-2.5 text-xs font-semibold text-maroon hover:bg-surface-strong cursor-pointer"
               >
                 <Printer className="h-4 w-4" />
-                Print Card
+                {t("Print Card")}
               </button>
               <a
                 href="/member/id-card/pdf"
                 className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-xs font-semibold text-white hover:bg-primary-hover"
               >
                 <Download className="h-4 w-4" />
-                Download PDF
+                {t("Download PDF")}
               </a>
             </div>
           </div>
@@ -114,25 +117,25 @@ export default function MemberIdCard({
 
                 <dl className="text-left text-xs border-t border-border pt-3 space-y-1.5">
                   <div className="flex justify-between">
-                    <dt className="text-muted font-semibold">ID Number</dt>
+                    <dt className="text-muted font-semibold">{t("ID Number")}</dt>
                     <dd className="font-mono font-bold text-maroon">
                       {profile.membership_number}
                     </dd>
                   </div>
                   <div className="flex justify-between">
-                    <dt className="text-muted font-semibold">Phone</dt>
+                    <dt className="text-muted font-semibold">{t("Phone")}</dt>
                     <dd className="font-medium">{user?.phone || "N/A"}</dd>
                   </div>
                   <div className="flex justify-between">
-                    <dt className="text-muted font-semibold">Blood Group</dt>
+                    <dt className="text-muted font-semibold">{t("Blood Group")}</dt>
                     <dd className="font-medium">{profile.blood_group || "N/A"}</dd>
                   </div>
                   <div className="flex justify-between">
-                    <dt className="text-muted font-semibold">Valid Until</dt>
+                    <dt className="text-muted font-semibold">{t("Valid Until")}</dt>
                     <dd className="font-medium">
                       {profile.valid_until
-                        ? new Date(profile.valid_until).toLocaleDateString("en-IN")
-                        : "Lifetime"}
+                        ? new Date(profile.valid_until).toLocaleDateString(dateLocale)
+                        : t("Lifetime")}
                     </dd>
                   </div>
                 </dl>
@@ -140,12 +143,12 @@ export default function MemberIdCard({
 
               <div className="bg-surface px-5 py-3 border-t border-border flex items-center justify-between text-[10px] text-maroon">
                 <span>
-                  Issued:{" "}
+                  {t("Issued:")}{" "}
                   {profile.id_card_issued_at
-                    ? new Date(profile.id_card_issued_at).toLocaleDateString("en-IN")
-                    : "Active"}
+                    ? new Date(profile.id_card_issued_at).toLocaleDateString(dateLocale)
+                    : t("Active")}
                 </span>
-                <span className="font-bold">Authorized Signatory</span>
+                <span className="font-bold">{t("Authorized Signatory")}</span>
               </div>
             </div>
 
@@ -153,7 +156,7 @@ export default function MemberIdCard({
             <div className="h-full rounded-2xl border-2 border-maroon bg-[#fffbf5] overflow-hidden shadow-lg flex flex-col justify-between">
               <div className="bg-maroon text-amber-100 p-4 min-h-[78px] flex flex-col items-center justify-center text-center border-b-4 border-amber-500">
                 <div className="font-serif text-sm font-bold text-white">
-                  IDENTITY VERIFICATION &amp; DETAILS
+                  {t("IDENTITY VERIFICATION & DETAILS")}
                 </div>
                 <div className="text-[11px] font-mono text-amber-200">
                   {profile.membership_number}
@@ -171,19 +174,19 @@ export default function MemberIdCard({
                   </div>
                 )}
                 <p className="text-[11px] text-muted">
-                  Scan QR or visit{" "}
+                  {t("Scan QR or visit")}{" "}
                   <span className="font-mono text-maroon break-all">{verifyUrl}</span>
                 </p>
 
                 <dl className="text-left text-xs border-t border-border pt-3 space-y-1.5">
                   <div>
-                    <dt className="text-muted font-semibold">Father / Spouse</dt>
+                    <dt className="text-muted font-semibold">{t("Father / Spouse")}</dt>
                     <dd className="font-medium">
                       {profile.father_or_spouse_name || "N/A"}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-muted font-semibold">Address</dt>
+                    <dt className="text-muted font-semibold">{t("Address")}</dt>
                     <dd className="font-medium">
                       {[profile.address, profile.city, profile.state, profile.pincode]
                         .filter(Boolean)

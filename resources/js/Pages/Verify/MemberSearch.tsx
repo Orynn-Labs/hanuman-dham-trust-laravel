@@ -9,6 +9,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { AppLayout } from "@/Layouts/AppLayout";
+import { useTranslation } from "@/i18n/useTranslation";
 import type { SharedPageProps } from "@/types/trust";
 
 interface MemberSearchProps {
@@ -40,6 +41,7 @@ export default function MemberSearch({
   member,
 }: MemberSearchProps) {
   const { props } = usePage<SharedPageProps>();
+  const { t } = useTranslation();
   const errors = (props.errors ?? {}) as Record<string, string>;
   const copy = props.siteSettings?.pages_copy?.verification;
 
@@ -78,7 +80,7 @@ export default function MemberSearch({
 
   return (
     <AppLayout>
-      <Head title="Member Verification" />
+      <Head title={t("Member Verification")} />
 
       <div className="mx-auto max-w-3xl px-4 py-14 sm:px-6 sm:py-20">
         {/* Centered Verification Card matching reference layout & Hanuman Dham Trust theme */}
@@ -86,11 +88,11 @@ export default function MemberSearch({
           <div className="text-center mb-8">
             <span className="inline-flex items-center gap-2 rounded-full bg-maroon px-5 py-1.5 text-sm font-bold tracking-wide text-amber-100 shadow-xs border border-amber-500/40">
               <ShieldCheck className="h-4 w-4 text-amber-400" aria-hidden="true" />
-              {copy?.heading || "Member Verification"}
+              {copy?.heading || t("Member Verification")}
             </span>
             <p className="mt-3 text-sm text-muted">
               {copy?.subtitle ||
-                "Verify an official Shri Rameshwar Hanuman Dham Mandir Trust Member ID Card using the Membership ID Number and Date of Birth."}
+                t("Verify an official Shri Rameshwar Hanuman Dham Mandir Trust Member ID Card using the Membership ID Number and Date of Birth.")}
             </p>
           </div>
 
@@ -100,7 +102,7 @@ export default function MemberSearch({
                 htmlFor="membership_number"
                 className="block text-xs font-bold uppercase tracking-wider text-maroon mb-2"
               >
-                ID Card Number *
+                {t("ID Card Number *")}
               </label>
               <div className="relative">
                 <IdCard
@@ -113,7 +115,7 @@ export default function MemberSearch({
                   required
                   value={membershipNumber}
                   onChange={(e) => setMembershipNumber(e.target.value)}
-                  placeholder="Enter ID Card Number (e.g. HDT-MEM-2026-0001)"
+                  placeholder={t("Enter ID Card Number (e.g. HDT-MEM-2026-0001)")}
                   className="w-full rounded-xl border border-border bg-surface/30 pl-10 pr-4 py-3 text-sm font-medium text-foreground placeholder:text-muted/70 focus:border-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/20"
                 />
               </div>
@@ -129,7 +131,7 @@ export default function MemberSearch({
                 htmlFor="date_of_birth"
                 className="block text-xs font-bold uppercase tracking-wider text-maroon mb-2"
               >
-                Date of Birth *
+                {t("Date of Birth *")}
               </label>
               <div className="relative">
                 <Calendar
@@ -158,7 +160,7 @@ export default function MemberSearch({
                 disabled={submitting}
                 className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-8 py-3 text-sm font-bold text-white shadow-sm hover:bg-primary-hover transition-colors disabled:opacity-60 cursor-pointer"
               >
-                {submitting ? "Verifying..." : "Submit"}
+                {submitting ? t("Verifying...") : t("Submit")}
               </button>
               {searched && (
                 <button
@@ -167,7 +169,7 @@ export default function MemberSearch({
                   className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-5 py-3 text-xs font-semibold text-maroon hover:bg-surface-strong cursor-pointer"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
-                  Reset
+                  {t("Reset")}
                 </button>
               )}
             </div>
@@ -188,13 +190,13 @@ export default function MemberSearch({
                       <div>
                         <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-3 py-0.5 text-[11px] font-bold uppercase text-white">
                           <CheckCircle2 className="h-3 w-3" />
-                          Verified Active Member
+                          {t("Verified Active Member")}
                         </span>
                         <h2 className="mt-1 font-serif text-xl font-bold text-maroon">
                           {member.name}
                         </h2>
                         <p className="text-xs font-semibold text-primary">
-                          {member.designation} • {member.membership_tier}
+                          {member.designation} • {t(member.membership_tier)}
                         </p>
                       </div>
                     </div>
@@ -202,27 +204,27 @@ export default function MemberSearch({
 
                   <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl bg-white border border-emerald-200 p-4 text-xs">
                     <div>
-                      <dt className="text-muted font-semibold">Membership ID</dt>
+                      <dt className="text-muted font-semibold">{t("Membership ID")}</dt>
                       <dd className="font-mono font-bold text-maroon mt-0.5">
                         {member.membership_number}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-muted font-semibold">City / State</dt>
+                      <dt className="text-muted font-semibold">{t("City / State")}</dt>
                       <dd className="font-medium text-foreground mt-0.5">
                         {[member.city, member.state].filter(Boolean).join(", ") || "Bareilly, U.P."}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-muted font-semibold">Valid From</dt>
+                      <dt className="text-muted font-semibold">{t("Valid From")}</dt>
                       <dd className="font-medium text-foreground mt-0.5">
-                        {member.valid_from || "Active"}
+                        {member.valid_from || t("Active")}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-muted font-semibold">Valid Until</dt>
+                      <dt className="text-muted font-semibold">{t("Valid Until")}</dt>
                       <dd className="font-medium text-foreground mt-0.5">
-                        {member.valid_until || "Lifetime"}
+                        {member.valid_until || t("Lifetime")}
                       </dd>
                     </div>
                   </dl>
@@ -232,13 +234,13 @@ export default function MemberSearch({
                   <ShieldAlert className="h-10 w-10 text-amber-600 mx-auto" />
                   <h2 className="font-serif text-lg font-bold text-maroon">
                     {found
-                      ? "Member ID Card Is Inactive or Pending"
-                      : "No Matching Member Found"}
+                      ? t("Member ID Card Is Inactive or Pending")
+                      : t("No Matching Member Found")}
                   </h2>
                   <p className="text-xs sm:text-sm text-muted max-w-md mx-auto">
                     {found
-                      ? "This member record exists, but the ID card is currently inactive or not yet issued."
-                      : "Please double-check the ID Card Number and Date of Birth and try again."}
+                      ? t("This member record exists, but the ID card is currently inactive or not yet issued.")
+                      : t("Please double-check the ID Card Number and Date of Birth and try again.")}
                   </p>
                 </div>
               )}
@@ -246,12 +248,12 @@ export default function MemberSearch({
           )}
 
           <div className="mt-8 pt-5 border-t border-border/70 flex flex-wrap items-center justify-between gap-3 text-xs text-muted">
-            <span>Need to apply for Trust membership?</span>
+            <span>{t("Need to apply for Trust membership?")}</span>
             <Link
               href="/membership"
               className="font-semibold text-primary hover:underline"
             >
-              Open Membership Application Form →
+              {t("Open Membership Application Form →")}
             </Link>
           </div>
         </div>

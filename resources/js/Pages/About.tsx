@@ -5,6 +5,7 @@ import { TRUST_INFO } from "@/data/trust";
 import { APP_ASSETS } from "@/config/assets";
 import { AppImage } from "@/Components/AppImage";
 import { Reveal, StaggerCard, StaggerGrid } from "@/Components/motion/Reveal";
+import { useTranslation } from "@/i18n/useTranslation";
 import type { SharedPageProps, SiteSettingsMap, TeamMemberItem } from "@/types/trust";
 
 interface AboutProps {
@@ -23,6 +24,7 @@ export default function About({
   teamMembers,
 }: AboutProps) {
   const { props } = usePage<SharedPageProps>();
+  const { t } = useTranslation();
   const branding = props.siteSettings?.branding_media;
   const identity = props.siteSettings?.trust_identity;
   const pillars = aboutNgo?.pillars || [
@@ -45,16 +47,16 @@ export default function About({
 
   return (
     <AppLayout>
-      <Head title="About Us, Objectives & Management Team" />
+      <Head title={t("About Us, Objectives & Management Team")} />
 
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
         <Reveal>
           <div className="max-w-3xl">
             <span className="text-xs font-bold uppercase tracking-widest text-primary">
-              {aboutNgo?.kicker || "About Us & About NGO"}
+              {aboutNgo?.kicker || t("About Us & About NGO")}
             </span>
             <h1 className="mt-2 font-serif text-3xl sm:text-5xl font-bold text-maroon leading-tight">
-              {aboutNgo?.headline || "Rooted in Bhakti, Dedicated to Public Welfare"}
+              {aboutNgo?.headline || t("Rooted in Bhakti, Dedicated to Public Welfare")}
             </h1>
             <p className="font-devanagari mt-2 text-lg font-semibold text-primary">
               {identity?.hindi_name || TRUST_INFO.hindiName}
@@ -89,10 +91,10 @@ export default function About({
         <section className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2">
           <div className="rounded-3xl border border-border bg-white p-7 shadow-xs">
             <span className="text-xs font-bold uppercase tracking-widest text-primary">
-              Mission
+              {t("Mission")}
             </span>
             <h2 className="mt-2 font-serif text-2xl font-bold text-maroon">
-              Our Sacred Mission
+              {t("Our Sacred Mission")}
             </h2>
             <p className="mt-3 text-sm sm:text-base text-muted leading-relaxed">
               {aboutNgo?.mission}
@@ -100,10 +102,10 @@ export default function About({
           </div>
           <div className="rounded-3xl border border-border bg-surface/70 p-7 shadow-xs">
             <span className="text-xs font-bold uppercase tracking-widest text-primary">
-              Vision
+              {t("Vision")}
             </span>
             <h2 className="mt-2 font-serif text-2xl font-bold text-maroon">
-              Our Long-Term Vision
+              {t("Our Long-Term Vision")}
             </h2>
             <p className="mt-3 text-sm sm:text-base text-muted leading-relaxed">
               {aboutNgo?.vision}
@@ -132,7 +134,7 @@ export default function About({
             </div>
             <div className="lg:col-span-8 space-y-4">
               <span className="text-xs font-bold uppercase tracking-widest text-primary">
-                President&apos;s Message
+                {t("President's Message")}
               </span>
               <h2 className="font-serif text-2xl sm:text-3xl font-bold text-maroon">
                 “{presidentMessage?.headline}”
@@ -149,10 +151,10 @@ export default function About({
           <Reveal>
             <div className="max-w-2xl mb-8">
               <span className="text-xs font-bold uppercase tracking-widest text-primary">
-                Our Objectives
+                {t("Our Objectives")}
               </span>
               <h2 className="mt-1 font-serif text-2xl sm:text-3xl font-bold text-maroon">
-                Charitable &amp; Religious Objectives
+                {t("Charitable & Religious Objectives")}
               </h2>
             </div>
           </Reveal>
@@ -182,7 +184,7 @@ export default function About({
         <section className="mt-14">
           <Reveal>
             <h2 className="font-serif text-2xl sm:text-3xl font-bold text-maroon mb-6">
-              Our Guiding Pillars
+              {t("Our Guiding Pillars")}
             </h2>
           </Reveal>
           <StaggerGrid className="grid grid-cols-1 gap-6 md:grid-cols-3">
@@ -211,17 +213,17 @@ export default function About({
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
               <div>
                 <span className="text-xs font-bold uppercase tracking-widest text-primary">
-                  Governance &amp; Office Bearers
+                  {t("Governance & Office Bearers")}
                 </span>
                 <h2 className="mt-1 font-serif text-2xl sm:text-3xl font-bold text-maroon">
-                  Management Team &amp; Board of Trustees
+                  {t("Management Team & Board of Trustees")}
                 </h2>
               </div>
               <Link
                 href="/transparency"
                 className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-primary-hover"
               >
-                Statutory Compliance
+                {t("Statutory Compliance")}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>

@@ -2,6 +2,7 @@ import { FormEvent, useState } from "react";
 import { Head, router } from "@inertiajs/react";
 import { Download, FileBadge2 } from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
+import { useTranslation } from "@/i18n/useTranslation";
 import type { AppointmentLetterItem, MemberProfileItem } from "@/types/trust";
 
 interface AdminAppointmentLettersProps {
@@ -18,6 +19,8 @@ export default function AdminAppointmentLetters({
   letters,
   members,
 }: AdminAppointmentLettersProps) {
+  const { t, locale } = useTranslation();
+  const dateLocale = locale === "hi" ? "hi-IN" : "en-IN";
   const [form, setForm] = useState({
     user_id: members[0]?.id ? String(members[0].id) : "",
     role_title: "",
@@ -37,7 +40,7 @@ export default function AdminAppointmentLetters({
 
   return (
     <PortalLayout portal="admin" title="Appointment Letters">
-      <Head title="Appointment Letters" />
+      <Head title={t("Appointment Letters")} />
 
       <form
         onSubmit={handleSubmit}
@@ -46,7 +49,7 @@ export default function AdminAppointmentLetters({
         <div className="flex items-center gap-2">
           <FileBadge2 className="h-5 w-5 text-primary" />
           <h2 className="font-serif text-lg font-bold text-maroon">
-            Issue Official Appointment Letter
+            {t("Issue Official Appointment Letter")}
           </h2>
         </div>
 
@@ -57,7 +60,7 @@ export default function AdminAppointmentLetters({
             onChange={(e) => setForm({ ...form, user_id: e.target.value })}
             className="rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm"
           >
-            <option value="">Select Member *</option>
+            <option value="">{t("Select Member *")}</option>
             {members.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.name} ({m.member_profile?.membership_number || m.email})
@@ -68,7 +71,7 @@ export default function AdminAppointmentLetters({
           <input
             type="text"
             required
-            placeholder="Appointed Role / Designation *"
+            placeholder={t("Appointed Role / Designation *")}
             value={form.role_title}
             onChange={(e) => setForm({ ...form, role_title: e.target.value })}
             className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
@@ -76,7 +79,7 @@ export default function AdminAppointmentLetters({
 
           <input
             type="text"
-            placeholder="Department / Committee"
+            placeholder={t("Department / Committee")}
             value={form.department}
             onChange={(e) => setForm({ ...form, department: e.target.value })}
             className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
@@ -107,7 +110,7 @@ export default function AdminAppointmentLetters({
           </div>
           <div>
             <label className="block text-[11px] font-semibold text-muted mb-1">
-              Valid Until (Optional)
+              {t("Valid Until (Optional)")}
             </label>
             <input
               type="date"
@@ -124,7 +127,7 @@ export default function AdminAppointmentLetters({
           type="submit"
           className="rounded-full bg-primary px-6 py-2.5 text-xs font-semibold text-white hover:bg-primary-hover cursor-pointer"
         >
-          Generate, Issue &amp; Email Letter PDF
+          {t("Generate, Issue & Email Letter PDF")}
         </button>
       </form>
 
@@ -133,12 +136,12 @@ export default function AdminAppointmentLetters({
           <table className="w-full text-left text-sm">
             <thead className="bg-surface text-xs uppercase tracking-wider text-maroon border-b border-border">
               <tr>
-                <th className="px-5 py-3.5">Letter No.</th>
-                <th className="px-5 py-3.5">Member</th>
-                <th className="px-5 py-3.5">Role &amp; Committee</th>
-                <th className="px-5 py-3.5">Effective</th>
-                <th className="px-5 py-3.5">Status</th>
-                <th className="px-5 py-3.5 text-right">PDF</th>
+                <th className="px-5 py-3.5">{t("Letter No.")}</th>
+                <th className="px-5 py-3.5">{t("Member")}</th>
+                <th className="px-5 py-3.5">{t("Role & Committee")}</th>
+                <th className="px-5 py-3.5">{t("Effective")}</th>
+                <th className="px-5 py-3.5">{t("Status")}</th>
+                <th className="px-5 py-3.5 text-right">{t("PDF")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border/70">
@@ -153,7 +156,7 @@ export default function AdminAppointmentLetters({
                     <div className="text-xs text-muted">{l.department}</div>
                   </td>
                   <td className="px-5 py-3.5 text-xs">
-                    {new Date(l.effective_date).toLocaleDateString("en-IN")}
+                    {new Date(l.effective_date).toLocaleDateString(dateLocale)}
                   </td>
                   <td className="px-5 py-3.5">
                     <button
@@ -167,7 +170,7 @@ export default function AdminAppointmentLetters({
                           : "bg-red-100 text-red-700"
                       }`}
                     >
-                      {l.status}
+                      {t(l.status)}
                     </button>
                   </td>
                   <td className="px-5 py-3.5 text-right">
@@ -176,7 +179,7 @@ export default function AdminAppointmentLetters({
                       className="inline-flex items-center gap-1 rounded-full bg-maroon px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-primary"
                     >
                       <Download className="h-3.5 w-3.5" />
-                      Download
+                      {t("Download")}
                     </a>
                   </td>
                 </tr>

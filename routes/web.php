@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\NoticeManagementController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\DonationPledgeController;
 use App\Http\Controllers\InquiryController;
+use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\Member\MemberPortalController;
 use App\Http\Controllers\MembershipController;
 use App\Http\Controllers\PublicContentController;
@@ -25,6 +26,7 @@ Route::get('/programs/{slug}', [TrustPageController::class, 'programDetail'])->n
 Route::get('/transparency', [TrustPageController::class, 'transparency'])->name('transparency');
 Route::get('/donate', [TrustPageController::class, 'donate'])->name('donate');
 Route::get('/contact', [TrustPageController::class, 'contact'])->name('contact');
+Route::post('/locale', [LocaleController::class, 'update'])->name('locale.update');
 
 // Public Content Modules
 Route::get('/activities', [PublicContentController::class, 'activities'])->name('activities.index');

@@ -2,6 +2,7 @@ import { FormEvent, useState } from "react";
 import { Head, router } from "@inertiajs/react";
 import { Trash2, Users } from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
+import { useTranslation } from "@/i18n/useTranslation";
 import type { TeamMemberItem } from "@/types/trust";
 
 interface AdminTeamProps {
@@ -9,6 +10,7 @@ interface AdminTeamProps {
 }
 
 export default function AdminTeam({ teamMembers }: AdminTeamProps) {
+  const { t } = useTranslation();
   const [form, setForm] = useState({
     name: "",
     designation: "",
@@ -41,7 +43,7 @@ export default function AdminTeam({ teamMembers }: AdminTeamProps) {
 
   return (
     <PortalLayout portal="admin" title="Management Team">
-      <Head title="Management Team" />
+      <Head title={t("Management Team")} />
 
       <form
         onSubmit={handleSubmit}
@@ -50,7 +52,7 @@ export default function AdminTeam({ teamMembers }: AdminTeamProps) {
         <div className="flex items-center gap-2">
           <Users className="h-5 w-5 text-primary" />
           <h2 className="font-serif text-lg font-bold text-maroon">
-            Add Management Team Member / Trustee
+            {t("Add Management Team Member / Trustee")}
           </h2>
         </div>
 
@@ -58,7 +60,7 @@ export default function AdminTeam({ teamMembers }: AdminTeamProps) {
           <input
             type="text"
             required
-            placeholder="Full Name *"
+            placeholder={t("Full Name *")}
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
             className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
@@ -66,7 +68,7 @@ export default function AdminTeam({ teamMembers }: AdminTeamProps) {
           <input
             type="text"
             required
-            placeholder="Designation (e.g. Secretary) *"
+            placeholder={t("Designation (e.g. Secretary) *")}
             value={form.designation}
             onChange={(e) => setForm({ ...form, designation: e.target.value })}
             className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
@@ -76,16 +78,16 @@ export default function AdminTeam({ teamMembers }: AdminTeamProps) {
             onChange={(e) => setForm({ ...form, role_group: e.target.value })}
             className="rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm"
           >
-            <option value="Executive">Executive</option>
-            <option value="Trustee">Trustee</option>
-            <option value="Committee">Committee</option>
+            <option value="Executive">{t("Executive")}</option>
+            <option value="Trustee">{t("Trustee")}</option>
+            <option value="Committee">{t("Committee")}</option>
           </select>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <textarea
             rows={2}
-            placeholder="Short Bio"
+            placeholder={t("Short Bio")}
             value={form.bio}
             onChange={(e) => setForm({ ...form, bio: e.target.value })}
             className="sm:col-span-2 rounded-xl border border-border px-3.5 py-2.5 text-sm"
@@ -102,7 +104,7 @@ export default function AdminTeam({ teamMembers }: AdminTeamProps) {
           type="submit"
           className="rounded-full bg-primary px-6 py-2.5 text-xs font-semibold text-white hover:bg-primary-hover cursor-pointer"
         >
-          Add to Management Team
+          {t("Add to Management Team")}
         </button>
       </form>
 

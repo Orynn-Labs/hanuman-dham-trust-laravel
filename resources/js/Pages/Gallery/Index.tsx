@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Head, router, usePage } from "@inertiajs/react";
 import { X } from "lucide-react";
 import { AppLayout } from "@/Layouts/AppLayout";
+import { useTranslation } from "@/i18n/useTranslation";
 import type { GalleryItem, SharedPageProps } from "@/types/trust";
 
 interface GalleryIndexProps {
@@ -16,6 +17,7 @@ export default function GalleryIndex({
   selectedCategory,
 }: GalleryIndexProps) {
   const { props } = usePage<SharedPageProps>();
+  const { t } = useTranslation();
   const copy = props.siteSettings?.pages_copy?.gallery;
   const [activePhoto, setActivePhoto] = useState<GalleryItem | null>(null);
 
@@ -29,19 +31,19 @@ export default function GalleryIndex({
 
   return (
     <AppLayout>
-      <Head title="Photo Gallery" />
+      <Head title={t("Photo Gallery")} />
 
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 space-y-10">
         <div className="max-w-3xl">
           <span className="text-xs font-bold uppercase tracking-widest text-primary">
-            {copy?.kicker || "Visual Chronicles"}
+            {copy?.kicker || t("Visual Chronicles")}
           </span>
           <h1 className="mt-2 font-serif text-3xl sm:text-5xl font-bold text-maroon leading-tight">
-            {copy?.heading || "Mandir & Seva Photo Gallery"}
+            {copy?.heading || t("Mandir & Seva Photo Gallery")}
           </h1>
           <p className="mt-4 text-base sm:text-lg text-muted leading-relaxed">
             {copy?.subtitle ||
-              "Glimpses of daily Nitya Pooja, Gau Seva, Bal Sanskar education kits, winter relief drives, and Hanuman Jayanti celebrations."}
+              t("Glimpses of daily Nitya Pooja, Gau Seva, Bal Sanskar education kits, winter relief drives, and Hanuman Jayanti celebrations.")}
           </p>
         </div>
 
@@ -57,14 +59,14 @@ export default function GalleryIndex({
                   : "bg-surface text-maroon border border-border hover:bg-surface-strong"
               }`}
             >
-              {cat}
+              {t(cat)}
             </button>
           ))}
         </div>
 
         {items.length === 0 ? (
           <div className="rounded-2xl border border-border bg-surface/50 p-10 text-center text-sm text-muted">
-            No photos found in this category.
+            {t("No photos found in this category.")}
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -114,7 +116,7 @@ export default function GalleryIndex({
             <button
               type="button"
               onClick={() => setActivePhoto(null)}
-              aria-label="Close lightbox"
+              aria-label={t("Close lightbox")}
               className="absolute top-4 right-4 z-10 rounded-full bg-black/70 p-2 text-white hover:bg-black cursor-pointer"
             >
               <X className="h-5 w-5" />

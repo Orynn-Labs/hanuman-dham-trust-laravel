@@ -2,6 +2,7 @@ import { FormEvent, useState } from "react";
 import { useForm, usePage } from "@inertiajs/react";
 import { CheckCircle2, Send } from "lucide-react";
 import { TRUST_INFO } from "@/data/trust";
+import { useTranslation } from "@/i18n/useTranslation";
 
 const INTEREST_OPTIONS = [
   "Volunteer for Seva / Bhandara",
@@ -17,6 +18,7 @@ interface ContactFormProps {
 
 export function ContactForm({ initialInterest }: ContactFormProps) {
   const { props } = usePage<{ flash?: { success?: string } }>();
+  const { t } = useTranslation();
   const [submittedVisible, setSubmittedVisible] = useState(false);
 
   const defaultInterest =
@@ -54,11 +56,10 @@ export function ContactForm({ initialInterest }: ContactFormProps) {
           aria-hidden="true"
         />
         <h3 className="font-serif text-2xl font-bold text-maroon">
-          Thank You for Reaching Out
+          {t("Thank You for Reaching Out")}
         </h3>
         <p className="text-sm text-muted max-w-md mx-auto leading-relaxed">
-          {props.flash.success} For urgent Mandir coordination, you can also
-          email{" "}
+          {props.flash.success} {t("For urgent Mandir coordination, you can also email")}{" "}
           <a
             href={`mailto:${TRUST_INFO.contact.email}`}
             className="font-semibold text-primary underline"
@@ -72,7 +73,7 @@ export function ContactForm({ initialInterest }: ContactFormProps) {
           onClick={() => setSubmittedVisible(false)}
           className="mt-2 inline-flex rounded-full border border-border bg-white px-5 py-2 text-xs font-semibold text-maroon hover:bg-surface-strong cursor-pointer"
         >
-          Send another message
+          {t("Send another message")}
         </button>
       </div>
     );
@@ -87,7 +88,7 @@ export function ContactForm({ initialInterest }: ContactFormProps) {
             htmlFor="contact-name"
             className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5"
           >
-            Full Name *
+            {t("Full Name *")}
           </label>
           <input
             id="contact-name"
@@ -95,7 +96,7 @@ export function ContactForm({ initialInterest }: ContactFormProps) {
             required
             value={data.name}
             onChange={(e) => setData("name", e.target.value)}
-            placeholder="Your name"
+            placeholder={t("Your name")}
             className="w-full rounded-xl border border-border bg-white px-4 py-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           />
           {errors.name && (
@@ -107,7 +108,7 @@ export function ContactForm({ initialInterest }: ContactFormProps) {
             htmlFor="contact-phone"
             className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5"
           >
-            Phone / WhatsApp
+            {t("Phone / WhatsApp")}
           </label>
           <input
             id="contact-phone"
@@ -129,7 +130,7 @@ export function ContactForm({ initialInterest }: ContactFormProps) {
             htmlFor="contact-email"
             className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5"
           >
-            Email Address *
+            {t("Email Address *")}
           </label>
           <input
             id="contact-email"
@@ -149,7 +150,7 @@ export function ContactForm({ initialInterest }: ContactFormProps) {
             htmlFor="contact-interest"
             className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5"
           >
-            Purpose
+            {t("Purpose")}
           </label>
           <select
             id="contact-interest"
@@ -158,7 +159,9 @@ export function ContactForm({ initialInterest }: ContactFormProps) {
             className="w-full rounded-xl border border-border bg-white px-4 py-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           >
             {INTEREST_OPTIONS.map((option) => (
-              <option key={option}>{option}</option>
+              <option key={option} value={option}>
+                {t(option)}
+              </option>
             ))}
           </select>
         </div>
@@ -169,7 +172,7 @@ export function ContactForm({ initialInterest }: ContactFormProps) {
           htmlFor="contact-message"
           className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5"
         >
-          Message *
+          {t("Message *")}
         </label>
         <textarea
           id="contact-message"
@@ -177,7 +180,7 @@ export function ContactForm({ initialInterest }: ContactFormProps) {
           required
           value={data.message}
           onChange={(e) => setData("message", e.target.value)}
-          placeholder="How would you like to connect or volunteer with the Trust?"
+          placeholder={t("How would you like to connect or volunteer with the Trust?")}
           className="w-full flex-1 min-h-[140px] rounded-xl border border-border bg-white px-4 py-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
         />
         {errors.message && (
@@ -193,7 +196,7 @@ export function ContactForm({ initialInterest }: ContactFormProps) {
           className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-7 py-3.5 text-sm font-bold text-white shadow-sm hover:bg-primary-hover transition-colors disabled:opacity-60 cursor-pointer"
         >
           <Send className="h-4 w-4" aria-hidden="true" />
-          {processing ? "Sending..." : "Submit Inquiry"}
+          {processing ? t("Sending...") : t("Submit Inquiry")}
         </button>
       </div>
     </form>

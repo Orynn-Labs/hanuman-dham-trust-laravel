@@ -18,7 +18,7 @@
     <link rel="canonical" href="{{ $canonical }}">
 
     <meta property="og:type" content="website">
-    <meta property="og:locale" content="en_IN">
+    <meta property="og:locale" content="{{ app()->getLocale() === 'hi' ? 'hi_IN' : 'en_IN' }}">
     <meta property="og:site_name" content="{{ \App\Support\TrustCatalog::TRUST_NAME }}">
     <meta property="og:title" content="{{ $pageTitle }}">
     <meta property="og:description" content="{{ $pageDesc }}">

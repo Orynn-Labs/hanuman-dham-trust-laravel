@@ -1,4 +1,4 @@
-import { ReactNode, useState } from "react";
+import { useEffect, ReactNode, useState } from "react";
 import { Link, router, usePage } from "@inertiajs/react";
 import {
   Bell,
@@ -25,6 +25,8 @@ import {
   Activity,
 } from "lucide-react";
 import { TrustEmblem } from "@/Components/TrustEmblem";
+import { LanguageSwitcher } from "@/Components/LanguageSwitcher";
+import { useTranslation } from "@/i18n/useTranslation";
 import type { SharedPageProps } from "@/types/trust";
 
 interface PortalLayoutProps {
@@ -42,9 +44,14 @@ interface NavItem {
 
 export function PortalLayout({ children, portal, title }: PortalLayoutProps) {
   const { url, props } = usePage<SharedPageProps>();
+  const { t, locale } = useTranslation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const user = props.auth?.user;
   const flash = props.flash;
+
+  useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
 
   const memberLinks: NavItem[] = [
     { href: "/member", label: "Overview", icon: LayoutDashboard },
@@ -111,7 +118,7 @@ export function PortalLayout({ children, portal, title }: PortalLayoutProps) {
               </span>
               <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-amber-300">
                 <ShieldCheck className="h-3 w-3" />
-                {portal === "admin" ? "Admin Console" : "Member Portal"}
+                {portal === "admin" ? t("Admin Console") : t("Member Portal")}
               </span>
             </div>
           </Link>
@@ -146,7 +153,7 @@ export function PortalLayout({ children, portal, title }: PortalLayoutProps) {
               >
                 <span className="flex items-center gap-2.5">
                   <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  {item.label}
+                  {t(item.label)}
                 </span>
                 {"badge" in item && Number(item.badge) > 0 && (
                   <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-white">
@@ -169,7 +176,7 @@ export function PortalLayout({ children, portal, title }: PortalLayoutProps) {
               className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border border-amber-700/60 px-3 py-2 text-xs font-semibold text-amber-100 hover:bg-amber-900/60"
             >
               <Home className="h-3.5 w-3.5" />
-              Website
+              {t("Website")}
             </Link>
             <button
               type="button"
@@ -177,7 +184,7 @@ export function PortalLayout({ children, portal, title }: PortalLayoutProps) {
               className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-white hover:bg-primary-hover cursor-pointer"
             >
               <LogOut className="h-3.5 w-3.5" />
-              Sign Out
+              {t("Sign Out")}
             </button>
           </div>
         </div>
@@ -196,14 +203,17 @@ export function PortalLayout({ children, portal, title }: PortalLayoutProps) {
               <Menu className="h-5 w-5" />
             </button>
             <h1 className="font-serif text-xl sm:text-2xl font-bold text-maroon truncate">
-              {title}
+              {t(title)}
             </h1>
           </div>
-          {user?.membership_number && (
-            <span className="hidden sm:inline-flex items-center rounded-full bg-surface border border-border px-3 py-1 text-xs font-semibold text-maroon">
-              ID: {user.membership_number}
-            </span>
-          )}
+          <div className="flex items-center gap-3 shrink-0">
+            {user?.membership_number && (
+              <span className="hidden sm:inline-flex items-center rounded-full bg-surface border border-border px-3 py-1 text-xs font-semibold text-maroon">
+                {t("ID: :number", { number: user.membership_number })}
+              </span>
+            )}
+            <LanguageSwitcher variant="portal" />
+          </div>
         </header>
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">

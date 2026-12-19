@@ -15,6 +15,7 @@ import {
   Users,
 } from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
+import { useTranslation } from "@/i18n/useTranslation";
 import type { SiteSettingsMap } from "@/types/trust";
 
 interface ContentSettingsProps {
@@ -128,6 +129,7 @@ function appendFormData(fd: FormData, key: string, value: unknown) {
 export default function AdminContentSettings({
   settings,
 }: ContentSettingsProps) {
+  const { t } = useTranslation();
   const [activeSection, setActiveSection] =
     useState<StudioSection>("branding_media");
   const [selectedPageKey, setSelectedPageKey] = useState<string>("programs");
@@ -207,13 +209,13 @@ export default function AdminContentSettings({
 
   return (
     <PortalLayout portal="admin" title="Content Studio">
-      <Head title="Content Studio" />
+      <Head title={t("Content Studio")} />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         {/* Left Studio Document List */}
         <aside className="lg:col-span-4 h-full rounded-3xl border border-border bg-white p-3 flex flex-col space-y-1 shadow-xs">
           <div className="px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-primary">
-            Content Documents
+            {t("Content Documents")}
           </div>
           {STUDIO_NAV.map((item) => {
             const Icon = item.icon;
@@ -235,13 +237,13 @@ export default function AdminContentSettings({
                   }`}
                 />
                 <div>
-                  <div className="text-sm font-semibold">{item.label}</div>
+                  <div className="text-sm font-semibold">{t(item.label)}</div>
                   <div
                     className={`text-[11px] ${
                       active ? "text-amber-200/80" : "text-muted"
                     }`}
                   >
-                    {item.desc}
+                    {t(item.desc)}
                   </div>
                 </div>
               </button>
@@ -257,10 +259,10 @@ export default function AdminContentSettings({
           <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-border">
             <div>
               <span className="text-[11px] font-bold uppercase tracking-widest text-primary">
-                Editing Document
+                {t("Editing Document")}
               </span>
               <h2 className="font-serif text-xl font-bold text-maroon">
-                {STUDIO_NAV.find((n) => n.id === activeSection)?.label}
+                {t(STUDIO_NAV.find((n) => n.id === activeSection)?.label || "")}
               </h2>
             </div>
             <button
@@ -269,7 +271,7 @@ export default function AdminContentSettings({
               className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-primary-hover cursor-pointer disabled:opacity-60"
             >
               <Save className="h-4 w-4" />
-              {submitting ? "Publishing..." : "Publish Changes"}
+              {submitting ? t("Publishing...") : t("Publish Changes")}
             </button>
           </div>
 
@@ -315,12 +317,12 @@ export default function AdminContentSettings({
                   </div>
                   <div className="sm:col-span-8 space-y-2.5">
                     <div className="font-serif text-sm font-bold text-maroon">
-                      {slot.title}
+                      {t(slot.title)}
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <label className="inline-flex items-center gap-1.5 rounded-full bg-maroon px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-primary cursor-pointer">
                         <Upload className="h-3.5 w-3.5" />
-                        Upload New Image
+                        {t("Upload New Image")}
                         <input
                           type="file"
                           accept="image/*"
@@ -346,7 +348,7 @@ export default function AdminContentSettings({
                     </div>
                     <input
                       type="text"
-                      placeholder="Image Alt Description"
+                      placeholder={t("Image Alt Description")}
                       value={branding[slot.altKey]}
                       onChange={(e) =>
                         setBranding({ ...branding, [slot.altKey]: e.target.value })
@@ -365,7 +367,7 @@ export default function AdminContentSettings({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold uppercase text-maroon mb-1">
-                    Hero Headline (White Text)
+                    {t("Hero Headline (White Text)")}
                   </label>
                   <input
                     type="text"
@@ -382,7 +384,7 @@ export default function AdminContentSettings({
                 </div>
                 <div>
                   <label className="block text-xs font-bold uppercase text-maroon mb-1">
-                    Hero Headline (Gold Highlight)
+                    {t("Hero Headline (Gold Highlight)")}
                   </label>
                   <input
                     type="text"
@@ -445,7 +447,7 @@ export default function AdminContentSettings({
               <div className="pt-2 border-t border-border space-y-3">
                 <div className="flex items-center justify-between">
                   <h3 className="font-serif text-base font-bold text-maroon">
-                    Impact Metrics
+                    {t("Impact Metrics")}
                   </h3>
                   <button
                     type="button"
@@ -461,13 +463,13 @@ export default function AdminContentSettings({
                     className="inline-flex items-center gap-1 rounded-full bg-surface border border-border px-3 py-1 text-xs font-semibold text-maroon cursor-pointer"
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    Add Metric
+                    {t("Add Metric")}
                   </button>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <input
                     type="text"
-                    placeholder="Section Kicker"
+                    placeholder={t("Section Kicker")}
                     value={homePage.impact_kicker}
                     onChange={(e) =>
                       setHomePage({
@@ -480,7 +482,7 @@ export default function AdminContentSettings({
                   <input
                     type="text"
                     required
-                    placeholder="Section Heading"
+                    placeholder={t("Section Heading")}
                     value={homePage.impact_heading}
                     onChange={(e) =>
                       setHomePage({
@@ -565,11 +567,11 @@ export default function AdminContentSettings({
               {/* Bottom CTA Banner */}
               <div className="pt-2 border-t border-border space-y-3">
                 <h3 className="font-serif text-base font-bold text-maroon">
-                  Bottom Call-To-Action Card
+                  {t("Bottom Call-To-Action Card")}
                 </h3>
                 <input
                   type="text"
-                  placeholder="Badge Text"
+                  placeholder={t("Badge Text")}
                   value={homePage.cta_badge}
                   onChange={(e) =>
                     setHomePage({ ...homePage, cta_badge: e.target.value })
@@ -579,7 +581,7 @@ export default function AdminContentSettings({
                 <input
                   type="text"
                   required
-                  placeholder="CTA Heading"
+                  placeholder={t("CTA Heading")}
                   value={homePage.cta_heading}
                   onChange={(e) =>
                     setHomePage({ ...homePage, cta_heading: e.target.value })
@@ -589,7 +591,7 @@ export default function AdminContentSettings({
                 <textarea
                   required
                   rows={2}
-                  placeholder="CTA Description"
+                  placeholder={t("CTA Description")}
                   value={homePage.cta_description}
                   onChange={(e) =>
                     setHomePage({
@@ -608,11 +610,11 @@ export default function AdminContentSettings({
             <div className="space-y-6">
               <div className="space-y-3">
                 <h3 className="font-serif text-base font-bold text-maroon">
-                  About NGO / About Us
+                  {t("About NGO / About Us")}
                 </h3>
                 <input
                   type="text"
-                  placeholder="Kicker"
+                  placeholder={t("Kicker")}
                   value={aboutNgo.kicker || ""}
                   onChange={(e) =>
                     setAboutNgo({ ...aboutNgo, kicker: e.target.value })
@@ -622,7 +624,7 @@ export default function AdminContentSettings({
                 <input
                   type="text"
                   required
-                  placeholder="Headline"
+                  placeholder={t("Headline")}
                   value={aboutNgo.headline}
                   onChange={(e) =>
                     setAboutNgo({ ...aboutNgo, headline: e.target.value })
@@ -632,7 +634,7 @@ export default function AdminContentSettings({
                 <textarea
                   required
                   rows={3}
-                  placeholder="Introduction"
+                  placeholder={t("Introduction")}
                   value={aboutNgo.intro}
                   onChange={(e) =>
                     setAboutNgo({ ...aboutNgo, intro: e.target.value })
@@ -641,7 +643,7 @@ export default function AdminContentSettings({
                 />
                 <input
                   type="text"
-                  placeholder="Banner Image Caption"
+                  placeholder={t("Banner Image Caption")}
                   value={aboutNgo.banner_caption || ""}
                   onChange={(e) =>
                     setAboutNgo({ ...aboutNgo, banner_caption: e.target.value })
@@ -652,7 +654,7 @@ export default function AdminContentSettings({
                   <textarea
                     required
                     rows={2}
-                    placeholder="Mission"
+                    placeholder={t("Mission")}
                     value={aboutNgo.mission}
                     onChange={(e) =>
                       setAboutNgo({ ...aboutNgo, mission: e.target.value })
@@ -662,7 +664,7 @@ export default function AdminContentSettings({
                   <textarea
                     required
                     rows={2}
-                    placeholder="Vision"
+                    placeholder={t("Vision")}
                     value={aboutNgo.vision}
                     onChange={(e) =>
                       setAboutNgo({ ...aboutNgo, vision: e.target.value })
@@ -676,7 +678,7 @@ export default function AdminContentSettings({
               <div className="pt-4 border-t border-border space-y-3">
                 <div className="flex items-center justify-between">
                   <h3 className="font-serif text-base font-bold text-maroon">
-                    Guiding Pillars
+                    {t("Guiding Pillars")}
                   </h3>
                   <button
                     type="button"
@@ -692,7 +694,7 @@ export default function AdminContentSettings({
                     className="inline-flex items-center gap-1 rounded-full bg-surface border border-border px-3 py-1 text-xs font-semibold text-maroon cursor-pointer"
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    Add Pillar
+                    {t("Add Pillar")}
                   </button>
                 </div>
                 {(aboutNgo.pillars || []).map((pillar, idx) => (
@@ -745,7 +747,7 @@ export default function AdminContentSettings({
               {/* President's Message */}
               <div className="pt-4 border-t border-border space-y-3">
                 <h3 className="font-serif text-base font-bold text-maroon">
-                  President&apos;s Message
+                  {t("President's Message")}
                 </h3>
                 <div className="flex items-center gap-4">
                   <img
@@ -759,7 +761,7 @@ export default function AdminContentSettings({
                   />
                   <label className="inline-flex items-center gap-1.5 rounded-full bg-surface border border-border px-3.5 py-1.5 text-xs font-semibold text-maroon cursor-pointer">
                     <Upload className="h-3.5 w-3.5" />
-                    Change President Photo
+                    {t("Change President Photo")}
                     <input
                       type="file"
                       accept="image/*"
@@ -832,7 +834,7 @@ export default function AdminContentSettings({
               <div className="pt-4 border-t border-border space-y-3">
                 <div className="flex items-center justify-between">
                   <h3 className="font-serif text-base font-bold text-maroon">
-                    Our Objectives
+                    {t("Our Objectives")}
                   </h3>
                   <button
                     type="button"
@@ -845,7 +847,7 @@ export default function AdminContentSettings({
                     className="inline-flex items-center gap-1 rounded-full bg-surface border border-border px-3 py-1 text-xs font-semibold text-maroon cursor-pointer"
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    Add Objective
+                    {t("Add Objective")}
                   </button>
                 </div>
                 {objectives.map((obj, idx) => (
@@ -1033,7 +1035,7 @@ export default function AdminContentSettings({
               <div className="pt-3 border-t border-border space-y-2.5">
                 <div className="flex items-center justify-between">
                   <h3 className="font-serif text-base font-bold text-maroon">
-                    Daily Darshan &amp; Aarti Timings
+                    {t("Daily Darshan & Aarti Timings")}
                   </h3>
                   <button
                     type="button"
@@ -1049,7 +1051,7 @@ export default function AdminContentSettings({
                     className="inline-flex items-center gap-1 rounded-full bg-surface border border-border px-3 py-1 text-xs font-semibold text-maroon cursor-pointer"
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    Add Slot
+                    {t("Add Slot")}
                   </button>
                 </div>
                 {trustIdentity.darshan_timings.map((slot, idx) => (
@@ -1115,7 +1117,7 @@ export default function AdminContentSettings({
             <div className="space-y-4">
               <div>
                 <label className="block text-xs font-bold uppercase text-maroon mb-1.5">
-                  Select Page to Edit
+                  {t("Select Page to Edit")}
                 </label>
                 <select
                   value={selectedPageKey}
@@ -1124,7 +1126,7 @@ export default function AdminContentSettings({
                 >
                   {Object.entries(PAGE_LABELS).map(([k, label]) => (
                     <option key={k} value={k}>
-                      {label}
+                      {t(label)}
                     </option>
                   ))}
                 </select>
@@ -1132,7 +1134,7 @@ export default function AdminContentSettings({
 
               <div>
                 <label className="block text-xs font-bold uppercase text-maroon mb-1">
-                  Eyebrow / Kicker
+                  {t("Eyebrow / Kicker")}
                 </label>
                 <input
                   type="text"
@@ -1152,7 +1154,7 @@ export default function AdminContentSettings({
 
               <div>
                 <label className="block text-xs font-bold uppercase text-maroon mb-1">
-                  Main Page Heading (H1)
+                  {t("Main Page Heading (H1)")}
                 </label>
                 <input
                   type="text"
@@ -1172,7 +1174,7 @@ export default function AdminContentSettings({
 
               <div>
                 <label className="block text-xs font-bold uppercase text-maroon mb-1">
-                  Page Subtitle / Intro Paragraph
+                  {t("Page Subtitle / Intro Paragraph")}
                 </label>
                 <textarea
                   rows={3}
@@ -1234,12 +1236,12 @@ export default function AdminContentSettings({
                     setLegal({ ...legal, show_pan_publicly: e.target.checked })
                   }
                 />
-                Show full PAN publicly (uncheck to mask middle characters)
+                {t("Show full PAN publicly (uncheck to mask middle characters)")}
               </label>
 
               <div className="space-y-3">
                 <h3 className="font-serif text-base font-bold text-maroon">
-                  Registrations (Form No. 106)
+                  {t("Registrations (Form No. 106)")}
                 </h3>
                 {legal.registrations.map((reg, idx) => (
                   <div
@@ -1314,7 +1316,7 @@ export default function AdminContentSettings({
 
               <div className="space-y-2">
                 <h3 className="font-serif text-base font-bold text-maroon">
-                  Statutory Commitments (one per line)
+                  {t("Statutory Commitments (one per line)")}
                 </h3>
                 <textarea
                   rows={4}
@@ -1413,7 +1415,7 @@ export default function AdminContentSettings({
 
               <div className="pt-3 border-t border-border space-y-3">
                 <h3 className="font-serif text-base font-bold text-maroon">
-                  Google Map Location
+                  {t("Google Map Location")}
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <input

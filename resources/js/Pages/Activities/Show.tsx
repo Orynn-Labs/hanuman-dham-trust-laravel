@@ -1,6 +1,7 @@
 import { Head, Link } from "@inertiajs/react";
 import { ArrowLeft, Calendar, MapPin, Users } from "lucide-react";
 import { AppLayout } from "@/Layouts/AppLayout";
+import { useTranslation } from "@/i18n/useTranslation";
 import type { ActivityItem } from "@/types/trust";
 
 interface ActivityShowProps {
@@ -12,6 +13,8 @@ export default function ActivityShow({
   activity,
   recentActivities,
 }: ActivityShowProps) {
+  const { t, locale } = useTranslation();
+  const dateLocale = locale === "hi" ? "hi-IN" : "en-IN";
   return (
     <AppLayout>
       <Head title={activity.title} />
@@ -22,7 +25,7 @@ export default function ActivityShow({
           className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to Latest &amp; Recent Activities
+          {t("Back to Latest & Recent Activities")}
         </Link>
 
         <article className="rounded-3xl border border-border bg-white overflow-hidden shadow-sm">
@@ -40,7 +43,7 @@ export default function ActivityShow({
               </span>
               <span className="inline-flex items-center gap-1">
                 <Calendar className="h-3.5 w-3.5" />
-                {new Date(activity.activity_date).toLocaleDateString("en-IN", {
+                {new Date(activity.activity_date).toLocaleDateString(dateLocale, {
                   day: "2-digit",
                   month: "long",
                   year: "numeric",
@@ -55,7 +58,7 @@ export default function ActivityShow({
               {activity.beneficiaries_count ? (
                 <span className="inline-flex items-center gap-1 text-muted">
                   <Users className="h-3.5 w-3.5 text-primary" />
-                  {activity.beneficiaries_count.toLocaleString("en-IN")} Beneficiaries
+                  {activity.beneficiaries_count.toLocaleString("en-IN")} {t("Beneficiaries")}
                 </span>
               ) : null}
             </div>
@@ -79,7 +82,7 @@ export default function ActivityShow({
         {recentActivities.length > 0 && (
           <section>
             <h2 className="font-serif text-2xl font-bold text-maroon mb-5">
-              More Recent Activities
+              {t("More Recent Activities")}
             </h2>
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
               {recentActivities.map((item) => (

@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { Head, router, usePage } from "@inertiajs/react";
 import { Download, ExternalLink, Eye, IdCard, Plus, Power, Upload, X } from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
+import { useTranslation } from "@/i18n/useTranslation";
 import type { MemberProfileItem, SharedPageProps } from "@/types/trust";
 
 interface AdminMembersProps {
@@ -28,6 +29,7 @@ const INITIAL_FORM = {
 
 export default function AdminMembers({ members }: AdminMembersProps) {
   const { props } = usePage<SharedPageProps>();
+  const { t } = useTranslation();
   const errors = (props.errors ?? {}) as Record<string, string>;
   const issuedProfileId = props.flash?.issued_profile_id;
 
@@ -84,11 +86,11 @@ export default function AdminMembers({ members }: AdminMembersProps) {
 
   return (
     <PortalLayout portal="admin" title="Members & Ready-Made ID Cards">
-      <Head title="Members & ID Cards" />
+      <Head title={t("Members & ID Cards")} />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted">
-          Issue ready-made QR-verified ID cards, add members directly, or download PDFs.
+          {t("Issue ready-made QR-verified ID cards, add members directly, or download PDFs.")}
         </p>
         <button
           type="button"
@@ -96,7 +98,7 @@ export default function AdminMembers({ members }: AdminMembersProps) {
           className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-xs font-semibold text-white hover:bg-primary-hover cursor-pointer"
         >
           <Plus className="h-4 w-4" />
-          Add Member &amp; Issue ID Card
+          {t("Add Member & Issue ID Card")}
         </button>
       </div>
 
@@ -106,7 +108,7 @@ export default function AdminMembers({ members }: AdminMembersProps) {
           className="rounded-3xl border border-border bg-white p-6 sm:p-8 space-y-6 shadow-xs"
         >
           <h2 className="font-serif text-xl font-bold text-maroon">
-            Register Member &amp; Generate Ready-Made ID Card
+            {t("Register Member & Generate Ready-Made ID Card")}
           </h2>
 
           {/* Top Row: ID Photo Preview + Category & Designation */}
@@ -126,7 +128,7 @@ export default function AdminMembers({ members }: AdminMembersProps) {
               <div>
                 <label className="inline-flex items-center gap-1.5 rounded-full bg-surface border border-border px-4 py-2 text-xs font-semibold text-maroon hover:bg-surface-strong cursor-pointer">
                   <Upload className="h-3.5 w-3.5" />
-                  Upload ID Photo
+                  {t("Upload ID Photo")}
                   <input
                     type="file"
                     accept="image/*"
@@ -139,7 +141,7 @@ export default function AdminMembers({ members }: AdminMembersProps) {
                   />
                 </label>
                 <p className="mt-1.5 text-[11px] text-muted">
-                  Used on Ready-Made Member ID Card (max 2MB).
+                  {t("Used on Ready-Made Member ID Card (max 2MB).")}
                 </p>
                 {errors.photo && (
                   <p className="text-xs text-red-600 mt-1">{errors.photo}</p>
@@ -150,7 +152,7 @@ export default function AdminMembers({ members }: AdminMembersProps) {
             <div className="md:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                  Membership Category *
+                  {t("Membership Category *")}
                 </label>
                 <select
                   value={form.membership_tier}
@@ -159,20 +161,20 @@ export default function AdminMembers({ members }: AdminMembersProps) {
                   }
                   className="w-full rounded-xl border border-border bg-white px-4 py-2.5 text-sm focus:border-primary focus:outline-none"
                 >
-                  <option value="Seva Volunteer">Seva Volunteer</option>
-                  <option value="Annual Member">Annual Member</option>
-                  <option value="Life Member">Life Member</option>
-                  <option value="Trustee">Trustee</option>
+                  <option value="Seva Volunteer">{t("Seva Volunteer")}</option>
+                  <option value="Annual Member">{t("Annual Member")}</option>
+                  <option value="Life Member">{t("Life Member")}</option>
+                  <option value="Trustee">{t("Trustee")}</option>
                 </select>
               </div>
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                  Designation / Role *
+                  {t("Designation / Role *")}
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Seva Member, Coordinator"
+                  placeholder={t("e.g. Seva Member, Coordinator")}
                   value={form.designation}
                   onChange={(e) =>
                     setForm({ ...form, designation: e.target.value })
@@ -192,7 +194,7 @@ export default function AdminMembers({ members }: AdminMembersProps) {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                Full Name *
+                {t("Full Name *")}
               </label>
               <input
                 type="text"
@@ -208,7 +210,7 @@ export default function AdminMembers({ members }: AdminMembersProps) {
 
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                Father&apos;s / Spouse&apos;s Name
+                {t("Father's / Spouse's Name")}
               </label>
               <input
                 type="text"
@@ -222,7 +224,7 @@ export default function AdminMembers({ members }: AdminMembersProps) {
 
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                Email Address *
+                {t("Email Address *")}
               </label>
               <input
                 type="email"
@@ -238,7 +240,7 @@ export default function AdminMembers({ members }: AdminMembersProps) {
 
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                Phone / WhatsApp
+                {t("Phone / WhatsApp")}
               </label>
               <input
                 type="text"
@@ -250,7 +252,7 @@ export default function AdminMembers({ members }: AdminMembersProps) {
 
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                Date of Birth
+                {t("Date of Birth")}
               </label>
               <input
                 type="date"
@@ -270,25 +272,25 @@ export default function AdminMembers({ members }: AdminMembersProps) {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                  Gender
+                  {t("Gender")}
                 </label>
                 <select
                   value={form.gender}
                   onChange={(e) => setForm({ ...form, gender: e.target.value })}
                   className="w-full rounded-xl border border-border bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none"
                 >
-                  <option value="Male">Male</option>
-                  <option value="Female">Female</option>
-                  <option value="Other">Other</option>
+                  <option value="Male">{t("Male")}</option>
+                  <option value="Female">{t("Female")}</option>
+                  <option value="Other">{t("Other")}</option>
                 </select>
               </div>
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                  Blood Group
+                  {t("Blood Group")}
                 </label>
                 <input
                   type="text"
-                  placeholder="e.g. O+"
+                  placeholder={t("e.g. O+")}
                   value={form.blood_group}
                   onChange={(e) =>
                     setForm({ ...form, blood_group: e.target.value })
@@ -300,7 +302,7 @@ export default function AdminMembers({ members }: AdminMembersProps) {
 
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                Occupation
+                {t("Occupation")}
               </label>
               <input
                 type="text"
@@ -314,7 +316,7 @@ export default function AdminMembers({ members }: AdminMembersProps) {
 
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                ID Card Valid Until (Optional)
+                {t("ID Card Valid Until (Optional)")}
               </label>
               <input
                 type="date"
@@ -331,7 +333,7 @@ export default function AdminMembers({ members }: AdminMembersProps) {
           <div className="space-y-4">
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                Residential Address
+                {t("Residential Address")}
               </label>
               <textarea
                 rows={2}
@@ -344,7 +346,7 @@ export default function AdminMembers({ members }: AdminMembersProps) {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                  City
+                  {t("City")}
                 </label>
                 <input
                   type="text"
@@ -355,7 +357,7 @@ export default function AdminMembers({ members }: AdminMembersProps) {
               </div>
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                  State
+                  {t("State")}
                 </label>
                 <input
                   type="text"
@@ -366,7 +368,7 @@ export default function AdminMembers({ members }: AdminMembersProps) {
               </div>
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                  Pincode
+                  {t("Pincode")}
                 </label>
                 <input
                   type="text"
@@ -386,8 +388,8 @@ export default function AdminMembers({ members }: AdminMembersProps) {
             className="rounded-full bg-maroon px-6 py-3 text-xs font-semibold text-white hover:bg-primary transition-colors cursor-pointer disabled:opacity-60"
           >
             {submitting
-              ? "Creating Member & Issuing ID Card..."
-              : "Create Member & Email ID Card"}
+              ? t("Creating Member & Issuing ID Card...")
+              : t("Create Member & Email ID Card")}
           </button>
         </form>
       )}
@@ -397,12 +399,12 @@ export default function AdminMembers({ members }: AdminMembersProps) {
           <table className="w-full text-left text-sm">
             <thead className="bg-surface text-xs uppercase tracking-wider text-maroon border-b border-border">
               <tr>
-                <th className="px-5 py-3.5 first:rounded-tl-3xl">Member</th>
-                <th className="px-5 py-3.5">ID Number</th>
-                <th className="px-5 py-3.5">Designation</th>
-                <th className="px-5 py-3.5">ID Card</th>
-                <th className="px-5 py-3.5">Account</th>
-                <th className="px-5 py-3.5 text-right last:rounded-tr-3xl">Actions</th>
+                <th className="px-5 py-3.5 first:rounded-tl-3xl">{t("Member")}</th>
+                <th className="px-5 py-3.5">{t("ID Number")}</th>
+                <th className="px-5 py-3.5">{t("Designation")}</th>
+                <th className="px-5 py-3.5">{t("ID Card")}</th>
+                <th className="px-5 py-3.5">{t("Account")}</th>
+                <th className="px-5 py-3.5 text-right last:rounded-tr-3xl">{t("Actions")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border/70">
@@ -426,7 +428,7 @@ export default function AdminMembers({ members }: AdminMembersProps) {
                   </td>
                   <td className="px-5 py-3.5 text-xs">
                     <div className="font-semibold">{m.designation}</div>
-                    <div className="text-muted">{m.membership_tier}</div>
+                    <div className="text-muted">{t(m.membership_tier)}</div>
                   </td>
                   <td className="px-5 py-3.5">
                     <span
@@ -436,7 +438,7 @@ export default function AdminMembers({ members }: AdminMembersProps) {
                           : "bg-amber-100 text-amber-800"
                       }`}
                     >
-                      {m.id_card_status}
+                      {t(m.id_card_status)}
                     </span>
                   </td>
                   <td className="px-5 py-3.5">
@@ -447,7 +449,7 @@ export default function AdminMembers({ members }: AdminMembersProps) {
                           : "bg-red-100 text-red-700"
                       }`}
                     >
-                      {m.status}
+                      {t(m.status)}
                     </span>
                   </td>
                   <td className="px-5 py-3.5 text-right">
@@ -457,8 +459,8 @@ export default function AdminMembers({ members }: AdminMembersProps) {
                           key: "issue",
                           label:
                             m.id_card_status === "issued"
-                              ? "Re-Issue & Email ID Card"
-                              : "Issue ID Card",
+                              ? t("Re-Issue & Email ID Card")
+                              : t("Issue ID Card"),
                           icon: IdCard,
                           className:
                             "bg-primary text-white hover:bg-primary-hover",
@@ -466,7 +468,7 @@ export default function AdminMembers({ members }: AdminMembersProps) {
                         },
                         {
                           key: "preview",
-                          label: "Preview ID Card",
+                          label: t("Preview ID Card"),
                           icon: Eye,
                           className:
                             "border border-border bg-surface text-maroon hover:bg-surface-strong",
@@ -474,7 +476,7 @@ export default function AdminMembers({ members }: AdminMembersProps) {
                         },
                         {
                           key: "download",
-                          label: "Download ID Card PDF",
+                          label: t("Download ID Card PDF"),
                           icon: Download,
                           className:
                             "bg-maroon text-white hover:bg-primary",
@@ -484,8 +486,8 @@ export default function AdminMembers({ members }: AdminMembersProps) {
                           key: "status",
                           label:
                             m.status === "active"
-                              ? "Suspend Member Account"
-                              : "Activate Member Account",
+                              ? t("Suspend Member Account")
+                              : t("Activate Member Account"),
                           icon: Power,
                           className:
                             "border border-border bg-white text-maroon hover:bg-surface",
@@ -551,7 +553,7 @@ export default function AdminMembers({ members }: AdminMembersProps) {
             <div className="px-6 py-4 bg-maroon text-amber-50 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="font-serif text-lg font-bold text-white">
-                  ID Card Preview — {previewMember.user?.name}
+                  {t("ID Card Preview")} — {previewMember.user?.name}
                 </h3>
                 <p className="text-xs font-mono text-amber-200">
                   {previewMember.membership_number} • {previewMember.designation}
@@ -565,19 +567,19 @@ export default function AdminMembers({ members }: AdminMembersProps) {
                   className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/50 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-white/20"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
-                  Open in New Tab
+                  {t("Open in New Tab")}
                 </a>
                 <a
                   href={`/admin/members/${previewMember.id}/id-card/pdf`}
                   className="inline-flex items-center gap-1.5 rounded-full bg-amber-500 px-4 py-1.5 text-xs font-bold text-stone-950 hover:bg-amber-400"
                 >
                   <Download className="h-3.5 w-3.5" />
-                  Download PDF
+                  {t("Download PDF")}
                 </a>
                 <button
                   type="button"
                   onClick={() => setPreviewMember(null)}
-                  aria-label="Close preview"
+                  aria-label={t("Close preview")}
                   className="rounded-full p-1.5 text-amber-200 hover:bg-white/10 cursor-pointer"
                 >
                   <X className="h-5 w-5" />

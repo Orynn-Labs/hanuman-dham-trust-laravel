@@ -1,9 +1,11 @@
 import { Link, usePage } from "@inertiajs/react";
 import { MessageSquareWarning, UserPlus } from "lucide-react";
+import { useTranslation } from "@/i18n/useTranslation";
 import type { SharedPageProps } from "@/types/trust";
 
 export function FloatingActions() {
   const { props } = usePage<SharedPageProps>();
+  const { t } = useTranslation();
   const whatsappUrl =
     props.siteSettings?.social_links?.whatsapp || "https://wa.me/919800000000";
 
@@ -11,35 +13,35 @@ export function FloatingActions() {
     <>
       <div
         className="fixed bottom-4 left-4 z-[60] flex flex-col items-start gap-2 print:hidden sm:bottom-5 sm:left-5"
-        aria-label="Quick Trust Actions"
+        aria-label={t("Quick Trust Actions")}
       >
         <Link
           href="/membership"
           className="inline-flex items-center gap-2 rounded-full border border-amber-200/80 bg-maroon px-4 py-2 text-xs font-semibold text-amber-50 shadow-lg shadow-maroon/25 transition-all hover:-translate-y-0.5 hover:bg-maroon-dark sm:px-5 sm:py-2.5 sm:text-sm"
         >
           <UserPlus className="h-3.5 w-3.5 text-amber-300 sm:h-4 sm:w-4" />
-          <span>Join Us</span>
+          <span>{t("Join Us")}</span>
         </Link>
 
         <Link
           href="/contact?interest=File+a+Complaint+%2F+Grievance"
-          className="inline-flex items-center gap-2 rounded-full border border-white/80 bg-primary px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-primary/25 transition-all hover:-translate-y-0.5 hover:bg-primary-dark sm:px-5 sm:py-2.5 sm:text-sm"
+          className="inline-flex items-center gap-2 rounded-full border border-white/80 bg-primary px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-primary/25 transition-all hover:-translate-y-0.5 hover:bg-primary-hover sm:px-5 sm:py-2.5 sm:text-sm"
         >
           <MessageSquareWarning className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-          <span>File Complaint</span>
+          <span>{t("File Complaint")}</span>
         </Link>
       </div>
 
       <div
         className="fixed bottom-4 right-4 z-[60] flex items-center print:hidden sm:bottom-5 sm:right-5"
-        aria-label="WhatsApp Support"
+        aria-label={t("WhatsApp Support")}
       >
         <a
           href={whatsappUrl}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label="Chat on WhatsApp"
-          title="Chat with us on WhatsApp"
+          aria-label={t("Chat on WhatsApp")}
+          title={t("Chat with us on WhatsApp")}
           className="inline-flex h-11 w-11 items-center justify-center rounded-full border-2 border-white bg-[#25D366] text-white shadow-lg shadow-black/20 transition-all hover:-translate-y-0.5 hover:bg-[#1ebe5d] sm:h-12 sm:w-12"
         >
           <svg

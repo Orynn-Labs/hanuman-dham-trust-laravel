@@ -2,6 +2,7 @@ import { FormEvent, useState } from "react";
 import { Head, router, usePage } from "@inertiajs/react";
 import { Save } from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
+import { useTranslation } from "@/i18n/useTranslation";
 import type { MemberProfileItem, SharedPageProps } from "@/types/trust";
 
 interface MemberProfileProps {
@@ -10,6 +11,7 @@ interface MemberProfileProps {
 
 export default function MemberProfile({ profile }: MemberProfileProps) {
   const { props } = usePage<SharedPageProps>();
+  const { t } = useTranslation();
   const user = props.auth?.user;
   const errors = (props.errors ?? {}) as Record<string, string>;
 
@@ -47,7 +49,7 @@ export default function MemberProfile({ profile }: MemberProfileProps) {
 
   return (
     <PortalLayout portal="member" title="My Profile">
-      <Head title="Member Profile" />
+      <Head title={t("Member Profile")} />
 
       <form
         onSubmit={handleSubmit}
@@ -61,7 +63,7 @@ export default function MemberProfile({ profile }: MemberProfileProps) {
           />
           <div>
             <label className="inline-block rounded-full bg-surface border border-border px-4 py-1.5 text-xs font-semibold text-maroon cursor-pointer hover:bg-surface-strong">
-              Change ID Photo
+              {t("Change ID Photo")}
               <input
                 type="file"
                 accept="image/*"
@@ -70,7 +72,7 @@ export default function MemberProfile({ profile }: MemberProfileProps) {
               />
             </label>
             <p className="text-[11px] text-muted mt-1">
-              Membership ID: {profile?.membership_number || "Pending"}
+              {t("Membership ID:")} {profile?.membership_number || t("Pending")}
             </p>
           </div>
         </div>
@@ -78,7 +80,7 @@ export default function MemberProfile({ profile }: MemberProfileProps) {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-xs font-bold uppercase text-maroon mb-1">
-              Full Name
+              {t("Full Name")}
             </label>
             <input
               type="text"
@@ -90,7 +92,7 @@ export default function MemberProfile({ profile }: MemberProfileProps) {
           </div>
           <div>
             <label className="block text-xs font-bold uppercase text-maroon mb-1">
-              Phone
+              {t("Phone")}
             </label>
             <input
               type="text"
@@ -101,7 +103,7 @@ export default function MemberProfile({ profile }: MemberProfileProps) {
           </div>
           <div>
             <label className="block text-xs font-bold uppercase text-maroon mb-1">
-              Occupation
+              {t("Occupation")}
             </label>
             <input
               type="text"
@@ -112,7 +114,7 @@ export default function MemberProfile({ profile }: MemberProfileProps) {
           </div>
           <div>
             <label className="block text-xs font-bold uppercase text-maroon mb-1">
-              Blood Group
+              {t("Blood Group")}
             </label>
             <input
               type="text"
@@ -125,7 +127,7 @@ export default function MemberProfile({ profile }: MemberProfileProps) {
 
         <div>
           <label className="block text-xs font-bold uppercase text-maroon mb-1">
-            Address
+            {t("Address")}
           </label>
           <textarea
             rows={2}
@@ -138,21 +140,21 @@ export default function MemberProfile({ profile }: MemberProfileProps) {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <input
             type="text"
-            placeholder="City"
+            placeholder={t("City")}
             value={form.city}
             onChange={(e) => setForm({ ...form, city: e.target.value })}
             className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
           />
           <input
             type="text"
-            placeholder="State"
+            placeholder={t("State")}
             value={form.state}
             onChange={(e) => setForm({ ...form, state: e.target.value })}
             className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
           />
           <input
             type="text"
-            placeholder="Pincode"
+            placeholder={t("Pincode")}
             value={form.pincode}
             onChange={(e) => setForm({ ...form, pincode: e.target.value })}
             className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
@@ -162,7 +164,7 @@ export default function MemberProfile({ profile }: MemberProfileProps) {
         <div className="pt-4 border-t border-border grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-xs font-bold uppercase text-maroon mb-1">
-              New Password (Optional)
+              {t("New Password (Optional)")}
             </label>
             <input
               type="password"
@@ -176,7 +178,7 @@ export default function MemberProfile({ profile }: MemberProfileProps) {
           </div>
           <div>
             <label className="block text-xs font-bold uppercase text-maroon mb-1">
-              Confirm Password
+              {t("Confirm Password")}
             </label>
             <input
               type="password"
@@ -195,7 +197,7 @@ export default function MemberProfile({ profile }: MemberProfileProps) {
           className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-bold text-white hover:bg-primary-hover cursor-pointer"
         >
           <Save className="h-4 w-4" />
-          {submitting ? "Saving..." : "Save Profile"}
+          {submitting ? t("Saving...") : t("Save Profile")}
         </button>
       </form>
     </PortalLayout>

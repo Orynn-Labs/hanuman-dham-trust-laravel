@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 import { TRUST_INFO } from "@/data/trust";
 import { TrustEmblem } from "./TrustEmblem";
+import { LanguageSwitcher } from "./LanguageSwitcher";
+import { useTranslation } from "@/i18n/useTranslation";
 import type { SharedPageProps } from "@/types/trust";
 
 const NAV_GROUPS = [
@@ -54,6 +56,7 @@ function normalizePath(url: string): string {
 
 export function Navbar() {
   const { url, props } = usePage<SharedPageProps>();
+  const { t } = useTranslation();
   const pathname = normalizePath(url || "/");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
@@ -80,7 +83,7 @@ export function Navbar() {
             {identity?.invocation || TRUST_INFO.invocation}
           </span>
           <span className="hidden sm:inline opacity-90">
-            • {identity?.tagline || "Registered Public Religious & Charitable Trust • Madhinath, Bareilly"}
+            • {identity?.tagline || t("Registered Public Religious & Charitable Trust • Madhinath, Bareilly")}
           </span>
         </div>
         <div className="flex items-center gap-3 text-[11px] font-semibold">
@@ -91,17 +94,17 @@ export function Navbar() {
                 className="inline-flex items-center gap-1 text-amber-300 hover:text-white"
               >
                 <ShieldCheck className="h-3.5 w-3.5" />
-                {user.role === "admin" ? "Admin Console" : "Member Portal"}
+                {user.role === "admin" ? t("Admin Console") : t("Member Portal")}
               </Link>
               <span className="opacity-40">|</span>
               <button
                 type="button"
                 onClick={() => router.post("/logout")}
-                aria-label="Logout"
+                aria-label={t("Logout")}
                 className="inline-flex items-center gap-1 text-amber-100 hover:text-white transition-colors cursor-pointer"
               >
                 <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                Logout
+                {t("Logout")}
               </button>
             </>
           ) : (
@@ -111,7 +114,7 @@ export function Navbar() {
                 className="inline-flex items-center gap-1 hover:text-white transition-colors"
               >
                 <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
-                Member Login
+                {t("Member Login")}
               </Link>
               <span className="opacity-40">|</span>
               <Link
@@ -119,7 +122,7 @@ export function Navbar() {
                 className="inline-flex items-center gap-1 hover:text-white transition-colors"
               >
                 <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                Admin Login
+                {t("Admin Login")}
               </Link>
               <span className="opacity-40">|</span>
               <Link
@@ -127,10 +130,11 @@ export function Navbar() {
                 className="inline-flex items-center gap-1 text-amber-300 hover:text-white transition-colors"
               >
                 <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
-                Sign Up
+                {t("Sign Up")}
               </Link>
             </>
           )}
+          <LanguageSwitcher variant="topbar" />
         </div>
       </div>
 
@@ -163,7 +167,7 @@ export function Navbar() {
                 : "text-foreground/85 hover:text-primary hover:bg-surface/60"
             }`}
           >
-            Home
+            {t("Home")}
           </Link>
 
           {NAV_GROUPS.map((group) => (
@@ -180,7 +184,7 @@ export function Navbar() {
                 }
                 className="inline-flex items-center gap-1 px-3 py-2 text-sm font-medium rounded-lg text-foreground/85 hover:text-primary hover:bg-surface/60 transition-colors cursor-pointer"
               >
-                {group.label}
+                {t(group.label)}
                 <ChevronDown className="h-3.5 w-3.5 opacity-70" aria-hidden="true" />
               </button>
               {openDropdown === group.label && (
@@ -193,7 +197,7 @@ export function Navbar() {
                         onClick={() => setOpenDropdown(null)}
                         className="block px-4 py-2 text-sm text-foreground/90 hover:bg-surface hover:text-primary transition-colors"
                       >
-                        {item.label}
+                        {t(item.label)}
                       </Link>
                     ))}
                   </div>
@@ -210,7 +214,7 @@ export function Navbar() {
                 : "text-foreground/85 hover:text-primary hover:bg-surface/60"
             }`}
           >
-            Join Trust
+            {t("Join Trust")}
           </Link>
 
           <Link
@@ -221,7 +225,7 @@ export function Navbar() {
                 : "text-foreground/85 hover:text-primary hover:bg-surface/60"
             }`}
           >
-            Contact
+            {t("Contact")}
           </Link>
 
           <Link
@@ -229,7 +233,7 @@ export function Navbar() {
             className="ml-2 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-primary-hover hover:shadow-md"
           >
             <Heart className="h-4 w-4" aria-hidden="true" />
-            Donate / Seva
+            {t("Donate / Seva")}
           </Link>
         </div>
 
@@ -239,11 +243,11 @@ export function Navbar() {
             className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-2 text-xs font-semibold text-white shadow-sm"
           >
             <Heart className="h-3.5 w-3.5" aria-hidden="true" />
-            Donate
+            {t("Donate")}
           </Link>
           <button
             type="button"
-            aria-label={mobileOpen ? "Close menu" : "Open menu"}
+            aria-label={mobileOpen ? t("Close menu") : t("Open menu")}
             aria-expanded={mobileOpen}
             onClick={() => setMobileOpen((prev) => !prev)}
             className="inline-flex items-center justify-center rounded-lg border border-border bg-surface p-2 text-maroon hover:bg-surface-strong"
@@ -272,12 +276,12 @@ export function Navbar() {
                 onClick={() => setMobileOpen(false)}
                 className="block rounded-lg px-3 py-2 text-sm font-semibold text-maroon hover:bg-surface"
               >
-                Home
+                {t("Home")}
               </Link>
               {NAV_GROUPS.map((group) => (
                 <div key={group.label} className="space-y-1">
                   <div className="px-3 text-[11px] font-bold uppercase tracking-wider text-primary">
-                    {group.label}
+                    {t(group.label)}
                   </div>
                   {group.items.map((item) => (
                     <Link
@@ -286,7 +290,7 @@ export function Navbar() {
                       onClick={() => setMobileOpen(false)}
                       className="block rounded-lg px-3 py-2 text-sm text-foreground hover:bg-surface"
                     >
-                      {item.label}
+                      {t(item.label)}
                     </Link>
                   ))}
                 </div>
@@ -300,7 +304,7 @@ export function Navbar() {
                       className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-4 py-2 text-xs font-semibold text-maroon"
                     >
                       <ShieldCheck className="h-3.5 w-3.5" />
-                      {user.role === "admin" ? "Admin Console" : "Member Portal"}
+                      {user.role === "admin" ? t("Admin Console") : t("Member Portal")}
                     </Link>
                     <button
                       type="button"
@@ -311,7 +315,7 @@ export function Navbar() {
                       className="inline-flex items-center gap-1.5 rounded-full bg-maroon px-4 py-2 text-xs font-semibold text-white cursor-pointer"
                     >
                       <LogOut className="h-3.5 w-3.5" />
-                      Logout
+                      {t("Logout")}
                     </button>
                   </>
                 ) : (
@@ -322,7 +326,7 @@ export function Navbar() {
                       className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-4 py-2 text-xs font-semibold text-maroon"
                     >
                       <LogIn className="h-3.5 w-3.5" />
-                      Member Login
+                      {t("Member Login")}
                     </Link>
                     <Link
                       href="/admin/login"
@@ -330,7 +334,7 @@ export function Navbar() {
                       className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-4 py-2 text-xs font-semibold text-maroon"
                     >
                       <ShieldCheck className="h-3.5 w-3.5" />
-                      Admin Login
+                      {t("Admin Login")}
                     </Link>
                     <Link
                       href="/membership"
@@ -338,7 +342,7 @@ export function Navbar() {
                       className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-white"
                     >
                       <UserPlus className="h-3.5 w-3.5" />
-                      Sign Up
+                      {t("Sign Up")}
                     </Link>
                   </>
                 )}

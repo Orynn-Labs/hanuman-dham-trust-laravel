@@ -2,6 +2,7 @@ import { FormEvent, useState } from "react";
 import { Head, router } from "@inertiajs/react";
 import { Flame, Pencil, Plus, Save, Trash2, Upload } from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
+import { useTranslation } from "@/i18n/useTranslation";
 
 interface ProgramRow {
   id: number;
@@ -42,6 +43,7 @@ const EMPTY_PROGRAM = {
 };
 
 export default function AdminPrograms({ programs }: AdminProgramsProps) {
+  const { t } = useTranslation();
   const [editingId, setEditingId] = useState<number | null>(null);
   const [showCreate, setShowCreate] = useState(false);
   const [form, setForm] = useState(EMPTY_PROGRAM);
@@ -117,11 +119,11 @@ export default function AdminPrograms({ programs }: AdminProgramsProps) {
 
   return (
     <PortalLayout portal="admin" title="Programs & Seva CMS">
-      <Head title="Programs & Seva CMS" />
+      <Head title={t("Programs & Seva CMS")} />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted">
-          Edit program titles, descriptions, schedules, highlights, suggested amounts, and images displayed across Home, Programs, and Donate.
+          {t("Edit program titles, descriptions, schedules, highlights, suggested amounts, and images displayed across Home, Programs, and Donate.")}
         </p>
         <button
           type="button"
@@ -129,7 +131,7 @@ export default function AdminPrograms({ programs }: AdminProgramsProps) {
           className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-xs font-semibold text-white hover:bg-primary-hover cursor-pointer"
         >
           <Plus className="h-4 w-4" />
-          Add New Program
+          {t("Add New Program")}
         </button>
       </div>
 
@@ -142,7 +144,7 @@ export default function AdminPrograms({ programs }: AdminProgramsProps) {
             <div className="flex items-center gap-2">
               <Flame className="h-5 w-5 text-primary" />
               <h2 className="font-serif text-lg font-bold text-maroon">
-                {editingId ? "Edit Program & Image" : "Create New Program"}
+                {editingId ? t("Edit Program & Image") : t("Create New Program")}
               </h2>
             </div>
             <button
@@ -153,7 +155,7 @@ export default function AdminPrograms({ programs }: AdminProgramsProps) {
               }}
               className="text-xs font-semibold text-muted hover:text-maroon cursor-pointer"
             >
-              Cancel
+              {t("Cancel")}
             </button>
           </div>
 
@@ -168,13 +170,13 @@ export default function AdminPrograms({ programs }: AdminProgramsProps) {
                   />
                 ) : (
                   <div className="h-full w-full flex items-center justify-center text-xs text-muted">
-                    Default program image
+                    {t("Default program image")}
                   </div>
                 )}
               </div>
               <label className="inline-flex items-center gap-1.5 rounded-full bg-surface border border-border px-4 py-1.5 text-xs font-semibold text-maroon hover:bg-surface-strong cursor-pointer">
                 <Upload className="h-3.5 w-3.5" />
-                Change Program Image
+                {t("Change Program Image")}
                 <input
                   type="file"
                   accept="image/*"
@@ -191,7 +193,7 @@ export default function AdminPrograms({ programs }: AdminProgramsProps) {
             <div className="md:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-bold uppercase text-maroon mb-1">
-                  Title *
+                  {t("Title *")}
                 </label>
                 <input
                   type="text"
@@ -203,7 +205,7 @@ export default function AdminPrograms({ programs }: AdminProgramsProps) {
               </div>
               <div>
                 <label className="block text-xs font-bold uppercase text-maroon mb-1">
-                  Hindi Title
+                  {t("Hindi Title")}
                 </label>
                 <input
                   type="text"
@@ -216,7 +218,7 @@ export default function AdminPrograms({ programs }: AdminProgramsProps) {
               </div>
               <div>
                 <label className="block text-xs font-bold uppercase text-maroon mb-1">
-                  Category *
+                  {t("Category *")}
                 </label>
                 <select
                   value={form.category}
@@ -228,14 +230,14 @@ export default function AdminPrograms({ programs }: AdminProgramsProps) {
                   }
                   className="w-full rounded-xl border border-border bg-white px-3.5 py-2 text-sm"
                 >
-                  <option value="Religious Seva">Religious Seva</option>
-                  <option value="Charitable Welfare">Charitable Welfare</option>
+                  <option value="Religious Seva">{t("Religious Seva")}</option>
+                  <option value="Charitable Welfare">{t("Charitable Welfare")}</option>
                 </select>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold uppercase text-maroon mb-1">
-                    Suggested INR *
+                    {t("Suggested INR *")}
                   </label>
                   <input
                     type="number"
@@ -250,7 +252,7 @@ export default function AdminPrograms({ programs }: AdminProgramsProps) {
                 </div>
                 <div>
                   <label className="block text-xs font-bold uppercase text-maroon mb-1">
-                    Icon
+                    {t("Icon")}
                   </label>
                   <select
                     value={form.icon_name}
@@ -262,12 +264,12 @@ export default function AdminPrograms({ programs }: AdminProgramsProps) {
                     }
                     className="w-full rounded-xl border border-border bg-white px-3 py-2 text-sm"
                   >
-                    <option value="flame">Flame</option>
-                    <option value="utensils">Utensils</option>
-                    <option value="heart">Heart</option>
-                    <option value="book">Book</option>
-                    <option value="stethoscope">Medical</option>
-                    <option value="sparkles">Sparkles</option>
+                    <option value="flame">{t("Flame")}</option>
+                    <option value="utensils">{t("Utensils")}</option>
+                    <option value="heart">{t("Heart")}</option>
+                    <option value="book">{t("Book")}</option>
+                    <option value="stethoscope">{t("Medical")}</option>
+                    <option value="sparkles">{t("Sparkles")}</option>
                   </select>
                 </div>
               </div>
@@ -277,7 +279,7 @@ export default function AdminPrograms({ programs }: AdminProgramsProps) {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold uppercase text-maroon mb-1">
-                Short Description *
+                {t("Short Description *")}
               </label>
               <textarea
                 required
@@ -291,7 +293,7 @@ export default function AdminPrograms({ programs }: AdminProgramsProps) {
             </div>
             <div>
               <label className="block text-xs font-bold uppercase text-maroon mb-1">
-                Full Overview
+                {t("Full Overview")}
               </label>
               <textarea
                 rows={2}
@@ -302,7 +304,7 @@ export default function AdminPrograms({ programs }: AdminProgramsProps) {
             </div>
             <div>
               <label className="block text-xs font-bold uppercase text-maroon mb-1">
-                Schedule
+                {t("Schedule")}
               </label>
               <input
                 type="text"
@@ -313,7 +315,7 @@ export default function AdminPrograms({ programs }: AdminProgramsProps) {
             </div>
             <div>
               <label className="block text-xs font-bold uppercase text-maroon mb-1">
-                Beneficiaries
+                {t("Beneficiaries")}
               </label>
               <input
                 type="text"
@@ -329,7 +331,7 @@ export default function AdminPrograms({ programs }: AdminProgramsProps) {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="sm:col-span-2">
               <label className="block text-xs font-bold uppercase text-maroon mb-1">
-                Key Highlights (one per line)
+                {t("Key Highlights (one per line)")}
               </label>
               <textarea
                 rows={3}
@@ -343,7 +345,7 @@ export default function AdminPrograms({ programs }: AdminProgramsProps) {
             <div className="space-y-3">
               <div>
                 <label className="block text-xs font-bold uppercase text-maroon mb-1">
-                  Image Alt Text
+                  {t("Image Alt Text")}
                 </label>
                 <input
                   type="text"
@@ -356,7 +358,7 @@ export default function AdminPrograms({ programs }: AdminProgramsProps) {
               </div>
               <div>
                 <label className="block text-xs font-bold uppercase text-maroon mb-1">
-                  Sort Order
+                  {t("Sort Order")}
                 </label>
                 <input
                   type="number"
@@ -375,7 +377,7 @@ export default function AdminPrograms({ programs }: AdminProgramsProps) {
             className="inline-flex items-center gap-2 rounded-full bg-maroon px-6 py-2.5 text-xs font-semibold text-white hover:bg-primary cursor-pointer"
           >
             <Save className="h-4 w-4" />
-            {editingId ? "Update Program" : "Create Program"}
+            {editingId ? t("Update Program") : t("Create Program")}
           </button>
         </form>
       )}
@@ -394,7 +396,7 @@ export default function AdminPrograms({ programs }: AdminProgramsProps) {
             <div className="p-4 flex-1 flex flex-col justify-between gap-3">
               <div>
                 <span className="text-[10px] font-bold uppercase tracking-wider text-primary">
-                  {p.category} • ₹{p.suggested_seva_inr.toLocaleString("en-IN")}
+                  {t(p.category)} • ₹{p.suggested_seva_inr.toLocaleString("en-IN")}
                 </span>
                 <h3 className="font-serif text-base font-bold text-maroon">
                   {p.title}
@@ -410,13 +412,13 @@ export default function AdminPrograms({ programs }: AdminProgramsProps) {
                   className="inline-flex items-center gap-1 rounded-full bg-surface border border-border px-3 py-1.5 text-xs font-semibold text-maroon hover:bg-surface-strong cursor-pointer"
                 >
                   <Pencil className="h-3.5 w-3.5" />
-                  Edit
+                  {t("Edit")}
                 </button>
                 <button
                   type="button"
                   onClick={() => router.delete(`/admin/programs/${p.id}`)}
                   className="rounded-full border border-red-200 p-1.5 text-red-600 hover:bg-red-50 cursor-pointer"
-                  aria-label="Delete program"
+                  aria-label={t("Delete program")}
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>

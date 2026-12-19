@@ -2,6 +2,7 @@ import { FormEvent, useState } from "react";
 import { Head, router } from "@inertiajs/react";
 import { Bell, Mail, Trash2 } from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
+import { useTranslation } from "@/i18n/useTranslation";
 import type { NoticeItem } from "@/types/trust";
 
 interface AdminNoticesProps {
@@ -9,6 +10,7 @@ interface AdminNoticesProps {
 }
 
 export default function AdminNotices({ notices }: AdminNoticesProps) {
+  const { t } = useTranslation();
   const [form, setForm] = useState({
     title: "",
     body: "",
@@ -37,7 +39,7 @@ export default function AdminNotices({ notices }: AdminNoticesProps) {
 
   return (
     <PortalLayout portal="admin" title="Notice System">
-      <Head title="Notice System" />
+      <Head title={t("Notice System")} />
 
       <form
         onSubmit={handleSubmit}
@@ -46,7 +48,7 @@ export default function AdminNotices({ notices }: AdminNoticesProps) {
         <div className="flex items-center gap-2">
           <Bell className="h-5 w-5 text-primary" />
           <h2 className="font-serif text-lg font-bold text-maroon">
-            Issue Notice to Members
+            {t("Issue Notice to Members")}
           </h2>
         </div>
 
@@ -54,7 +56,7 @@ export default function AdminNotices({ notices }: AdminNoticesProps) {
           <input
             type="text"
             required
-            placeholder="Notice Title *"
+            placeholder={t("Notice Title *")}
             value={form.title}
             onChange={(e) => setForm({ ...form, title: e.target.value })}
             className="sm:col-span-2 rounded-xl border border-border px-3.5 py-2.5 text-sm"
@@ -64,17 +66,17 @@ export default function AdminNotices({ notices }: AdminNoticesProps) {
             onChange={(e) => setForm({ ...form, category: e.target.value })}
             className="rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm"
           >
-            <option value="General">General</option>
-            <option value="Meeting">Meeting</option>
-            <option value="Event">Event</option>
-            <option value="Urgent">Urgent</option>
+            <option value="General">{t("General")}</option>
+            <option value="Meeting">{t("Meeting")}</option>
+            <option value="Event">{t("Event")}</option>
+            <option value="Urgent">{t("Urgent")}</option>
           </select>
         </div>
 
         <textarea
           required
           rows={3}
-          placeholder="Notice Details / Circular Body *"
+          placeholder={t("Notice Details / Circular Body *")}
           value={form.body}
           onChange={(e) => setForm({ ...form, body: e.target.value })}
           className="w-full rounded-xl border border-border px-3.5 py-2.5 text-sm"
@@ -89,7 +91,7 @@ export default function AdminNotices({ notices }: AdminNoticesProps) {
                 setForm({ ...form, is_pinned: e.target.checked })
               }
             />
-            Pin to top
+            {t("Pin to top")}
           </label>
           <label className="inline-flex items-center gap-2 cursor-pointer">
             <input
@@ -99,7 +101,7 @@ export default function AdminNotices({ notices }: AdminNoticesProps) {
                 setForm({ ...form, is_public: e.target.checked })
               }
             />
-            Also show on Public Website strip
+            {t("Also show on Public Website strip")}
           </label>
           <label className="inline-flex items-center gap-2 cursor-pointer">
             <input
@@ -109,7 +111,7 @@ export default function AdminNotices({ notices }: AdminNoticesProps) {
                 setForm({ ...form, send_email: e.target.checked })
               }
             />
-            Email all active members immediately
+            {t("Email all active members immediately")}
           </label>
         </div>
 
@@ -117,7 +119,7 @@ export default function AdminNotices({ notices }: AdminNoticesProps) {
           type="submit"
           className="rounded-full bg-primary px-6 py-2.5 text-xs font-semibold text-white hover:bg-primary-hover cursor-pointer"
         >
-          Publish Notice
+          {t("Publish Notice")}
         </button>
       </form>
 
@@ -130,16 +132,16 @@ export default function AdminNotices({ notices }: AdminNoticesProps) {
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <span className="rounded-full bg-surface px-2.5 py-0.5 font-bold text-primary">
-                  {n.category}
+                  {t(n.category)}
                 </span>
                 {n.is_pinned && (
                   <span className="rounded-full bg-maroon px-2.5 py-0.5 font-semibold text-amber-200">
-                    Pinned
+                    {t("Pinned")}
                   </span>
                 )}
                 {n.is_public && (
                   <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 font-semibold text-emerald-800">
-                    Public
+                    {t("Public")}
                   </span>
                 )}
               </div>
@@ -155,13 +157,13 @@ export default function AdminNotices({ notices }: AdminNoticesProps) {
                 className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-3.5 py-1.5 text-xs font-semibold text-maroon hover:bg-surface-strong cursor-pointer"
               >
                 <Mail className="h-3.5 w-3.5" />
-                Email Members
+                {t("Email Members")}
               </button>
               <button
                 type="button"
                 onClick={() => router.delete(`/admin/notices/${n.id}`)}
                 className="rounded-full border border-red-200 p-2 text-red-600 hover:bg-red-50 cursor-pointer"
-                aria-label="Delete notice"
+                aria-label={t("Delete notice")}
               >
                 <Trash2 className="h-4 w-4" />
               </button>

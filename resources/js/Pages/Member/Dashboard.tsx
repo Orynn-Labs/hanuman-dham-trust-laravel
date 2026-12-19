@@ -1,6 +1,7 @@
 import { Head, Link, usePage } from "@inertiajs/react";
 import { Bell, Download, FileBadge2, HeartHandshake, IdCard } from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
+import { useTranslation } from "@/i18n/useTranslation";
 import type { MemberProfileItem, NoticeItem, SharedPageProps } from "@/types/trust";
 
 interface MemberDashboardProps {
@@ -19,26 +20,27 @@ export default function MemberDashboard({
   stats,
 }: MemberDashboardProps) {
   const { props } = usePage<SharedPageProps>();
+  const { t } = useTranslation();
   const user = props.auth?.user;
 
   return (
     <PortalLayout portal="member" title="Member Dashboard">
-      <Head title="Member Dashboard" />
+      <Head title={t("Member Dashboard")} />
 
       <div className="rounded-3xl bg-maroon text-amber-50 p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <span className="text-xs font-semibold uppercase tracking-wider text-amber-300">
-            {profile?.membership_tier || "Trust Member"}
+            {t(profile?.membership_tier || "Trust Member")}
           </span>
           <h2 className="mt-1 font-serif text-2xl font-bold text-white">
-            Jai Shri Ram, {user?.name}
+            {t("Jai Shri Ram")}, {user?.name}
           </h2>
           <p className="mt-1 text-xs sm:text-sm text-amber-100/80">
-            Membership ID:{" "}
+            {t("Membership ID:")}{" "}
             <strong className="font-mono text-amber-200">
-              {profile?.membership_number || "Pending"}
+              {profile?.membership_number || t("Pending")}
             </strong>{" "}
-            • Designation: {profile?.designation || "Seva Member"}
+            • {t("Designation:")} {profile?.designation || t("Seva Member")}
           </p>
         </div>
         {profile?.id_card_status === "issued" && (
@@ -47,7 +49,7 @@ export default function MemberDashboard({
             className="inline-flex items-center gap-2 rounded-full bg-amber-500 px-5 py-2.5 text-xs font-bold text-stone-950 hover:bg-amber-400 shrink-0"
           >
             <Download className="h-4 w-4" />
-            Download Ready-Made ID Card
+            {t("Download Ready-Made ID Card")}
           </a>
         )}
       </div>
@@ -60,14 +62,14 @@ export default function MemberDashboard({
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase text-muted">
-              ID Card Status
+              {t("ID Card Status")}
             </span>
             <IdCard className="h-5 w-5 text-primary" />
           </div>
           <div className="mt-2 font-serif text-xl font-bold text-maroon capitalize">
-            {profile?.id_card_status || "Pending"}
+            {t(profile?.id_card_status || "Pending")}
           </div>
-          <p className="mt-1 text-xs text-muted">View &amp; print front/back card</p>
+          <p className="mt-1 text-xs text-muted">{t("View & print front/back card")}</p>
         </Link>
 
         <Link
@@ -76,14 +78,14 @@ export default function MemberDashboard({
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase text-muted">
-              Appointment Letters
+              {t("Appointment Letters")}
             </span>
             <FileBadge2 className="h-5 w-5 text-primary" />
           </div>
           <div className="mt-2 font-serif text-2xl font-bold text-maroon">
             {stats.letters_count}
           </div>
-          <p className="mt-1 text-xs text-muted">Official committee letters</p>
+          <p className="mt-1 text-xs text-muted">{t("Official committee letters")}</p>
         </Link>
 
         <Link
@@ -92,7 +94,7 @@ export default function MemberDashboard({
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase text-muted">
-              Verified Contributions
+              {t("Verified Contributions")}
             </span>
             <HeartHandshake className="h-5 w-5 text-primary" />
           </div>
@@ -100,7 +102,7 @@ export default function MemberDashboard({
             ₹{stats.donations_total.toLocaleString("en-IN")}
           </div>
           <p className="mt-1 text-xs text-muted">
-            {stats.donations_count} Section 354(4) receipt(s)
+            {t(":count Section 354(4) receipt(s)", { count: stats.donations_count })}
           </p>
         </Link>
       </div>
@@ -111,19 +113,19 @@ export default function MemberDashboard({
           <div className="flex items-center gap-2">
             <Bell className="h-5 w-5 text-primary" />
             <h3 className="font-serif text-lg font-bold text-maroon">
-              Recent Notices
+              {t("Recent Notices")}
             </h3>
           </div>
           <Link
             href="/member/notices"
             className="text-xs font-semibold text-primary hover:underline"
           >
-            View all notices →
+            {t("View all notices →")}
           </Link>
         </div>
 
         {notices.length === 0 ? (
-          <p className="text-sm text-muted">No notices published yet.</p>
+          <p className="text-sm text-muted">{t("No notices published yet.")}</p>
         ) : (
           <div className="space-y-3">
             {notices.map((n) => (
@@ -139,7 +141,7 @@ export default function MemberDashboard({
                     </span>
                     {!n.is_read && (
                       <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold text-white">
-                        New
+                        {t("New")}
                       </span>
                     )}
                   </div>

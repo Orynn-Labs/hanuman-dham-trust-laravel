@@ -1,6 +1,7 @@
 import { Head, router } from "@inertiajs/react";
 import { RefreshCw } from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
+import { useTranslation } from "@/i18n/useTranslation";
 
 interface EmailLogRow {
   id: number;
@@ -19,21 +20,23 @@ interface AdminEmailLogsProps {
 }
 
 export default function AdminEmailLogs({ logs }: AdminEmailLogsProps) {
+  const { t, locale } = useTranslation();
+  const dateLocale = locale === "hi" ? "hi-IN" : "en-IN";
   return (
     <PortalLayout portal="admin" title="Email Action Audit Logs">
-      <Head title="Email Action Logs" />
+      <Head title={t("Email Action Logs")} />
 
       <div className="rounded-3xl border border-border bg-white overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="bg-surface text-xs uppercase tracking-wider text-maroon border-b border-border">
               <tr>
-                <th className="px-5 py-3.5">Action</th>
-                <th className="px-5 py-3.5">Recipient</th>
-                <th className="px-5 py-3.5">Subject</th>
-                <th className="px-5 py-3.5">Status</th>
-                <th className="px-5 py-3.5">Time</th>
-                <th className="px-5 py-3.5 text-right">Resend</th>
+                <th className="px-5 py-3.5">{t("Action")}</th>
+                <th className="px-5 py-3.5">{t("Recipient")}</th>
+                <th className="px-5 py-3.5">{t("Subject")}</th>
+                <th className="px-5 py-3.5">{t("Status")}</th>
+                <th className="px-5 py-3.5">{t("Time")}</th>
+                <th className="px-5 py-3.5 text-right">{t("Resend")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border/70">
@@ -60,11 +63,11 @@ export default function AdminEmailLogs({ logs }: AdminEmailLogsProps) {
                           : "bg-red-100 text-red-700"
                       }`}
                     >
-                      {log.status}
+                      {t(log.status)}
                     </span>
                   </td>
                   <td className="px-5 py-3.5 text-xs text-muted">
-                    {new Date(log.created_at).toLocaleString("en-IN")}
+                    {new Date(log.created_at).toLocaleString(dateLocale)}
                   </td>
                   <td className="px-5 py-3.5 text-right">
                     <button
@@ -75,7 +78,7 @@ export default function AdminEmailLogs({ logs }: AdminEmailLogsProps) {
                       className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-3 py-1 text-xs font-semibold text-maroon hover:bg-surface-strong cursor-pointer"
                     >
                       <RefreshCw className="h-3 w-3" />
-                      Resend
+                      {t("Resend")}
                     </button>
                   </td>
                 </tr>

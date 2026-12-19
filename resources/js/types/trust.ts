@@ -145,6 +145,7 @@ export interface SiteSettingsMap {
 }
 
 export interface SharedPageProps {
+  locale?: "en" | "hi";
   auth?: {
     user: AuthUser | null;
   };

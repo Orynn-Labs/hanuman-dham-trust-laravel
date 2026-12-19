@@ -7,6 +7,7 @@ import { AppImage } from "@/Components/AppImage";
 import { Reveal } from "@/Components/motion/Reveal";
 import { ContactForm } from "@/Components/ContactForm";
 import { SocialLinks } from "@/Components/SocialLinks";
+import { useTranslation } from "@/i18n/useTranslation";
 import type { SharedPageProps } from "@/types/trust";
 
 interface ContactPageProps {
@@ -15,6 +16,7 @@ interface ContactPageProps {
 
 export default function Contact({ initialInterest }: ContactPageProps) {
   const { props } = usePage<SharedPageProps>();
+  const { t } = useTranslation();
   const branding = props.siteSettings?.branding_media;
   const identity = props.siteSettings?.trust_identity;
   const copy = props.siteSettings?.pages_copy?.contact;
@@ -28,20 +30,20 @@ export default function Contact({ initialInterest }: ContactPageProps) {
 
   return (
     <AppLayout>
-      <Head title="Contact & Visit Mandir" />
+      <Head title={t("Contact & Visit Mandir")} />
 
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 space-y-12">
         <Reveal>
           <div className="max-w-3xl">
             <span className="text-xs font-bold uppercase tracking-widest text-primary">
-              {copy?.kicker || "Visit & Volunteer"}
+              {copy?.kicker || t("Visit & Volunteer")}
             </span>
             <h1 className="mt-2 font-serif text-3xl sm:text-5xl font-bold text-maroon leading-tight">
-              {copy?.heading || "Connect With the Dham"}
+              {copy?.heading || t("Connect With the Dham")}
             </h1>
             <p className="mt-4 text-base sm:text-lg text-muted leading-relaxed">
               {copy?.subtitle ||
-                "Whether you wish to visit for Darshan, join our volunteer seva team, or inquire about sponsoring a Bhandara or welfare drive, we welcome you warmly."}
+                t("Whether you wish to visit for Darshan, join our volunteer seva team, or inquire about sponsoring a Bhandara or welfare drive, we welcome you warmly.")}
             </p>
           </div>
         </Reveal>
@@ -62,7 +64,7 @@ export default function Contact({ initialInterest }: ContactPageProps) {
                 <div className="p-6 sm:p-8 flex-1 flex flex-col justify-between space-y-6">
                   <div>
                     <h2 className="font-serif text-xl font-bold text-maroon">
-                      Mandir &amp; Registered Office
+                      {t("Mandir & Registered Office")}
                     </h2>
                     <div className="mt-4 space-y-4 text-sm text-foreground/90">
                       <div className="flex items-start gap-3">
@@ -99,7 +101,7 @@ export default function Contact({ initialInterest }: ContactPageProps) {
 
                     <div className="mt-6 pt-5 border-t border-border">
                       <span className="block text-xs font-bold uppercase tracking-wider text-maroon mb-2.5">
-                        Connect on Social Media
+                        {t("Connect on Social Media")}
                       </span>
                       <SocialLinks />
                     </div>
@@ -110,7 +112,7 @@ export default function Contact({ initialInterest }: ContactPageProps) {
                       rel="noopener noreferrer"
                       className="mt-5 inline-flex items-center gap-2 rounded-full border border-maroon/20 bg-white px-5 py-2.5 text-xs font-semibold text-maroon hover:border-primary/40 transition-colors"
                     >
-                      Open Location in Google Maps
+                      {t("Open Location in Google Maps")}
                       <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                     </a>
                   </div>
@@ -123,10 +125,10 @@ export default function Contact({ initialInterest }: ContactPageProps) {
             <Reveal delay={0.1} className="flex-1 flex flex-col">
               <div className="flex-1 flex flex-col rounded-3xl border border-border bg-white p-6 sm:p-8 shadow-sm">
                 <h2 className="font-serif text-2xl font-bold text-maroon mb-2">
-                  Volunteer or Send an Inquiry
+                  {t("Volunteer or Send an Inquiry")}
                 </h2>
                 <p className="text-sm text-muted mb-6">
-                  Fill out the form below to connect with our seva coordinators. Automated confirmation &amp; admin notification emails are sent on submission.
+                  {t("Fill out the form below to connect with our seva coordinators. Automated confirmation & admin notification emails are sent on submission.")}
                 </p>
                 <ContactForm initialInterest={initialInterest} />
               </div>
@@ -139,7 +141,7 @@ export default function Contact({ initialInterest }: ContactPageProps) {
           <div className="px-6 py-4 bg-surface/70 border-b border-border flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="font-serif text-lg font-bold text-maroon">
-                Google Map Location — {identity?.address_locality || "Madhinath, Bareilly"}
+                {t("Google Map Location")} — {identity?.address_locality || "Madhinath, Bareilly"}
               </h2>
               <p className="text-xs text-muted">
                 {mapLocation?.landmark || identity?.address_full || TRUST_INFO.address.full}
@@ -151,7 +153,7 @@ export default function Contact({ initialInterest }: ContactPageProps) {
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
             >
-              Get Directions
+              {t("Get Directions")}
               <ExternalLink className="h-3.5 w-3.5" />
             </a>
           </div>

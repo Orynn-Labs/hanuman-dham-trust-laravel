@@ -2,6 +2,7 @@ import { FormEvent, useState } from "react";
 import { Head, router } from "@inertiajs/react";
 import { Calendar, Trash2 } from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
+import { useTranslation } from "@/i18n/useTranslation";
 import type { EventItem } from "@/types/trust";
 
 interface AdminEventsProps {
@@ -9,6 +10,8 @@ interface AdminEventsProps {
 }
 
 export default function AdminEvents({ events }: AdminEventsProps) {
+  const { t, locale } = useTranslation();
+  const dateLocale = locale === "hi" ? "hi-IN" : "en-IN";
   const [form, setForm] = useState({
     title: "",
     category: "Festival",
@@ -38,7 +41,7 @@ export default function AdminEvents({ events }: AdminEventsProps) {
 
   return (
     <PortalLayout portal="admin" title="Upcoming Events">
-      <Head title="Manage Events" />
+      <Head title={t("Manage Events")} />
 
       <form
         onSubmit={handleSubmit}
@@ -47,7 +50,7 @@ export default function AdminEvents({ events }: AdminEventsProps) {
         <div className="flex items-center gap-2">
           <Calendar className="h-5 w-5 text-primary" />
           <h2 className="font-serif text-lg font-bold text-maroon">
-            Add Mandir or Seva Event
+            {t("Add Mandir or Seva Event")}
           </h2>
         </div>
 
@@ -55,7 +58,7 @@ export default function AdminEvents({ events }: AdminEventsProps) {
           <input
             type="text"
             required
-            placeholder="Event Title *"
+            placeholder={t("Event Title *")}
             value={form.title}
             onChange={(e) => setForm({ ...form, title: e.target.value })}
             className="sm:col-span-2 rounded-xl border border-border px-3.5 py-2.5 text-sm"
@@ -63,7 +66,7 @@ export default function AdminEvents({ events }: AdminEventsProps) {
           <input
             type="text"
             required
-            placeholder="Category (e.g. Mahotsav)"
+            placeholder={t("Category (e.g. Mahotsav)")}
             value={form.category}
             onChange={(e) => setForm({ ...form, category: e.target.value })}
             className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
@@ -77,14 +80,14 @@ export default function AdminEvents({ events }: AdminEventsProps) {
           />
           <input
             type="text"
-            placeholder="Start Time"
+            placeholder={t("Start Time")}
             value={form.start_time}
             onChange={(e) => setForm({ ...form, start_time: e.target.value })}
             className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
           />
           <input
             type="text"
-            placeholder="End Time"
+            placeholder={t("End Time")}
             value={form.end_time}
             onChange={(e) => setForm({ ...form, end_time: e.target.value })}
             className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
@@ -95,7 +98,7 @@ export default function AdminEvents({ events }: AdminEventsProps) {
           <input
             type="text"
             required
-            placeholder="Venue *"
+            placeholder={t("Venue *")}
             value={form.venue}
             onChange={(e) => setForm({ ...form, venue: e.target.value })}
             className="sm:col-span-2 rounded-xl border border-border px-3.5 py-2.5 text-sm"
@@ -111,7 +114,7 @@ export default function AdminEvents({ events }: AdminEventsProps) {
         <textarea
           required
           rows={2}
-          placeholder="Event Summary *"
+          placeholder={t("Event Summary *")}
           value={form.summary}
           onChange={(e) => setForm({ ...form, summary: e.target.value })}
           className="w-full rounded-xl border border-border px-3.5 py-2.5 text-sm"
@@ -121,7 +124,7 @@ export default function AdminEvents({ events }: AdminEventsProps) {
           type="submit"
           className="rounded-full bg-primary px-6 py-2.5 text-xs font-semibold text-white hover:bg-primary-hover cursor-pointer"
         >
-          Save Event
+          {t("Save Event")}
         </button>
       </form>
 
@@ -133,7 +136,7 @@ export default function AdminEvents({ events }: AdminEventsProps) {
           >
             <div>
               <div className="text-xs font-bold text-primary">
-                {new Date(ev.event_date).toLocaleDateString("en-IN")} • {ev.category}
+                {new Date(ev.event_date).toLocaleDateString(dateLocale)} • {ev.category}
               </div>
               <h3 className="font-serif text-lg font-bold text-maroon">
                 {ev.title}
@@ -150,9 +153,9 @@ export default function AdminEvents({ events }: AdminEventsProps) {
                 }
                 className="rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-semibold"
               >
-                <option value="upcoming">Upcoming</option>
-                <option value="completed">Completed</option>
-                <option value="cancelled">Cancelled</option>
+                <option value="upcoming">{t("Upcoming")}</option>
+                <option value="completed">{t("Completed")}</option>
+                <option value="cancelled">{t("Cancelled")}</option>
               </select>
               <button
                 type="button"

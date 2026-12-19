@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Head, Link, router, usePage } from "@inertiajs/react";
 import { Heart, Search, ShieldCheck } from "lucide-react";
 import { AppLayout } from "@/Layouts/AppLayout";
+import { useTranslation } from "@/i18n/useTranslation";
 import type { DonorItem, SharedPageProps } from "@/types/trust";
 
 interface DonorsIndexProps {
@@ -24,6 +25,7 @@ export default function DonorsIndex({
   stats,
 }: DonorsIndexProps) {
   const { props } = usePage<SharedPageProps>();
+  const { t } = useTranslation();
   const copy = props.siteSettings?.pages_copy?.donors;
   const [search, setSearch] = useState(filters.search);
   const [cause, setCause] = useState(filters.cause);
@@ -41,31 +43,31 @@ export default function DonorsIndex({
 
   return (
     <AppLayout>
-      <Head title="List of Donors" />
+      <Head title={t("List of Donors")} />
 
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 space-y-10">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div className="max-w-2xl">
             <span className="text-xs font-bold uppercase tracking-widest text-primary">
-              {copy?.kicker || "Gratitude & Public Transparency"}
+              {copy?.kicker || t("Gratitude & Public Transparency")}
             </span>
             <h1 className="mt-2 font-serif text-3xl sm:text-5xl font-bold text-maroon leading-tight">
-              {copy?.heading || "List of Donors & Seva Supporters"}
+              {copy?.heading || t("List of Donors & Seva Supporters")}
             </h1>
             <p className="mt-4 text-base sm:text-lg text-muted leading-relaxed">
               {copy?.subtitle ||
-                "With heartfelt gratitude to devotees and patrons whose verified online and cash contributions sustain daily Mandir worship and charitable seva."}
+                t("With heartfelt gratitude to devotees and patrons whose verified online and cash contributions sustain daily Mandir worship and charitable seva.")}
             </p>
           </div>
           <div className="flex flex-wrap gap-4">
             <div className="rounded-2xl border border-border bg-surface/80 px-5 py-3.5">
-              <div className="text-xs font-semibold text-muted">Verified Receipts</div>
+              <div className="text-xs font-semibold text-muted">{t("Verified Receipts")}</div>
               <div className="font-serif text-2xl font-bold text-maroon">
                 {stats.total_receipts.toLocaleString("en-IN")}
               </div>
             </div>
             <div className="rounded-2xl border border-border bg-surface/80 px-5 py-3.5">
-              <div className="text-xs font-semibold text-muted">Total Receipted Seva</div>
+              <div className="text-xs font-semibold text-muted">{t("Total Receipted Seva")}</div>
               <div className="font-serif text-2xl font-bold text-primary">
                 ₹{stats.total_amount.toLocaleString("en-IN")}
               </div>
@@ -87,7 +89,7 @@ export default function DonorsIndex({
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by donor name, city, or receipt number..."
+              placeholder={t("Search by donor name, city, or receipt number...")}
               className="w-full rounded-xl border border-border bg-surface/30 pl-10 pr-4 py-2.5 text-sm focus:border-primary focus:outline-none"
             />
           </div>
@@ -99,7 +101,7 @@ export default function DonorsIndex({
             }}
             className="rounded-xl border border-border bg-surface/30 px-4 py-2.5 text-sm focus:border-primary focus:outline-none"
           >
-            <option value="All">All Seva Causes</option>
+            <option value="All">{t("All Seva Causes")}</option>
             {causes.map((c) => (
               <option key={c} value={c}>
                 {c}
@@ -110,7 +112,7 @@ export default function DonorsIndex({
             type="submit"
             className="rounded-xl bg-maroon px-6 py-2.5 text-sm font-semibold text-white hover:bg-primary transition-colors cursor-pointer"
           >
-            Search
+            {t("Search")}
           </button>
         </form>
 
@@ -118,19 +120,19 @@ export default function DonorsIndex({
         <div className="rounded-3xl border border-border bg-white overflow-hidden shadow-xs">
           {donors.length === 0 ? (
             <div className="p-10 text-center text-sm text-muted">
-              No matching donor records found.
+              {t("No matching donor records found.")}
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead className="bg-surface text-xs uppercase tracking-wider text-maroon border-b border-border">
                   <tr>
-                    <th className="px-5 py-3.5">Donor Name</th>
-                    <th className="px-5 py-3.5">City</th>
-                    <th className="px-5 py-3.5">Seva / Purpose</th>
-                    <th className="px-5 py-3.5">Mode</th>
-                    <th className="px-5 py-3.5">Date</th>
-                    <th className="px-5 py-3.5 text-right">Amount</th>
+                    <th className="px-5 py-3.5">{t("Donor Name")}</th>
+                    <th className="px-5 py-3.5">{t("City")}</th>
+                    <th className="px-5 py-3.5">{t("Seva / Purpose")}</th>
+                    <th className="px-5 py-3.5">{t("Mode")}</th>
+                    <th className="px-5 py-3.5">{t("Date")}</th>
+                    <th className="px-5 py-3.5 text-right">{t("Amount")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/70">
@@ -157,7 +159,7 @@ export default function DonorsIndex({
                       <td className="px-5 py-3.5 text-right font-serif font-bold text-primary">
                         {donor.amount !== null
                           ? `₹${donor.amount.toLocaleString("en-IN")}`
-                          : "Hidden"}
+                          : t("Hidden")}
                       </td>
                     </tr>
                   ))}
@@ -171,7 +173,7 @@ export default function DonorsIndex({
           <div className="flex items-center gap-3 text-sm text-maroon">
             <ShieldCheck className="h-5 w-5 text-primary shrink-0" />
             <span>
-              All donors receive serialized Section 354(4) receipts with QR verification.
+              {t("All donors receive serialized Section 354(4) receipts with QR verification.")}
             </span>
           </div>
           <Link
@@ -179,7 +181,7 @@ export default function DonorsIndex({
             className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-xs font-semibold text-white hover:bg-primary-hover"
           >
             <Heart className="h-4 w-4" />
-            Contribute Now
+            {t("Contribute Now")}
           </Link>
         </div>
       </div>

@@ -24,6 +24,7 @@ import { TrustEmblem } from "@/Components/TrustEmblem";
 import { ProgramIcon } from "@/Components/ProgramIcon";
 import { Reveal, StaggerCard, StaggerGrid } from "@/Components/motion/Reveal";
 import { CountUp } from "@/Components/motion/CountUp";
+import { useTranslation } from "@/i18n/useTranslation";
 import type {
   ActivityItem,
   DonorItem,
@@ -64,6 +65,8 @@ export default function Home({
   publicNotices,
 }: HomeProps) {
   const { props } = usePage<SharedPageProps>();
+  const { t, locale } = useTranslation();
+  const dateLocale = locale === "hi" ? "hi-IN" : "en-IN";
   const settings = props.siteSettings;
   const branding = settings?.branding_media;
   const identity = settings?.trust_identity;
@@ -116,9 +119,9 @@ export default function Home({
                   {identity?.hindi_name || TRUST_INFO.hindiName}
                 </p>
                 <h1 className="mt-2 font-serif text-3xl sm:text-5xl lg:text-[3.35rem] font-bold tracking-tight text-white leading-[1.15]">
-                  {home?.hero_headline_prefix || "Devotion in Action."}{" "}
+                  {t(home?.hero_headline_prefix || "Devotion in Action.")}{" "}
                   <span className="text-amber-400">
-                    {home?.hero_headline_highlight || "Service to Humanity."}
+                    {t(home?.hero_headline_highlight || "Service to Humanity.")}
                   </span>
                 </h1>
               </Reveal>
@@ -144,20 +147,20 @@ export default function Home({
                     className="inline-flex items-center gap-2 rounded-full bg-amber-500 px-6 py-3.5 text-sm sm:text-base font-bold text-stone-950 shadow-lg transition-all hover:bg-amber-400 hover:-translate-y-0.5"
                   >
                     <Heart className="h-4 w-4" aria-hidden="true" />
-                    {home?.hero_primary_cta || "Support a Seva"}
+                    {t(home?.hero_primary_cta || "Support a Seva")}
                   </Link>
                   <Link
                     href="/membership"
                     className="inline-flex items-center gap-2 rounded-full border border-amber-200/40 bg-white/10 backdrop-blur-sm px-6 py-3.5 text-sm sm:text-base font-semibold text-white transition-all hover:bg-white/20"
                   >
                     <Users className="h-4 w-4" aria-hidden="true" />
-                    {home?.hero_secondary_cta || "Apply for Membership"}
+                    {t(home?.hero_secondary_cta || "Apply for Membership")}
                   </Link>
                   <Link
                     href="/programs"
                     className="inline-flex items-center gap-2 rounded-full border border-amber-200/30 bg-black/25 px-5 py-3.5 text-sm font-semibold text-amber-100 transition-all hover:bg-white/15"
                   >
-                    {home?.hero_tertiary_cta || "Explore Programs"}
+                    {t(home?.hero_tertiary_cta || "Explore Programs")}
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
                 </div>
@@ -172,10 +175,10 @@ export default function Home({
                     <TrustEmblem className="h-14 w-14 shrink-0" />
                     <div>
                       <span className="text-xs font-semibold uppercase tracking-wider text-primary">
-                        Mandir Timings ({identity?.address_locality || "Bareilly"})
+                        {t("Mandir Timings")} ({identity?.address_locality || "Bareilly"})
                       </span>
                       <h2 className="font-serif text-xl font-bold text-maroon">
-                        Daily Darshan &amp; Aarti
+                        {t("Daily Darshan & Aarti")}
                       </h2>
                     </div>
                   </div>
@@ -191,7 +194,7 @@ export default function Home({
                             className="h-4 w-4 text-primary shrink-0"
                             aria-hidden="true"
                           />
-                          {slot.label}
+                          {t(slot.label)}
                         </span>
                         <span className="text-xs sm:text-sm font-semibold text-maroon whitespace-nowrap">
                           {slot.time}
@@ -207,16 +210,15 @@ export default function Home({
                     />
                     <div className="text-xs text-muted leading-relaxed">
                       <span className="block font-semibold text-maroon">
-                        Tax-Exempt Charitable Status
+                        {t("Tax-Exempt Charitable Status")}
                       </span>
-                      Registered u/s <strong>332(8)</strong> &amp; approved u/s{" "}
-                      <strong>354(4)</strong> (Form No. 106, valid{" "}
+                      {t("Registered u/s 332(8) & approved u/s 354(4) (Form No. 106, valid")} {" "}
                       {legal?.validity_period || TRUST_INFO.legal.validityPeriod}).{" "}
                       <Link
                         href="/transparency"
                         className="font-semibold text-primary underline underline-offset-2"
                       >
-                        View details
+                        {t("View details")}
                       </Link>
                     </div>
                   </div>
@@ -234,7 +236,7 @@ export default function Home({
             <div className="flex items-center gap-2.5 text-xs sm:text-sm text-maroon">
               <span className="inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-0.5 text-[11px] font-bold text-white uppercase">
                 <Bell className="h-3 w-3" />
-                Notice
+                {t("Notice")}
               </span>
               <span className="font-semibold">{publicNotices[0].title}</span>
             </div>
@@ -242,7 +244,7 @@ export default function Home({
               href="/member/login"
               className="text-xs font-semibold text-primary hover:underline"
             >
-              Members: View All Notices →
+              {t("Members: View All Notices →")}
             </Link>
           </div>
         </section>
@@ -255,7 +257,7 @@ export default function Home({
             {credibilityBadges.map((badge) => (
               <div key={badge} className="flex items-center gap-2.5">
                 <CheckCircle2 className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
-                <span>{badge}</span>
+                <span>{t(badge)}</span>
               </div>
             ))}
           </div>
@@ -267,7 +269,7 @@ export default function Home({
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-stretch">
           <div className="lg:col-span-6 flex flex-col justify-between space-y-4">
             <span className="text-xs font-bold uppercase tracking-widest text-primary">
-              {aboutNgo?.kicker || "About Our NGO & Trust"}
+              {aboutNgo?.kicker || t("About Our NGO & Trust")}
             </span>
             <h2 className="font-serif text-3xl sm:text-4xl font-bold text-maroon leading-tight">
               {aboutNgo?.headline}
@@ -277,13 +279,13 @@ export default function Home({
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
               <div className="rounded-2xl border border-border bg-surface/60 p-4">
-                <h3 className="font-serif text-base font-bold text-maroon">Our Mission</h3>
+                <h3 className="font-serif text-base font-bold text-maroon">{t("Our Mission")}</h3>
                 <p className="mt-1 text-xs sm:text-sm text-muted leading-relaxed">
                   {aboutNgo?.mission}
                 </p>
               </div>
               <div className="rounded-2xl border border-border bg-surface/60 p-4">
-                <h3 className="font-serif text-base font-bold text-maroon">Our Vision</h3>
+                <h3 className="font-serif text-base font-bold text-maroon">{t("Our Vision")}</h3>
                 <p className="mt-1 text-xs sm:text-sm text-muted leading-relaxed">
                   {aboutNgo?.vision}
                 </p>
@@ -294,7 +296,7 @@ export default function Home({
                 href="/about"
                 className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-primary-hover"
               >
-                Read full About Us, Objectives &amp; Management Team
+                {t("Read full About Us, Objectives & Management Team")}
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
@@ -311,7 +313,7 @@ export default function Home({
                 />
                 <div>
                   <span className="text-xs font-bold uppercase tracking-widest text-primary">
-                    President&apos;s Message
+                    {t("President's Message")}
                   </span>
                   <h3 className="font-serif text-xl font-bold text-maroon">
                     {presidentMessage?.name}
@@ -334,17 +336,17 @@ export default function Home({
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
             <div>
               <span className="text-xs font-bold uppercase tracking-widest text-primary">
-                Our Objectives
+                {t("Our Objectives")}
               </span>
               <h2 className="mt-1 font-serif text-2xl sm:text-3xl font-bold text-maroon">
-                Core Commitments of the Trust
+                {t("Core Commitments of the Trust")}
               </h2>
             </div>
             <Link
               href="/about#objectives"
               className="text-sm font-semibold text-primary hover:underline"
             >
-              View all objectives →
+              {t("View all objectives →")}
             </Link>
           </div>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -373,10 +375,10 @@ export default function Home({
         <Reveal>
           <div className="text-center max-w-2xl mx-auto mb-10">
             <span className="text-xs font-bold uppercase tracking-widest text-primary">
-              {home?.impact_kicker || "Community Impact"}
+              {t(home?.impact_kicker || "Community Impact")}
             </span>
             <h2 className="mt-2 font-serif text-3xl sm:text-4xl font-bold text-maroon">
-              {home?.impact_heading || "Serving Faith & Society Every Day"}
+              {t(home?.impact_heading || "Serving Faith & Society Every Day")}
             </h2>
           </div>
         </Reveal>
@@ -407,17 +409,17 @@ export default function Home({
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
               <div>
                 <span className="text-xs font-bold uppercase tracking-widest text-primary">
-                  Ground Impact Updates
+                  {t("Ground Impact Updates")}
                 </span>
                 <h2 className="mt-1 font-serif text-3xl font-bold text-maroon">
-                  Latest &amp; Recent Activities
+                  {t("Latest & Recent Activities")}
                 </h2>
               </div>
               <Link
                 href="/activities"
                 className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
               >
-                Explore all activities
+                {t("Explore all activities")}
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
@@ -433,14 +435,14 @@ export default function Home({
                     />
                     <span className="absolute top-4 left-4 inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1 text-xs font-bold text-white shadow">
                       <Sparkles className="h-3.5 w-3.5" />
-                      Latest Activity
+                      {t("Latest Activity")}
                     </span>
                   </div>
                   <div className="p-6 flex-1 flex flex-col justify-between">
                     <div>
                       <div className="text-xs font-semibold text-primary">
                         {latestActivity.category} •{" "}
-                        {new Date(latestActivity.activity_date).toLocaleDateString("en-IN", {
+                        {new Date(latestActivity.activity_date).toLocaleDateString(dateLocale, {
                           day: "2-digit",
                           month: "short",
                           year: "numeric",
@@ -461,7 +463,7 @@ export default function Home({
                         href={`/activities/${latestActivity.slug}`}
                         className="text-sm font-semibold text-primary hover:underline"
                       >
-                        Read story →
+                        {t("Read story →")}
                       </Link>
                     </div>
                   </div>
@@ -470,7 +472,7 @@ export default function Home({
 
               <div className="lg:col-span-6 space-y-4">
                 <h3 className="font-serif text-lg font-bold text-maroon">
-                  Recent Activities
+                  {t("Recent Activities")}
                 </h3>
                 {recentActivities.map((act) => (
                   <Link
@@ -486,7 +488,7 @@ export default function Home({
                     <div className="min-w-0">
                       <span className="text-[11px] font-bold uppercase tracking-wider text-primary">
                         {act.category} •{" "}
-                        {new Date(act.activity_date).toLocaleDateString("en-IN", {
+                        {new Date(act.activity_date).toLocaleDateString(dateLocale, {
                           day: "2-digit",
                           month: "short",
                         })}
@@ -513,17 +515,17 @@ export default function Home({
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12">
               <div className="max-w-2xl">
                 <span className="text-xs font-bold uppercase tracking-widest text-primary">
-                  {home?.programs_kicker || "Our Initiatives"}
+                  {t(home?.programs_kicker || "Our Initiatives")}
                 </span>
                 <h2 className="mt-2 font-serif text-3xl sm:text-4xl font-bold text-maroon">
-                  {home?.programs_heading || "Religious Seva & Charitable Welfare"}
+                  {t(home?.programs_heading || "Religious Seva & Charitable Welfare")}
                 </h2>
               </div>
               <Link
                 href="/programs"
                 className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-primary-hover shrink-0"
               >
-                View all programs
+                {t("View all programs")}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>
@@ -543,7 +545,7 @@ export default function Home({
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />
                       <span className="absolute top-3 right-3 rounded-full bg-background/95 backdrop-blur-xs px-3 py-1 text-xs font-semibold text-maroon shadow-xs">
-                        {program.category}
+                        {t(program.category)}
                       </span>
                     </div>
 
@@ -569,13 +571,13 @@ export default function Home({
 
                   <div className="p-6 pt-4 mt-4 border-t border-border/70 flex items-center justify-between">
                     <span className="text-xs font-medium text-muted">
-                      Suggested Seva: ₹{program.suggestedSevaInr.toLocaleString("en-IN")}
+                      {t("Suggested Seva:")} ₹{program.suggestedSevaInr.toLocaleString("en-IN")}
                     </span>
                     <Link
                       href={`/programs/${program.slug}`}
                       className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:text-primary-hover"
                     >
-                      Learn more
+                      {t("Learn more")}
                       <ArrowRight className="h-4 w-4" aria-hidden="true" />
                     </Link>
                   </div>
@@ -593,17 +595,17 @@ export default function Home({
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
               <div>
                 <span className="text-xs font-bold uppercase tracking-widest text-primary">
-                  Mark Your Calendar
+                  {t("Mark Your Calendar")}
                 </span>
                 <h2 className="mt-1 font-serif text-3xl font-bold text-maroon">
-                  Upcoming Mandir &amp; Seva Events
+                  {t("Upcoming Mandir & Seva Events")}
                 </h2>
               </div>
               <Link
                 href="/events"
                 className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
               >
-                View all events
+                {t("View all events")}
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
@@ -628,7 +630,7 @@ export default function Home({
                     <div className="p-5">
                       <div className="flex items-center gap-2 text-xs font-bold text-primary">
                         <Calendar className="h-4 w-4" />
-                        {new Date(ev.event_date).toLocaleDateString("en-IN", {
+                        {new Date(ev.event_date).toLocaleDateString(dateLocale, {
                           day: "2-digit",
                           month: "short",
                           year: "numeric",
@@ -661,10 +663,10 @@ export default function Home({
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
               <div>
                 <span className="text-xs font-bold uppercase tracking-widest text-primary">
-                  Sacred Moments
+                  {t("Sacred Moments")}
                 </span>
                 <h2 className="mt-1 font-serif text-3xl font-bold text-maroon">
-                  Photo Gallery
+                  {t("Photo Gallery")}
                 </h2>
               </div>
               <Link
@@ -672,7 +674,7 @@ export default function Home({
                 className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
               >
                 <ImageIcon className="h-4 w-4" />
-                Open full gallery
+                {t("Open full gallery")}
               </Link>
             </div>
             <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
@@ -703,10 +705,10 @@ export default function Home({
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
               <div>
                 <span className="text-xs font-bold uppercase tracking-widest text-primary">
-                  Darshan &amp; Satsang
+                  {t("Darshan & Satsang")}
                 </span>
                 <h2 className="mt-1 font-serif text-3xl font-bold text-maroon">
-                  YouTube Videos
+                  {t("YouTube Videos")}
                 </h2>
               </div>
               <Link
@@ -714,7 +716,7 @@ export default function Home({
                 className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
               >
                 <Play className="h-4 w-4" />
-                Watch all videos
+                {t("Watch all videos")}
               </Link>
             </div>
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
@@ -754,30 +756,30 @@ export default function Home({
             <div>
               <div className="text-center max-w-2xl mx-auto mb-10">
                 <span className="text-xs font-bold uppercase tracking-widest text-primary">
-                  Devotee Voices
+                  {t("Devotee Voices")}
                 </span>
                 <h2 className="mt-1 font-serif text-3xl font-bold text-maroon">
-                  Testimonials from Community &amp; Members
+                  {t("Testimonials from Community & Members")}
                 </h2>
               </div>
               <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-                {testimonials.slice(0, 3).map((t) => (
+                {testimonials.slice(0, 3).map((item) => (
                   <div
-                    key={t.id}
+                    key={item.id}
                     className="rounded-2xl border border-border bg-white p-6 shadow-xs flex flex-col justify-between"
                   >
                     <div>
                       <Quote className="h-6 w-6 text-primary/60 mb-3" />
                       <p className="text-sm text-foreground/85 leading-relaxed italic">
-                        “{t.quote}”
+                        “{item.quote}”
                       </p>
                     </div>
                     <div className="mt-5 pt-4 border-t border-border">
                       <div className="font-serif text-sm font-bold text-maroon">
-                        {t.author_name}
+                        {item.author_name}
                       </div>
-                      {t.role_or_city && (
-                        <div className="text-xs text-muted">{t.role_or_city}</div>
+                      {item.role_or_city && (
+                        <div className="text-xs text-muted">{item.role_or_city}</div>
                       )}
                     </div>
                   </div>
@@ -791,17 +793,17 @@ export default function Home({
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
                 <div>
                   <span className="text-xs font-bold uppercase tracking-widest text-primary">
-                    With Gratitude
+                    {t("With Gratitude")}
                   </span>
                   <h2 className="mt-1 font-serif text-2xl font-bold text-maroon">
-                    Recent Verified Donors
+                    {t("Recent Verified Donors")}
                   </h2>
                 </div>
                 <Link
                   href="/donors"
                   className="text-sm font-semibold text-primary hover:underline"
                 >
-                  View full List of Donors →
+                  {t("View full List of Donors →")}
                 </Link>
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -838,10 +840,10 @@ export default function Home({
           <div className="rounded-3xl border border-border bg-white overflow-hidden shadow-xs grid grid-cols-1 lg:grid-cols-12">
             <div className="lg:col-span-5 p-6 sm:p-8 flex flex-col justify-center space-y-4">
               <span className="text-xs font-bold uppercase tracking-widest text-primary">
-                Visit the Mandir
+                {t("Visit the Mandir")}
               </span>
               <h2 className="font-serif text-2xl sm:text-3xl font-bold text-maroon">
-                Find Us in {identity?.address_locality || "Madhinath, Bareilly"}
+                {t("Find Us in")} {identity?.address_locality || "Madhinath, Bareilly"}
               </h2>
               <p className="text-sm text-muted leading-relaxed">
                 {mapLocation.label}. {mapLocation.landmark}
@@ -854,13 +856,13 @@ export default function Home({
                   className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-xs font-semibold text-white hover:bg-primary-hover"
                 >
                   <MapPin className="h-4 w-4" />
-                  Open Google Maps
+                  {t("Open Google Maps")}
                 </a>
                 <Link
                   href="/contact"
                   className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-5 py-2.5 text-xs font-semibold text-maroon hover:bg-surface-strong"
                 >
-                  Contact &amp; Inquiry
+                  {t("Contact & Inquiry")}
                 </Link>
               </div>
             </div>
@@ -886,10 +888,10 @@ export default function Home({
               <div className="lg:col-span-8 space-y-4">
                 <div className="inline-flex items-center gap-2 rounded-full bg-amber-950/70 border border-amber-700/40 px-3.5 py-1 text-xs font-semibold text-amber-200">
                   <ShieldCheck className="h-4 w-4 text-amber-400" aria-hidden="true" />
-                  {home?.cta_badge || "Verified Statutory Compliance • Bareilly, U.P."}
+                  {t(home?.cta_badge || "Verified Statutory Compliance • Bareilly, U.P.")}
                 </div>
                 <h2 className="font-serif text-2xl sm:text-4xl font-bold text-white leading-tight">
-                  {home?.cta_heading || "Join Our Mission of Faith, Food & Community Care"}
+                  {t(home?.cta_heading || "Join Our Mission of Faith, Food & Community Care")}
                 </h2>
                 <p className="text-sm sm:text-base text-amber-100/85 max-w-2xl leading-relaxed">
                   {home?.cta_description}
@@ -901,14 +903,14 @@ export default function Home({
                   className="inline-flex items-center justify-center gap-2 rounded-full bg-amber-500 px-6 py-3.5 text-sm font-bold text-stone-950 shadow-md transition-all hover:bg-amber-400"
                 >
                   <Heart className="h-4 w-4" aria-hidden="true" />
-                  Make a Donation
+                  {t("Make a Donation")}
                 </Link>
                 <Link
                   href="/membership"
                   className="inline-flex items-center justify-center gap-2 rounded-full border border-amber-400/40 bg-white/5 px-6 py-3.5 text-sm font-semibold text-white transition-all hover:bg-white/10"
                 >
                   <Users className="h-4 w-4" aria-hidden="true" />
-                  Become a Member
+                  {t("Become a Member")}
                 </Link>
               </div>
             </div>

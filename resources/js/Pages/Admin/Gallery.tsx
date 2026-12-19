@@ -2,6 +2,7 @@ import { FormEvent, useState } from "react";
 import { Head, router } from "@inertiajs/react";
 import { Image as ImageIcon, Trash2 } from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
+import { useTranslation } from "@/i18n/useTranslation";
 import type { GalleryItem } from "@/types/trust";
 
 interface AdminGalleryProps {
@@ -9,6 +10,7 @@ interface AdminGalleryProps {
 }
 
 export default function AdminGallery({ items }: AdminGalleryProps) {
+  const { t } = useTranslation();
   const [title, setTitle] = useState("");
   const [caption, setCaption] = useState("");
   const [category, setCategory] = useState("Mandir Darshan");
@@ -37,7 +39,7 @@ export default function AdminGallery({ items }: AdminGalleryProps) {
 
   return (
     <PortalLayout portal="admin" title="Photo Gallery">
-      <Head title="Manage Photo Gallery" />
+      <Head title={t("Manage Photo Gallery")} />
 
       <form
         onSubmit={handleSubmit}
@@ -46,7 +48,7 @@ export default function AdminGallery({ items }: AdminGalleryProps) {
         <div className="flex items-center gap-2">
           <ImageIcon className="h-5 w-5 text-primary" />
           <h2 className="font-serif text-lg font-bold text-maroon">
-            Upload Photo to Gallery
+            {t("Upload Photo to Gallery")}
           </h2>
         </div>
 
@@ -54,7 +56,7 @@ export default function AdminGallery({ items }: AdminGalleryProps) {
           <input
             type="text"
             required
-            placeholder="Photo Title *"
+            placeholder={t("Photo Title *")}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
@@ -62,7 +64,7 @@ export default function AdminGallery({ items }: AdminGalleryProps) {
           <input
             type="text"
             required
-            placeholder="Category (e.g. Festivals)"
+            placeholder={t("Category (e.g. Festivals)")}
             value={category}
             onChange={(e) => setCategory(e.target.value)}
             className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
@@ -78,7 +80,7 @@ export default function AdminGallery({ items }: AdminGalleryProps) {
 
         <input
           type="text"
-          placeholder="Caption (Optional)"
+          placeholder={t("Caption (Optional)")}
           value={caption}
           onChange={(e) => setCaption(e.target.value)}
           className="w-full rounded-xl border border-border px-3.5 py-2.5 text-sm"
@@ -91,13 +93,13 @@ export default function AdminGallery({ items }: AdminGalleryProps) {
               checked={isFeatured}
               onChange={(e) => setIsFeatured(e.target.checked)}
             />
-            Feature on Home page
+            {t("Feature on Home page")}
           </label>
           <button
             type="submit"
             className="rounded-full bg-primary px-6 py-2.5 text-xs font-semibold text-white hover:bg-primary-hover cursor-pointer"
           >
-            Upload Photo
+            {t("Upload Photo")}
           </button>
         </div>
       </form>

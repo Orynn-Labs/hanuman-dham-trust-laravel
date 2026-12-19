@@ -3,10 +3,12 @@ import { CheckCircle2, FileText, Heart, ShieldCheck } from "lucide-react";
 import { AppLayout } from "@/Layouts/AppLayout";
 import { TRUST_INFO } from "@/data/trust";
 import { Reveal, StaggerCard, StaggerGrid } from "@/Components/motion/Reveal";
+import { useTranslation } from "@/i18n/useTranslation";
 import type { SharedPageProps } from "@/types/trust";
 
 export default function Transparency() {
   const { props } = usePage<SharedPageProps>();
+  const { t } = useTranslation();
   const identity = props.siteSettings?.trust_identity;
   const legal = props.siteSettings?.transparency_legal;
   const copy = props.siteSettings?.pages_copy?.transparency;
@@ -23,20 +25,22 @@ export default function Transparency() {
 
   return (
     <AppLayout>
-      <Head title="Transparency & Statutory Compliance" />
+      <Head title={t("Transparency & Statutory Compliance")} />
 
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
         <Reveal>
           <div className="max-w-3xl">
             <span className="text-xs font-bold uppercase tracking-widest text-primary">
-              {copy?.kicker || "Public Accountability"}
+              {copy?.kicker || t("Public Accountability")}
             </span>
             <h1 className="mt-2 font-serif text-3xl sm:text-5xl font-bold text-maroon leading-tight">
-              {copy?.heading || "Transparency & Statutory Compliance"}
+              {copy?.heading || t("Transparency & Statutory Compliance")}
             </h1>
             <p className="mt-4 text-base sm:text-lg text-muted leading-relaxed">
               {copy?.subtitle ||
-                `${identity?.name || TRUST_INFO.name} operates with complete legal and financial accountability. Below are our verified Income Tax Department registrations and governance commitments.`}
+                t(":name operates with complete legal and financial accountability. Below are our verified Income Tax Department registrations and governance commitments.", {
+                  name: identity?.name || TRUST_INFO.name,
+                })}
             </p>
           </div>
         </Reveal>
@@ -46,7 +50,7 @@ export default function Transparency() {
           <div className="mt-10 rounded-2xl border border-border bg-surface/80 p-6 sm:p-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <span className="text-xs font-semibold uppercase tracking-wider text-muted">
-                Registered Name
+                {t("Registered Name")}
               </span>
               <p className="mt-1 font-serif text-base font-bold text-maroon">
                 {identity?.name || TRUST_INFO.name}
@@ -54,7 +58,7 @@ export default function Transparency() {
             </div>
             <div>
               <span className="text-xs font-semibold uppercase tracking-wider text-muted">
-                Nature of Activities
+                {t("Nature of Activities")}
               </span>
               <p className="mt-1 text-base font-semibold text-foreground">
                 {legal?.nature_of_activities || TRUST_INFO.legal.natureOfActivities}
@@ -62,7 +66,7 @@ export default function Transparency() {
             </div>
             <div>
               <span className="text-xs font-semibold uppercase tracking-wider text-muted">
-                Trust PAN
+                {t("Trust PAN")}
               </span>
               <p className="mt-1 font-mono text-base font-semibold text-foreground">
                 {displayPan}
@@ -70,7 +74,7 @@ export default function Transparency() {
             </div>
             <div>
               <span className="text-xs font-semibold uppercase tracking-wider text-muted">
-                Approval Validity
+                {t("Approval Validity")}
               </span>
               <p className="mt-1 text-base font-semibold text-primary">
                 {validityPeriod}
@@ -83,7 +87,7 @@ export default function Transparency() {
         <section className="mt-12">
           <Reveal>
             <h2 className="font-serif text-2xl sm:text-3xl font-bold text-maroon mb-6">
-              Form No. 106 Orders &amp; Registrations
+              {t("Form No. 106 Orders & Registrations")}
             </h2>
           </Reveal>
 
@@ -109,23 +113,23 @@ export default function Transparency() {
 
                   <dl className="mt-6 space-y-3 border-t border-border pt-5 text-sm">
                     <div className="flex justify-between gap-4">
-                      <dt className="text-muted">Unique Registration No. (URN)</dt>
+                      <dt className="text-muted">{t("Unique Registration No. (URN)")}</dt>
                       <dd className="font-mono font-semibold text-foreground">
                         {reg.urn}
                       </dd>
                     </div>
                     <div className="flex justify-between gap-4">
-                      <dt className="text-muted">Document Identification No.</dt>
+                      <dt className="text-muted">{t("Document Identification No.")}</dt>
                       <dd className="font-mono font-medium text-foreground">
                         {reg.din}
                       </dd>
                     </div>
                     <div className="flex justify-between gap-4">
-                      <dt className="text-muted">Order Date</dt>
+                      <dt className="text-muted">{t("Order Date")}</dt>
                       <dd className="font-medium text-foreground">{reg.date}</dd>
                     </div>
                     <div className="flex justify-between gap-4">
-                      <dt className="text-muted">Tax Year Validity</dt>
+                      <dt className="text-muted">{t("Tax Year Validity")}</dt>
                       <dd className="font-semibold text-primary">
                         {reg.validity}
                       </dd>
@@ -143,7 +147,7 @@ export default function Transparency() {
             <Reveal className="flex-1 flex flex-col">
               <div className="flex-1 rounded-2xl border border-border bg-white p-6 sm:p-8">
                 <h2 className="font-serif text-2xl font-bold text-maroon mb-4">
-                  Statutory Conditions &amp; Commitments
+                  {t("Statutory Conditions & Commitments")}
                 </h2>
                 <ul className="space-y-4">
                   {commitments.map((item) => (
@@ -172,11 +176,13 @@ export default function Transparency() {
                     aria-hidden="true"
                   />
                   <h2 className="font-serif text-2xl font-bold text-maroon">
-                    {legal?.annual_reports_heading || "Annual Reports & Audit Statements"}
+                    {legal?.annual_reports_heading || t("Annual Reports & Audit Statements")}
                   </h2>
                   <p className="mt-3 text-sm text-muted leading-relaxed">
                     {legal?.annual_reports_body ||
-                      `Audited annual financial statements and activity summaries for ${validityPeriod} will be published here after each tax year closes, ensuring open access for devotees and donors.`}
+                      t("Audited annual financial statements and activity summaries for :period will be published here after each tax year closes, ensuring open access for devotees and donors.", {
+                        period: validityPeriod,
+                      })}
                   </p>
                 </div>
 
@@ -186,7 +192,7 @@ export default function Transparency() {
                     className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-6 py-3.5 text-sm font-semibold text-white hover:bg-primary-hover transition-colors"
                   >
                     <Heart className="h-4 w-4" aria-hidden="true" />
-                    Contribute With Confidence
+                    {t("Contribute With Confidence")}
                   </Link>
                 </div>
               </div>

@@ -1,6 +1,7 @@
 import { Head, Link } from "@inertiajs/react";
 import { CheckCircle2, ShieldAlert } from "lucide-react";
 import { AppLayout } from "@/Layouts/AppLayout";
+import { useTranslation } from "@/i18n/useTranslation";
 
 interface VerifyMemberProps {
   membershipNumber: string;
@@ -23,6 +24,7 @@ export default function VerifyMember({
   found,
   member,
 }: VerifyMemberProps) {
+  const { t } = useTranslation();
   const isValid =
     found &&
     member?.status === "active" &&
@@ -30,7 +32,7 @@ export default function VerifyMember({
 
   return (
     <AppLayout>
-      <Head title={`Verify Member ${membershipNumber}`} />
+      <Head title={`${t("Verify Member")} ${membershipNumber}`} />
 
       <div className="mx-auto max-w-xl px-4 py-16">
         <div className="rounded-3xl border border-border bg-white p-8 shadow-sm text-center space-y-5">
@@ -38,26 +40,26 @@ export default function VerifyMember({
             <>
               <CheckCircle2 className="h-14 w-14 text-emerald-600 mx-auto" />
               <span className="inline-block rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold uppercase text-emerald-800">
-                Verified Active Member
+                {t("Verified Active Member")}
               </span>
               <h1 className="font-serif text-2xl font-bold text-maroon">
                 {member.name}
               </h1>
               <p className="text-sm font-semibold text-primary">
-                {member.designation} • {member.membership_tier}
+                {member.designation} • {t(member.membership_tier)}
               </p>
               <dl className="text-left rounded-2xl bg-surface/70 border border-border p-4 text-sm space-y-2">
                 <div className="flex justify-between">
-                  <dt className="text-muted">Membership ID</dt>
+                  <dt className="text-muted">{t("Membership ID")}</dt>
                   <dd className="font-mono font-bold text-maroon">{member.membership_number}</dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-muted">City</dt>
+                  <dt className="text-muted">{t("City")}</dt>
                   <dd className="font-medium">{member.city || "Bareilly"}</dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-muted">Valid Until</dt>
-                  <dd className="font-medium">{member.valid_until || "Lifetime"}</dd>
+                  <dt className="text-muted">{t("Valid Until")}</dt>
+                  <dd className="font-medium">{member.valid_until || t("Lifetime")}</dd>
                 </div>
               </dl>
             </>
@@ -65,10 +67,10 @@ export default function VerifyMember({
             <>
               <ShieldAlert className="h-14 w-14 text-amber-600 mx-auto" />
               <h1 className="font-serif text-2xl font-bold text-maroon">
-                ID Card Not Active or Not Found
+                {t("ID Card Not Active or Not Found")}
               </h1>
               <p className="text-sm text-muted">
-                No active issued membership ID matched <strong>{membershipNumber}</strong>.
+                {t("No active issued membership ID matched")} <strong>{membershipNumber}</strong>.
               </p>
             </>
           )}
@@ -76,7 +78,7 @@ export default function VerifyMember({
             href="/"
             className="inline-block rounded-full bg-maroon px-6 py-2.5 text-xs font-semibold text-white"
           >
-            Return to Home
+            {t("Return to Home")}
           </Link>
         </div>
       </div>

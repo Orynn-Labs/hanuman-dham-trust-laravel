@@ -9,6 +9,7 @@ import {
   UserCheck,
 } from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
+import { useTranslation } from "@/i18n/useTranslation";
 import type { ActivityItem, DonationRecord } from "@/types/trust";
 
 interface AdminDashboardProps {
@@ -49,6 +50,7 @@ export default function AdminDashboard({
   recentDonations,
   recentEmailLogs,
 }: AdminDashboardProps) {
+  const { t } = useTranslation();
   const cards = [
     {
       label: "Pending Applications",
@@ -102,7 +104,7 @@ export default function AdminDashboard({
 
   return (
     <PortalLayout portal="admin" title="Trust Admin Dashboard">
-      <Head title="Admin Dashboard" />
+      <Head title={t("Admin Dashboard")} />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {cards.map((c) => {
@@ -114,7 +116,7 @@ export default function AdminDashboard({
               className="rounded-2xl border border-border bg-white p-5 hover:border-primary/50 transition-colors shadow-xs"
             >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-muted">{c.label}</span>
+                <span className="text-xs font-semibold text-muted">{t(c.label)}</span>
                 <Icon className="h-4 w-4 text-primary" />
               </div>
               <div className="mt-2 font-serif text-2xl font-bold text-maroon">
@@ -129,13 +131,13 @@ export default function AdminDashboard({
         <div className="rounded-3xl border border-border bg-white p-6 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="font-serif text-lg font-bold text-maroon">
-              Recent Membership Applications
+              {t("Recent Membership Applications")}
             </h2>
             <Link
               href="/admin/membership-applications"
               className="text-xs font-semibold text-primary hover:underline"
             >
-              Manage →
+              {t("Manage →")}
             </Link>
           </div>
           <div className="space-y-2.5">
@@ -147,11 +149,11 @@ export default function AdminDashboard({
                 <div>
                   <div className="font-semibold text-maroon">{app.name}</div>
                   <div className="text-xs text-muted">
-                    {app.membership_tier} • {app.email}
+                    {t(app.membership_tier)} • {app.email}
                   </div>
                 </div>
                 <span className="rounded-full bg-white border border-border px-2.5 py-0.5 text-xs font-semibold capitalize">
-                  {app.status}
+                  {t(app.status)}
                 </span>
               </div>
             ))}
@@ -161,13 +163,13 @@ export default function AdminDashboard({
         <div className="rounded-3xl border border-border bg-white p-6 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="font-serif text-lg font-bold text-maroon">
-              Recent Donations &amp; Receipts
+              {t("Recent Donations & Receipts")}
             </h2>
             <Link
               href="/admin/donations"
               className="text-xs font-semibold text-primary hover:underline"
             >
-              Manage / Record Cash →
+              {t("Manage / Record Cash →")}
             </Link>
           </div>
           <div className="space-y-2.5">
@@ -180,7 +182,7 @@ export default function AdminDashboard({
                   <div className="font-semibold text-maroon">{d.donor_name}</div>
                   <div className="text-xs text-muted">
                     {d.payment_mode.replace("_", " ").toUpperCase()} •{" "}
-                    {d.receipt_number || "Pledged"}
+                    {d.receipt_number || t("Pledged")}
                   </div>
                 </div>
                 <span className="font-serif font-bold text-primary">
@@ -195,13 +197,13 @@ export default function AdminDashboard({
       <div className="rounded-3xl border border-border bg-white p-6 space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="font-serif text-lg font-bold text-maroon">
-            Recent Email Action Activity
+            {t("Recent Email Action Activity")}
           </h2>
           <Link
             href="/admin/email-logs"
             className="text-xs font-semibold text-primary hover:underline"
           >
-            View all email logs →
+            {t("View all email logs →")}
           </Link>
         </div>
         <div className="space-y-2">

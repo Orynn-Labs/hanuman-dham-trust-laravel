@@ -1,6 +1,7 @@
 import { Head, Link, router, usePage } from "@inertiajs/react";
 import { Calendar, MapPin, Sparkles, Users } from "lucide-react";
 import { AppLayout } from "@/Layouts/AppLayout";
+import { useTranslation } from "@/i18n/useTranslation";
 import type { ActivityItem, SharedPageProps } from "@/types/trust";
 
 interface ActivitiesIndexProps {
@@ -17,7 +18,9 @@ export default function ActivitiesIndex({
   selectedCategory,
 }: ActivitiesIndexProps) {
   const { props } = usePage<SharedPageProps>();
+  const { t, locale } = useTranslation();
   const copy = props.siteSettings?.pages_copy?.activities;
+  const dateLocale = locale === "hi" ? "hi-IN" : "en-IN";
   const filterCategory = (cat: string) => {
     router.get(
       "/activities",
@@ -28,19 +31,19 @@ export default function ActivitiesIndex({
 
   return (
     <AppLayout>
-      <Head title="Latest & Recent Activities" />
+      <Head title={t("Latest & Recent Activities")} />
 
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 space-y-12">
         <div className="max-w-3xl">
           <span className="text-xs font-bold uppercase tracking-widest text-primary">
-            {copy?.kicker || "Seva Chronicles"}
+            {copy?.kicker || t("Seva Chronicles")}
           </span>
           <h1 className="mt-2 font-serif text-3xl sm:text-5xl font-bold text-maroon leading-tight">
-            {copy?.heading || "Latest & Recent Activities"}
+            {copy?.heading || t("Latest & Recent Activities")}
           </h1>
           <p className="mt-4 text-base sm:text-lg text-muted leading-relaxed">
             {copy?.subtitle ||
-              "Follow our latest charitable drives, Mangalwar Bhandara meals, Gau Seva outreach, and community welfare activities in Bareilly."}
+              t("Follow our latest charitable drives, Mangalwar Bhandara meals, Gau Seva outreach, and community welfare activities in Bareilly.")}
           </p>
         </div>
 
@@ -55,7 +58,7 @@ export default function ActivitiesIndex({
               />
               <span className="absolute top-4 left-4 inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-1 text-xs font-bold text-white shadow">
                 <Sparkles className="h-3.5 w-3.5" />
-                Latest Activity
+                {t("Latest Activity")}
               </span>
             </div>
             <div className="lg:col-span-6 p-7 sm:p-10 flex flex-col justify-between">
@@ -65,7 +68,7 @@ export default function ActivitiesIndex({
                   <span>•</span>
                   <span className="inline-flex items-center gap-1">
                     <Calendar className="h-3.5 w-3.5" />
-                    {new Date(latestActivity.activity_date).toLocaleDateString("en-IN", {
+                    {new Date(latestActivity.activity_date).toLocaleDateString(dateLocale, {
                       day: "2-digit",
                       month: "long",
                       year: "numeric",
@@ -90,7 +93,7 @@ export default function ActivitiesIndex({
                   {latestActivity.beneficiaries_count ? (
                     <span className="inline-flex items-center gap-1">
                       <Users className="h-3.5 w-3.5 text-primary" />
-                      {latestActivity.beneficiaries_count.toLocaleString("en-IN")} Beneficiaries
+                      {latestActivity.beneficiaries_count.toLocaleString("en-IN")} {t("Beneficiaries")}
                     </span>
                   ) : null}
                 </div>
@@ -98,7 +101,7 @@ export default function ActivitiesIndex({
                   href={`/activities/${latestActivity.slug}`}
                   className="inline-flex items-center rounded-full bg-primary px-5 py-2 text-xs font-semibold text-white hover:bg-primary-hover"
                 >
-                  Read Full Report →
+                  {t("Read Full Report →")}
                 </Link>
               </div>
             </div>
@@ -118,7 +121,7 @@ export default function ActivitiesIndex({
                   : "bg-surface text-maroon border border-border hover:bg-surface-strong"
               }`}
             >
-              {cat}
+              {t(cat)}
             </button>
           ))}
         </div>
@@ -126,11 +129,11 @@ export default function ActivitiesIndex({
         {/* Recent Activities Grid */}
         <section>
           <h2 className="font-serif text-2xl font-bold text-maroon mb-6">
-            Recent Activities Feed
+            {t("Recent Activities Feed")}
           </h2>
           {activities.length === 0 ? (
             <div className="rounded-2xl border border-border bg-surface/50 p-8 text-center text-sm text-muted">
-              No activities found in this category yet.
+              {t("No activities found in this category yet.")}
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -150,7 +153,7 @@ export default function ActivitiesIndex({
                     <div className="p-5">
                       <div className="text-xs font-semibold text-primary">
                         {item.category} •{" "}
-                        {new Date(item.activity_date).toLocaleDateString("en-IN", {
+                        {new Date(item.activity_date).toLocaleDateString(dateLocale, {
                           day: "2-digit",
                           month: "short",
                           year: "numeric",
@@ -170,7 +173,7 @@ export default function ActivitiesIndex({
                       href={`/activities/${item.slug}`}
                       className="font-semibold text-primary hover:underline shrink-0"
                     >
-                      Details →
+                      {t("Details →")}
                     </Link>
                   </div>
                 </article>

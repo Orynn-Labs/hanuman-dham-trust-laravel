@@ -2,6 +2,7 @@ import { FormEvent, useState } from "react";
 import { Head, router } from "@inertiajs/react";
 import { Activity, Trash2 } from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
+import { useTranslation } from "@/i18n/useTranslation";
 import type { ActivityItem } from "@/types/trust";
 
 interface AdminActivitiesProps {
@@ -9,6 +10,8 @@ interface AdminActivitiesProps {
 }
 
 export default function AdminActivities({ activities }: AdminActivitiesProps) {
+  const { t, locale } = useTranslation();
+  const dateLocale = locale === "hi" ? "hi-IN" : "en-IN";
   const [form, setForm] = useState({
     title: "",
     category: "Seva Drive",
@@ -40,7 +43,7 @@ export default function AdminActivities({ activities }: AdminActivitiesProps) {
 
   return (
     <PortalLayout portal="admin" title="Latest & Recent Activities">
-      <Head title="Manage Activities" />
+      <Head title={t("Manage Activities")} />
 
       <form
         onSubmit={handleSubmit}
@@ -49,7 +52,7 @@ export default function AdminActivities({ activities }: AdminActivitiesProps) {
         <div className="flex items-center gap-2">
           <Activity className="h-5 w-5 text-primary" />
           <h2 className="font-serif text-lg font-bold text-maroon">
-            Publish Activity Update
+            {t("Publish Activity Update")}
           </h2>
         </div>
 
@@ -57,7 +60,7 @@ export default function AdminActivities({ activities }: AdminActivitiesProps) {
           <input
             type="text"
             required
-            placeholder="Activity Headline *"
+            placeholder={t("Activity Headline *")}
             value={form.title}
             onChange={(e) => setForm({ ...form, title: e.target.value })}
             className="sm:col-span-2 rounded-xl border border-border px-3.5 py-2.5 text-sm"
@@ -65,7 +68,7 @@ export default function AdminActivities({ activities }: AdminActivitiesProps) {
           <input
             type="text"
             required
-            placeholder="Category (e.g. Annadan Seva)"
+            placeholder={t("Category (e.g. Annadan Seva)")}
             value={form.category}
             onChange={(e) => setForm({ ...form, category: e.target.value })}
             className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
@@ -81,14 +84,14 @@ export default function AdminActivities({ activities }: AdminActivitiesProps) {
           />
           <input
             type="text"
-            placeholder="Location"
+            placeholder={t("Location")}
             value={form.location}
             onChange={(e) => setForm({ ...form, location: e.target.value })}
             className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
           />
           <input
             type="number"
-            placeholder="Beneficiaries Count"
+            placeholder={t("Beneficiaries Count")}
             value={form.beneficiaries_count}
             onChange={(e) =>
               setForm({ ...form, beneficiaries_count: e.target.value })
@@ -100,7 +103,7 @@ export default function AdminActivities({ activities }: AdminActivitiesProps) {
         <textarea
           required
           rows={2}
-          placeholder="Short Summary *"
+          placeholder={t("Short Summary *")}
           value={form.summary}
           onChange={(e) => setForm({ ...form, summary: e.target.value })}
           className="w-full rounded-xl border border-border px-3.5 py-2.5 text-sm"
@@ -108,7 +111,7 @@ export default function AdminActivities({ activities }: AdminActivitiesProps) {
 
         <textarea
           rows={3}
-          placeholder="Full Report Details (Optional)"
+          placeholder={t("Full Report Details (Optional)")}
           value={form.body}
           onChange={(e) => setForm({ ...form, body: e.target.value })}
           className="w-full rounded-xl border border-border px-3.5 py-2.5 text-sm"
@@ -129,7 +132,7 @@ export default function AdminActivities({ activities }: AdminActivitiesProps) {
                 setForm({ ...form, is_featured: e.target.checked })
               }
             />
-            Feature as Latest Activity Spotlight
+            {t("Feature as Latest Activity Spotlight")}
           </label>
         </div>
 
@@ -137,7 +140,7 @@ export default function AdminActivities({ activities }: AdminActivitiesProps) {
           type="submit"
           className="rounded-full bg-primary px-6 py-2.5 text-xs font-semibold text-white hover:bg-primary-hover cursor-pointer"
         >
-          Publish Activity
+          {t("Publish Activity")}
         </button>
       </form>
 
@@ -149,8 +152,8 @@ export default function AdminActivities({ activities }: AdminActivitiesProps) {
           >
             <div>
               <div className="text-xs font-bold text-primary">
-                {a.category} • {new Date(a.activity_date).toLocaleDateString("en-IN")}
-                {a.is_featured ? " • Spotlight" : ""}
+                {a.category} • {new Date(a.activity_date).toLocaleDateString(dateLocale)}
+                {a.is_featured ? ` • ${t("Spotlight")}` : ""}
               </div>
               <h3 className="font-serif text-lg font-bold text-maroon">
                 {a.title}

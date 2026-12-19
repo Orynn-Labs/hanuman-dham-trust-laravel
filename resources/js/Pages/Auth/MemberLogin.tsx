@@ -3,10 +3,12 @@ import { Head, Link, router, usePage } from "@inertiajs/react";
 import { IdCard, LogIn } from "lucide-react";
 import { AppLayout } from "@/Layouts/AppLayout";
 import { TrustEmblem } from "@/Components/TrustEmblem";
+import { useTranslation } from "@/i18n/useTranslation";
 import type { SharedPageProps } from "@/types/trust";
 
 export default function MemberLogin() {
   const { props } = usePage<SharedPageProps>();
+  const { t } = useTranslation();
   const errors = (props.errors ?? {}) as Record<string, string>;
   const flashSuccess = props.flash?.success;
 
@@ -27,7 +29,7 @@ export default function MemberLogin() {
 
   return (
     <AppLayout>
-      <Head title="Member Login" />
+      <Head title={t("Member Login")} />
 
       <div className="mx-auto max-w-md px-4 py-16">
         <div className="rounded-3xl border border-border bg-white p-8 shadow-md space-y-6">
@@ -35,13 +37,13 @@ export default function MemberLogin() {
             <TrustEmblem className="h-14 w-14 mx-auto" />
             <span className="inline-flex items-center gap-1 rounded-full bg-surface border border-border px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-primary">
               <IdCard className="h-3.5 w-3.5" />
-              Member Portal
+              {t("Member Portal")}
             </span>
             <h1 className="font-serif text-2xl font-bold text-maroon">
-              Member Login
+              {t("Member Login")}
             </h1>
             <p className="text-xs text-muted">
-              Sign in to download your Ready-Made ID Card, Appointment Letters, Notices, and Donation Receipts.
+              {t("Sign in to download your Ready-Made ID Card, Appointment Letters, Notices, and Donation Receipts.")}
             </p>
           </div>
 
@@ -54,7 +56,7 @@ export default function MemberLogin() {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                Member Email
+                {t("Member Email")}
               </label>
               <input
                 type="email"
@@ -71,7 +73,7 @@ export default function MemberLogin() {
 
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                Password
+                {t("Password")}
               </label>
               <input
                 type="password"
@@ -89,7 +91,7 @@ export default function MemberLogin() {
                 onChange={(e) => setRemember(e.target.checked)}
                 className="rounded border-border text-primary"
               />
-              Keep me signed in
+              {t("Keep me signed in")}
             </label>
 
             <button
@@ -98,21 +100,21 @@ export default function MemberLogin() {
               className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-bold text-white hover:bg-primary-hover transition-colors cursor-pointer disabled:opacity-60"
             >
               <LogIn className="h-4 w-4" />
-              {submitting ? "Signing In..." : "Sign In to Member Portal"}
+              {submitting ? t("Signing In...") : t("Sign In to Member Portal")}
             </button>
           </form>
 
           <div className="pt-4 border-t border-border flex flex-col gap-2 text-center text-xs text-muted">
             <div>
-              Not a member yet?{" "}
+              {t("Not a member yet?")}{" "}
               <Link href="/membership" className="font-semibold text-primary hover:underline">
-                Submit Membership Application Form
+                {t("Submit Membership Application Form")}
               </Link>
             </div>
             <div>
-              Administrator?{" "}
+              {t("Administrator?")}{" "}
               <Link href="/admin/login" className="font-semibold text-maroon hover:underline">
-                Admin Login →
+                {t("Admin Login →")}
               </Link>
             </div>
           </div>

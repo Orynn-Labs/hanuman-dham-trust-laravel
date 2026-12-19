@@ -3,6 +3,7 @@ import { Head, router } from "@inertiajs/react";
 import { CheckCircle2, Download, Eye, EyeOff, PlusCircle } from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
 import { PROGRAMS } from "@/data/programs";
+import { useTranslation } from "@/i18n/useTranslation";
 import type { DonationRecord } from "@/types/trust";
 
 interface AdminDonationsProps {
@@ -19,6 +20,7 @@ export default function AdminDonations({
   donations,
   summary,
 }: AdminDonationsProps) {
+  const { t } = useTranslation();
   const [showCashForm, setShowCashForm] = useState(false);
   const [cashForm, setCashForm] = useState({
     donor_name: "",
@@ -57,30 +59,30 @@ export default function AdminDonations({
 
   return (
     <PortalLayout portal="admin" title="Donations & Cash Donation Receipts">
-      <Head title="Donations & Cash Receipts" />
+      <Head title={t("Donations & Cash Receipts")} />
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
         <div className="rounded-2xl border border-border bg-white p-5">
-          <div className="text-xs text-muted font-semibold">Total Verified</div>
+          <div className="text-xs text-muted font-semibold">{t("Total Verified")}</div>
           <div className="mt-1 font-serif text-2xl font-bold text-primary">
             ₹{summary.total_verified.toLocaleString("en-IN")}
           </div>
         </div>
         <div className="rounded-2xl border border-border bg-white p-5">
-          <div className="text-xs text-muted font-semibold">Cash Donations</div>
+          <div className="text-xs text-muted font-semibold">{t("Cash Donations")}</div>
           <div className="mt-1 font-serif text-2xl font-bold text-maroon">
             ₹{summary.total_cash.toLocaleString("en-IN")}
           </div>
         </div>
         <div className="rounded-2xl border border-border bg-white p-5">
-          <div className="text-xs text-muted font-semibold">Receipts Issued</div>
+          <div className="text-xs text-muted font-semibold">{t("Receipts Issued")}</div>
           <div className="mt-1 font-serif text-2xl font-bold text-emerald-700">
             {summary.receipt_count}
           </div>
         </div>
         <div className="rounded-2xl border border-border bg-white p-5">
-          <div className="text-xs text-muted font-semibold">Pending Pledges</div>
+          <div className="text-xs text-muted font-semibold">{t("Pending Pledges")}</div>
           <div className="mt-1 font-serif text-2xl font-bold text-amber-700">
             {summary.pending_count}
           </div>
@@ -89,7 +91,7 @@ export default function AdminDonations({
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted">
-          Record offline cash/cheque offerings for instant Cash Donation Receipts, or verify online UPI pledges.
+          {t("Record offline cash/cheque offerings for instant Cash Donation Receipts, or verify online UPI pledges.")}
         </p>
         <button
           type="button"
@@ -97,7 +99,7 @@ export default function AdminDonations({
           className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-xs font-semibold text-white hover:bg-primary-hover cursor-pointer"
         >
           <PlusCircle className="h-4 w-4" />
-          Record Cash Donation &amp; Issue Receipt
+          {t("Record Cash Donation & Issue Receipt")}
         </button>
       </div>
 
@@ -107,13 +109,13 @@ export default function AdminDonations({
           className="rounded-3xl border border-amber-300 bg-white p-6 space-y-4 shadow-xs"
         >
           <h2 className="font-serif text-lg font-bold text-maroon">
-            New Cash / Cheque Donation Receipt
+            {t("New Cash / Cheque Donation Receipt")}
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <input
               type="text"
               required
-              placeholder="Donor Full Name *"
+              placeholder={t("Donor Full Name *")}
               value={cashForm.donor_name}
               onChange={(e) =>
                 setCashForm({ ...cashForm, donor_name: e.target.value })
@@ -124,7 +126,7 @@ export default function AdminDonations({
               type="number"
               required
               min={1}
-              placeholder="Amount (INR) *"
+              placeholder={t("Amount (INR) *")}
               value={cashForm.amount}
               onChange={(e) =>
                 setCashForm({ ...cashForm, amount: e.target.value })
@@ -138,8 +140,8 @@ export default function AdminDonations({
               }
               className="rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm"
             >
-              <option value="cash">Cash Donation</option>
-              <option value="cheque">Cheque</option>
+              <option value="cash">{t("Cash Donation")}</option>
+              <option value="cheque">{t("Cheque")}</option>
             </select>
             <select
               value={cashForm.cause}
@@ -149,7 +151,7 @@ export default function AdminDonations({
               className="rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm"
             >
               <option value="General Trust Fund (Seva & Welfare)">
-                General Trust Fund (Seva &amp; Welfare)
+                {t("General Trust Fund (Seva & Welfare)")}
               </option>
               {PROGRAMS.map((p) => (
                 <option key={p.slug} value={p.title}>
@@ -160,7 +162,7 @@ export default function AdminDonations({
             <input
               type="text"
               required
-              placeholder="Collected By (Receiver Name) *"
+              placeholder={t("Collected By (Receiver Name) *")}
               value={cashForm.collected_by}
               onChange={(e) =>
                 setCashForm({ ...cashForm, collected_by: e.target.value })
@@ -169,7 +171,7 @@ export default function AdminDonations({
             />
             <input
               type="text"
-              placeholder="Cash Book / Voucher Ref"
+              placeholder={t("Cash Book / Voucher Ref")}
               value={cashForm.cash_book_ref}
               onChange={(e) =>
                 setCashForm({ ...cashForm, cash_book_ref: e.target.value })
@@ -178,7 +180,7 @@ export default function AdminDonations({
             />
             <input
               type="email"
-              placeholder="Donor Email (to auto-email PDF)"
+              placeholder={t("Donor Email (to auto-email PDF)")}
               value={cashForm.donor_email}
               onChange={(e) =>
                 setCashForm({ ...cashForm, donor_email: e.target.value })
@@ -187,7 +189,7 @@ export default function AdminDonations({
             />
             <input
               type="text"
-              placeholder="Donor Phone"
+              placeholder={t("Donor Phone")}
               value={cashForm.donor_phone}
               onChange={(e) =>
                 setCashForm({ ...cashForm, donor_phone: e.target.value })
@@ -196,7 +198,7 @@ export default function AdminDonations({
             />
             <input
               type="text"
-              placeholder="Donor PAN (Optional)"
+              placeholder={t("Donor PAN (Optional)")}
               value={cashForm.donor_pan}
               onChange={(e) =>
                 setCashForm({
@@ -208,7 +210,7 @@ export default function AdminDonations({
             />
             <input
               type="text"
-              placeholder="City"
+              placeholder={t("City")}
               value={cashForm.donor_city}
               onChange={(e) =>
                 setCashForm({ ...cashForm, donor_city: e.target.value })
@@ -217,7 +219,7 @@ export default function AdminDonations({
             />
             <input
               type="text"
-              placeholder="Address"
+              placeholder={t("Address")}
               value={cashForm.donor_address}
               onChange={(e) =>
                 setCashForm({ ...cashForm, donor_address: e.target.value })
@@ -244,14 +246,14 @@ export default function AdminDonations({
                 })
               }
             />
-            Show in public List of Donors
+            {t("Show in public List of Donors")}
           </label>
           <div>
             <button
               type="submit"
               className="rounded-full bg-maroon px-6 py-2.5 text-xs font-semibold text-white hover:bg-primary cursor-pointer"
             >
-              Issue Cash Donation Receipt Now
+              {t("Issue Cash Donation Receipt Now")}
             </button>
           </div>
         </form>
@@ -262,19 +264,19 @@ export default function AdminDonations({
           <table className="w-full text-left text-sm">
             <thead className="bg-surface text-xs uppercase tracking-wider text-maroon border-b border-border">
               <tr>
-                <th className="px-5 py-3.5">Receipt / Ref</th>
-                <th className="px-5 py-3.5">Donor</th>
-                <th className="px-5 py-3.5">Cause &amp; Mode</th>
-                <th className="px-5 py-3.5">Amount</th>
-                <th className="px-5 py-3.5">Donor List</th>
-                <th className="px-5 py-3.5 text-right">Actions</th>
+                <th className="px-5 py-3.5">{t("Receipt / Ref")}</th>
+                <th className="px-5 py-3.5">{t("Donor")}</th>
+                <th className="px-5 py-3.5">{t("Cause & Mode")}</th>
+                <th className="px-5 py-3.5">{t("Amount")}</th>
+                <th className="px-5 py-3.5">{t("Donor List")}</th>
+                <th className="px-5 py-3.5 text-right">{t("Actions")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border/70">
               {donations.map((d) => (
                 <tr key={d.id}>
                   <td className="px-5 py-3.5 font-mono text-xs font-bold text-maroon">
-                    {d.receipt_number || `Pledge #${d.id}`}
+                    {d.receipt_number || t("Pledge #:id", { id: d.id })}
                     {d.transaction_ref && (
                       <div className="text-[11px] font-normal text-muted">
                         Txn: {d.transaction_ref}
@@ -289,7 +291,7 @@ export default function AdminDonations({
                   <td className="px-5 py-3.5">
                     <div className="font-semibold text-maroon">{d.donor_name}</div>
                     <div className="text-xs text-muted">
-                      {d.donor_email || d.donor_phone || "No contact"}
+                      {d.donor_email || d.donor_phone || t("No contact")}
                     </div>
                   </td>
                   <td className="px-5 py-3.5 text-xs">
@@ -312,12 +314,12 @@ export default function AdminDonations({
                       {d.show_in_donor_list ? (
                         <>
                           <Eye className="h-3.5 w-3.5 text-emerald-600" />
-                          Visible
+                          {t("Visible")}
                         </>
                       ) : (
                         <>
                           <EyeOff className="h-3.5 w-3.5 text-muted" />
-                          Hidden
+                          {t("Hidden")}
                         </>
                       )}
                     </button>
@@ -329,7 +331,7 @@ export default function AdminDonations({
                         className="inline-flex items-center gap-1 rounded-full bg-maroon px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-primary"
                       >
                         <Download className="h-3.5 w-3.5" />
-                        Receipt PDF
+                        {t("Receipt PDF")}
                       </a>
                     ) : (
                       <button
@@ -340,7 +342,7 @@ export default function AdminDonations({
                         className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 cursor-pointer"
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" />
-                        Verify &amp; Issue Receipt
+                        {t("Verify & Issue Receipt")}
                       </button>
                     )}
                   </td>

@@ -1,6 +1,7 @@
 import { Head, router } from "@inertiajs/react";
 import { CheckCircle2, XCircle } from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
+import { useTranslation } from "@/i18n/useTranslation";
 
 interface ApplicationRow {
   id: number;
@@ -29,6 +30,7 @@ interface AdminApplicationsProps {
 export default function AdminMembershipApplications({
   applications,
 }: AdminApplicationsProps) {
+  const { t } = useTranslation();
   const approve = (id: number, tier: string) => {
     router.post(`/admin/membership-applications/${id}/approve`, {
       designation: tier,
@@ -44,12 +46,12 @@ export default function AdminMembershipApplications({
 
   return (
     <PortalLayout portal="admin" title="Membership Applications">
-      <Head title="Membership Applications" />
+      <Head title={t("Membership Applications")} />
 
       <div className="space-y-4">
         {applications.length === 0 ? (
           <div className="rounded-3xl border border-border bg-white p-10 text-center text-sm text-muted">
-            No membership applications submitted yet.
+            {t("No membership applications submitted yet.")}
           </div>
         ) : (
           applications.map((app) => (
@@ -69,7 +71,7 @@ export default function AdminMembershipApplications({
                       {app.name}
                     </h2>
                     <span className="rounded-full bg-surface px-2.5 py-0.5 text-xs font-semibold text-primary">
-                      {app.membership_tier}
+                      {t(app.membership_tier)}
                     </span>
                     <span
                       className={`rounded-full px-2.5 py-0.5 text-xs font-bold uppercase ${
@@ -80,7 +82,7 @@ export default function AdminMembershipApplications({
                             : "bg-amber-100 text-amber-800"
                       }`}
                     >
-                      {app.status}
+                      {t(app.status)}
                     </span>
                   </div>
                   <p className="text-xs text-muted">
@@ -88,12 +90,12 @@ export default function AdminMembershipApplications({
                   </p>
                   {app.seva_interest && (
                     <p className="text-xs text-foreground/80">
-                      Seva Interest: <strong>{app.seva_interest}</strong>
+                      {t("Seva Interest:")} <strong>{app.seva_interest}</strong>
                     </p>
                   )}
                   {app.user?.member_profile?.membership_number && (
                     <p className="text-xs font-mono font-bold text-emerald-700">
-                      Member ID: {app.user.member_profile.membership_number}
+                      {t("Member ID:")} {app.user.member_profile.membership_number}
                     </p>
                   )}
                 </div>
@@ -107,7 +109,7 @@ export default function AdminMembershipApplications({
                     className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 cursor-pointer"
                   >
                     <CheckCircle2 className="h-4 w-4" />
-                    Approve &amp; Issue ID Card
+                    {t("Approve & Issue ID Card")}
                   </button>
                   <button
                     type="button"
@@ -115,7 +117,7 @@ export default function AdminMembershipApplications({
                     className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-4 py-2 text-xs font-semibold text-red-700 hover:bg-red-100 cursor-pointer"
                   >
                     <XCircle className="h-4 w-4" />
-                    Reject
+                    {t("Reject")}
                   </button>
                 </div>
               )}

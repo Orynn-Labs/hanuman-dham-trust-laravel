@@ -1,6 +1,7 @@
 import { Head } from "@inertiajs/react";
 import { Download, FileBadge2 } from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
+import { useTranslation } from "@/i18n/useTranslation";
 import type { AppointmentLetterItem } from "@/types/trust";
 
 interface MemberAppointmentLettersProps {
@@ -10,18 +11,20 @@ interface MemberAppointmentLettersProps {
 export default function MemberAppointmentLetters({
   letters,
 }: MemberAppointmentLettersProps) {
+  const { t, locale } = useTranslation();
+  const dateLocale = locale === "hi" ? "hi-IN" : "en-IN";
   return (
     <PortalLayout portal="member" title="My Appointment Letters">
-      <Head title="Appointment Letters" />
+      <Head title={t("Appointment Letters")} />
 
       {letters.length === 0 ? (
         <div className="rounded-3xl border border-border bg-white p-10 text-center space-y-2">
           <FileBadge2 className="h-10 w-10 text-primary/60 mx-auto" />
           <h2 className="font-serif text-xl font-bold text-maroon">
-            No Appointment Letters Issued Yet
+            {t("No Appointment Letters Issued Yet")}
           </h2>
           <p className="text-sm text-muted">
-            When the Trust appoints you to a seva role or committee, your official PDF letter will appear here.
+            {t("When the Trust appoints you to a seva role or committee, your official PDF letter will appear here.")}
           </p>
         </div>
       ) : (
@@ -43,7 +46,7 @@ export default function MemberAppointmentLetters({
                         : "bg-red-100 text-red-700"
                     }`}
                   >
-                    {letter.status}
+                    {t(letter.status)}
                   </span>
                 </div>
                 <h2 className="font-serif text-xl font-bold text-maroon">
@@ -51,16 +54,16 @@ export default function MemberAppointmentLetters({
                 </h2>
                 {letter.department && (
                   <p className="text-xs font-semibold text-muted">
-                    Department: {letter.department}
+                    {t("Department:")} {letter.department}
                   </p>
                 )}
                 <p className="text-sm text-foreground/85 max-w-2xl">
                   {letter.terms_summary}
                 </p>
                 <p className="text-xs text-muted">
-                  Effective: {new Date(letter.effective_date).toLocaleDateString("en-IN")}
+                  {t("Effective:")} {new Date(letter.effective_date).toLocaleDateString(dateLocale)}
                   {letter.valid_until
-                    ? ` • Valid Until: ${new Date(letter.valid_until).toLocaleDateString("en-IN")}`
+                    ? ` • ${t("Valid Until:")} ${new Date(letter.valid_until).toLocaleDateString(dateLocale)}`
                     : ""}
                 </p>
               </div>
@@ -70,7 +73,7 @@ export default function MemberAppointmentLetters({
                 className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-xs font-semibold text-white hover:bg-primary-hover shrink-0"
               >
                 <Download className="h-4 w-4" />
-                Download Letter PDF
+                {t("Download Letter PDF")}
               </a>
             </div>
           ))}

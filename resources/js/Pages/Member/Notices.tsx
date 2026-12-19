@@ -1,6 +1,7 @@
 import { Head, router } from "@inertiajs/react";
 import { Bell, Check, Pin } from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
+import { useTranslation } from "@/i18n/useTranslation";
 import type { NoticeItem } from "@/types/trust";
 
 interface MemberNoticesProps {
@@ -8,22 +9,23 @@ interface MemberNoticesProps {
 }
 
 export default function MemberNotices({ notices }: MemberNoticesProps) {
+  const { t } = useTranslation();
   const markRead = (id: number) => {
     router.post(`/member/notices/${id}/read`, {}, { preserveScroll: true });
   };
 
   return (
     <PortalLayout portal="member" title="Member Notice Board">
-      <Head title="Notices" />
+      <Head title={t("Notices")} />
 
       {notices.length === 0 ? (
         <div className="rounded-3xl border border-border bg-white p-10 text-center space-y-2">
           <Bell className="h-10 w-10 text-primary/60 mx-auto" />
           <h2 className="font-serif text-xl font-bold text-maroon">
-            No Active Notices
+            {t("No Active Notices")}
           </h2>
           <p className="text-sm text-muted">
-            Official Trust circulars and meeting announcements will appear here.
+            {t("Official Trust circulars and meeting announcements will appear here.")}
           </p>
         </div>
       ) : (
@@ -45,12 +47,12 @@ export default function MemberNotices({ notices }: MemberNoticesProps) {
                   {notice.is_pinned && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-maroon px-2.5 py-0.5 text-[11px] font-semibold text-amber-200">
                       <Pin className="h-3 w-3" />
-                      Pinned
+                      {t("Pinned")}
                     </span>
                   )}
                   {!notice.is_read && (
                     <span className="rounded-full bg-primary px-2.5 py-0.5 text-[11px] font-bold text-white">
-                      Unread
+                      {t("Unread")}
                     </span>
                   )}
                 </div>
@@ -72,7 +74,7 @@ export default function MemberNotices({ notices }: MemberNoticesProps) {
                     className="inline-flex items-center gap-1.5 rounded-full border border-border bg-white px-4 py-1.5 text-xs font-semibold text-maroon hover:bg-surface cursor-pointer"
                   >
                     <Check className="h-3.5 w-3.5 text-primary" />
-                    Mark as Read
+                    {t("Mark as Read")}
                   </button>
                 </div>
               )}

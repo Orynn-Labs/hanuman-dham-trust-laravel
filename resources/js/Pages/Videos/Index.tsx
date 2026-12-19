@@ -1,6 +1,7 @@
 import { Head, router, usePage } from "@inertiajs/react";
 import { Calendar } from "lucide-react";
 import { AppLayout } from "@/Layouts/AppLayout";
+import { useTranslation } from "@/i18n/useTranslation";
 import type { SharedPageProps, VideoItem } from "@/types/trust";
 
 interface VideosIndexProps {
@@ -15,7 +16,9 @@ export default function VideosIndex({
   selectedCategory,
 }: VideosIndexProps) {
   const { props } = usePage<SharedPageProps>();
+  const { t, locale } = useTranslation();
   const copy = props.siteSettings?.pages_copy?.videos;
+  const dateLocale = locale === "hi" ? "hi-IN" : "en-IN";
   const selectCategory = (cat: string) => {
     router.get(
       "/videos",
@@ -26,19 +29,19 @@ export default function VideosIndex({
 
   return (
     <AppLayout>
-      <Head title="YouTube Videos" />
+      <Head title={t("YouTube Videos")} />
 
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 space-y-10">
         <div className="max-w-3xl">
           <span className="text-xs font-bold uppercase tracking-widest text-primary">
-            {copy?.kicker || "Satsang, Aarti & Seva Clips"}
+            {copy?.kicker || t("Satsang, Aarti & Seva Clips")}
           </span>
           <h1 className="mt-2 font-serif text-3xl sm:text-5xl font-bold text-maroon leading-tight">
-            {copy?.heading || "YouTube Video Library"}
+            {copy?.heading || t("YouTube Video Library")}
           </h1>
           <p className="mt-4 text-base sm:text-lg text-muted leading-relaxed">
             {copy?.subtitle ||
-              "Watch Hanuman Chalisa recitations, Sundarkand Path, Bhajan Sandhya, and community welfare highlights."}
+              t("Watch Hanuman Chalisa recitations, Sundarkand Path, Bhajan Sandhya, and community welfare highlights.")}
           </p>
         </div>
 
@@ -54,14 +57,14 @@ export default function VideosIndex({
                   : "bg-surface text-maroon border border-border hover:bg-surface-strong"
               }`}
             >
-              {cat}
+              {t(cat)}
             </button>
           ))}
         </div>
 
         {videos.length === 0 ? (
           <div className="rounded-2xl border border-border bg-surface/50 p-10 text-center text-sm text-muted">
-            No videos found in this category.
+            {t("No videos found in this category.")}
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
@@ -87,7 +90,7 @@ export default function VideosIndex({
                     {vid.published_date && (
                       <span className="inline-flex items-center gap-1 text-muted">
                         <Calendar className="h-3.5 w-3.5" />
-                        {new Date(vid.published_date).toLocaleDateString("en-IN", {
+                        {new Date(vid.published_date).toLocaleDateString(dateLocale, {
                           day: "2-digit",
                           month: "short",
                           year: "numeric",
