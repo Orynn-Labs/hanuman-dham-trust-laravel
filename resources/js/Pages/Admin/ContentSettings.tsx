@@ -1,6 +1,19 @@
 import { FormEvent, useState } from "react";
 import { Head, router } from "@inertiajs/react";
-import { Plus, Save, Trash2 } from "lucide-react";
+import {
+  FileText,
+  Globe,
+  HeartHandshake,
+  Home,
+  Image as ImageIcon,
+  Layers,
+  Plus,
+  Save,
+  ShieldCheck,
+  Trash2,
+  Upload,
+  Users,
+} from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
 import type { SiteSettingsMap } from "@/types/trust";
 
@@ -8,427 +21,1530 @@ interface ContentSettingsProps {
   settings: SiteSettingsMap;
 }
 
+type StudioSection =
+  | "branding_media"
+  | "home_page"
+  | "about_ngo"
+  | "trust_identity"
+  | "pages_copy"
+  | "transparency_legal"
+  | "social_map"
+  | "donation_settings";
+
+const STUDIO_NAV: Array<{
+  id: StudioSection;
+  label: string;
+  desc: string;
+  icon: typeof Home;
+}> = [
+  {
+    id: "branding_media",
+    label: "Images & Banners",
+    desc: "Logo, Hero, About & Contact photos",
+    icon: ImageIcon,
+  },
+  {
+    id: "home_page",
+    label: "Home Page",
+    desc: "Hero text, CTAs, Impact Metrics",
+    icon: Home,
+  },
+  {
+    id: "about_ngo",
+    label: "About, President & Objectives",
+    desc: "About NGO, Pillars, President, Goals",
+    icon: Users,
+  },
+  {
+    id: "trust_identity",
+    label: "Trust Identity & Darshan",
+    desc: "Name, Address, Phone, Timings",
+    icon: Layers,
+  },
+  {
+    id: "pages_copy",
+    label: "All Page Headers",
+    desc: "Titles & intros for every page",
+    icon: FileText,
+  },
+  {
+    id: "transparency_legal",
+    label: "Transparency & Legal",
+    desc: "PAN, Form 106, Commitments",
+    icon: ShieldCheck,
+  },
+  {
+    id: "social_map",
+    label: "Social Links & Google Map",
+    desc: "Social URLs & Map location",
+    icon: Globe,
+  },
+  {
+    id: "donation_settings",
+    label: "Donation & Email Settings",
+    desc: "UPI, Bank & Admin alert email",
+    icon: HeartHandshake,
+  },
+];
+
+const PAGE_LABELS: Record<string, string> = {
+  programs: "Programs & Seva (/programs)",
+  transparency: "Transparency (/transparency)",
+  donate: "Donate (/donate)",
+  contact: "Contact & Visit (/contact)",
+  activities: "Activities (/activities)",
+  events: "Upcoming Events (/events)",
+  gallery: "Photo Gallery (/gallery)",
+  videos: "YouTube Videos (/videos)",
+  donors: "List of Donors (/donors)",
+  membership: "Membership Form (/membership)",
+  verification: "Member Verification (/member-verification)",
+};
+
+function appendFormData(fd: FormData, key: string, value: unknown) {
+  if (value === null || value === undefined) {
+    fd.append(key, "");
+    return;
+  }
+  if (typeof value === "boolean") {
+    fd.append(key, value ? "1" : "0");
+    return;
+  }
+  if (typeof value === "number" || typeof value === "string") {
+    fd.append(key, String(value));
+    return;
+  }
+  if (Array.isArray(value)) {
+    value.forEach((item, idx) => appendFormData(fd, `${key}[${idx}]`, item));
+    return;
+  }
+  if (typeof value === "object") {
+    Object.entries(value as Record<string, unknown>).forEach(([k, v]) =>
+      appendFormData(fd, `${key}[${k}]`, v)
+    );
+  }
+}
+
 export default function AdminContentSettings({
   settings,
 }: ContentSettingsProps) {
+  const [activeSection, setActiveSection] =
+    useState<StudioSection>("branding_media");
+  const [selectedPageKey, setSelectedPageKey] = useState<string>("programs");
+  const [submitting, setSubmitting] = useState(false);
+
+  const [branding, setBranding] = useState(settings.branding_media);
+  const [brandingFiles, setBrandingFiles] = useState<
+    Record<string, File | null>
+  >({});
+  const [brandingPreviews, setBrandingPreviews] = useState<
+    Record<string, string>
+  >({});
+
+  const [trustIdentity, setTrustIdentity] = useState(settings.trust_identity);
+  const [homePage, setHomePage] = useState(settings.home_page);
   const [aboutNgo, setAboutNgo] = useState(settings.about_ngo);
   const [presidentMessage, setPresidentMessage] = useState(
     settings.president_message
   );
   const [presidentPhoto, setPresidentPhoto] = useState<File | null>(null);
+  const [presidentPreview, setPresidentPreview] = useState<string | null>(null);
   const [objectives, setObjectives] = useState(settings.objectives || []);
+  const [legal, setLegal] = useState(settings.transparency_legal);
+  const [pagesCopy, setPagesCopy] = useState(settings.pages_copy);
   const [socialLinks, setSocialLinks] = useState(settings.social_links);
   const [mapLocation, setMapLocation] = useState(settings.map_location);
   const [donationSettings, setDonationSettings] = useState(
     settings.donation_settings
   );
 
-  const handleSubmit = (e: FormEvent) => {
+  const publishSection = (e: FormEvent) => {
     e.preventDefault();
-    const payload = new FormData();
-    Object.entries(aboutNgo).forEach(([k, v]) =>
-      payload.append(`about_ngo[${k}]`, v ?? "")
-    );
-    Object.entries(presidentMessage).forEach(([k, v]) =>
-      payload.append(`president_message[${k}]`, v ?? "")
-    );
-    if (presidentPhoto) {
-      payload.append("president_photo", presidentPhoto);
-    }
-    objectives.forEach((obj, idx) => {
-      payload.append(`objectives[${idx}][title]`, obj.title);
-      payload.append(`objectives[${idx}][description]`, obj.description);
-    });
-    Object.entries(socialLinks).forEach(([k, v]) =>
-      payload.append(`social_links[${k}]`, v ?? "")
-    );
-    Object.entries(mapLocation).forEach(([k, v]) =>
-      payload.append(`map_location[${k}]`, v ?? "")
-    );
-    Object.entries(donationSettings).forEach(([k, v]) =>
-      payload.append(`donation_settings[${k}]`, v ?? "")
-    );
+    setSubmitting(true);
 
-    router.post("/admin/content", payload, { forceFormData: true });
+    const payload = new FormData();
+
+    if (activeSection === "branding_media") {
+      appendFormData(payload, "branding_media", branding);
+      (["logo_file", "hero_banner_file", "about_banner_file", "contact_banner_file"] as const).forEach(
+        (key) => {
+          const file = brandingFiles[key];
+          if (file) payload.append(key, file);
+        }
+      );
+    } else if (activeSection === "home_page") {
+      appendFormData(payload, "home_page", homePage);
+    } else if (activeSection === "about_ngo") {
+      appendFormData(payload, "about_ngo", aboutNgo);
+      appendFormData(payload, "president_message", presidentMessage);
+      appendFormData(payload, "objectives", objectives);
+      if (presidentPhoto) payload.append("president_photo", presidentPhoto);
+    } else if (activeSection === "trust_identity") {
+      appendFormData(payload, "trust_identity", trustIdentity);
+    } else if (activeSection === "pages_copy") {
+      appendFormData(payload, "pages_copy", pagesCopy);
+    } else if (activeSection === "transparency_legal") {
+      appendFormData(payload, "transparency_legal", legal);
+    } else if (activeSection === "social_map") {
+      appendFormData(payload, "social_links", socialLinks);
+      appendFormData(payload, "map_location", mapLocation);
+    } else if (activeSection === "donation_settings") {
+      appendFormData(payload, "donation_settings", donationSettings);
+    }
+
+    router.post("/admin/content", payload, {
+      forceFormData: true,
+      preserveScroll: true,
+      onFinish: () => setSubmitting(false),
+    });
+  };
+
+  const currentPageCopy = pagesCopy[selectedPageKey] ?? {
+    kicker: "",
+    heading: "",
+    subtitle: "",
   };
 
   return (
-    <PortalLayout
-      portal="admin"
-      title="Website Content, Social Links & Google Map"
-    >
-      <Head title="Website Content & Settings" />
+    <PortalLayout portal="admin" title="Sanity-Style Content Studio">
+      <Head title="Content Studio (CMS)" />
 
-      <form onSubmit={handleSubmit} className="space-y-8">
-        {/* About NGO */}
-        <section className="rounded-3xl border border-border bg-white p-6 space-y-4">
-          <h2 className="font-serif text-lg font-bold text-maroon">
-            About NGO / About Us
-          </h2>
-          <input
-            type="text"
-            required
-            placeholder="Headline"
-            value={aboutNgo.headline}
-            onChange={(e) =>
-              setAboutNgo({ ...aboutNgo, headline: e.target.value })
-            }
-            className="w-full rounded-xl border border-border px-3.5 py-2.5 text-sm"
-          />
-          <textarea
-            required
-            rows={3}
-            placeholder="About Trust Introduction"
-            value={aboutNgo.intro}
-            onChange={(e) =>
-              setAboutNgo({ ...aboutNgo, intro: e.target.value })
-            }
-            className="w-full rounded-xl border border-border px-3.5 py-2.5 text-sm"
-          />
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <textarea
-              required
-              rows={2}
-              placeholder="Mission"
-              value={aboutNgo.mission}
-              onChange={(e) =>
-                setAboutNgo({ ...aboutNgo, mission: e.target.value })
-              }
-              className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-            />
-            <textarea
-              required
-              rows={2}
-              placeholder="Vision"
-              value={aboutNgo.vision}
-              onChange={(e) =>
-                setAboutNgo({ ...aboutNgo, vision: e.target.value })
-              }
-              className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-            />
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left Studio Document List */}
+        <aside className="lg:col-span-4 rounded-3xl border border-border bg-white p-3 space-y-1 shadow-xs">
+          <div className="px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-primary">
+            Content Documents
           </div>
-        </section>
+          {STUDIO_NAV.map((item) => {
+            const Icon = item.icon;
+            const active = activeSection === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveSection(item.id)}
+                className={`w-full text-left flex items-start gap-3 rounded-2xl px-3.5 py-3 transition-colors cursor-pointer ${
+                  active
+                    ? "bg-maroon text-amber-50 shadow-xs"
+                    : "hover:bg-surface text-foreground"
+                }`}
+              >
+                <Icon
+                  className={`h-4 w-4 mt-0.5 shrink-0 ${
+                    active ? "text-amber-300" : "text-primary"
+                  }`}
+                />
+                <div>
+                  <div className="text-sm font-semibold">{item.label}</div>
+                  <div
+                    className={`text-[11px] ${
+                      active ? "text-amber-200/80" : "text-muted"
+                    }`}
+                  >
+                    {item.desc}
+                  </div>
+                </div>
+              </button>
+            );
+          })}
+        </aside>
 
-        {/* President's Message */}
-        <section className="rounded-3xl border border-border bg-white p-6 space-y-4">
-          <h2 className="font-serif text-lg font-bold text-maroon">
-            President&apos;s Message
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <input
-              type="text"
-              required
-              placeholder="President Name"
-              value={presidentMessage.name}
-              onChange={(e) =>
-                setPresidentMessage({
-                  ...presidentMessage,
-                  name: e.target.value,
-                })
-              }
-              className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-            />
-            <input
-              type="text"
-              required
-              placeholder="Designation / Title"
-              value={presidentMessage.title}
-              onChange={(e) =>
-                setPresidentMessage({
-                  ...presidentMessage,
-                  title: e.target.value,
-                })
-              }
-              className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-            />
-            <input
-              type="file"
-              accept="image/*"
-              onChange={(e) =>
-                setPresidentPhoto(e.target.files?.[0] ?? null)
-              }
-              className="rounded-xl border border-border px-3 py-2 text-xs"
-            />
-          </div>
-          <input
-            type="text"
-            required
-            placeholder="Message Headline"
-            value={presidentMessage.headline}
-            onChange={(e) =>
-              setPresidentMessage({
-                ...presidentMessage,
-                headline: e.target.value,
-              })
-            }
-            className="w-full rounded-xl border border-border px-3.5 py-2.5 text-sm"
-          />
-          <textarea
-            required
-            rows={4}
-            placeholder="President's Message Body"
-            value={presidentMessage.message}
-            onChange={(e) =>
-              setPresidentMessage({
-                ...presidentMessage,
-                message: e.target.value,
-              })
-            }
-            className="w-full rounded-xl border border-border px-3.5 py-2.5 text-sm"
-          />
-        </section>
-
-        {/* Our Objectives */}
-        <section className="rounded-3xl border border-border bg-white p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="font-serif text-lg font-bold text-maroon">
-              Our Objectives
-            </h2>
+        {/* Right Live Schema Editor */}
+        <form
+          onSubmit={publishSection}
+          className="lg:col-span-8 rounded-3xl border border-border bg-white p-6 sm:p-8 space-y-6 shadow-xs"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-border">
+            <div>
+              <span className="text-[11px] font-bold uppercase tracking-widest text-primary">
+                Editing Document
+              </span>
+              <h2 className="font-serif text-xl font-bold text-maroon">
+                {STUDIO_NAV.find((n) => n.id === activeSection)?.label}
+              </h2>
+            </div>
             <button
-              type="button"
-              onClick={() =>
-                setObjectives([
-                  ...objectives,
-                  { title: "", description: "" },
-                ])
-              }
-              className="inline-flex items-center gap-1 rounded-full bg-surface border border-border px-3.5 py-1.5 text-xs font-semibold text-maroon cursor-pointer"
+              type="submit"
+              disabled={submitting}
+              className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-primary-hover cursor-pointer disabled:opacity-60"
             >
-              <Plus className="h-3.5 w-3.5" />
-              Add Objective
+              <Save className="h-4 w-4" />
+              {submitting ? "Publishing..." : "Publish Changes"}
             </button>
           </div>
-          <div className="space-y-3">
-            {objectives.map((obj, idx) => (
-              <div
-                key={idx}
-                className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start rounded-2xl bg-surface/40 p-3"
-              >
+
+          {/* 1. BRANDING & IMAGES */}
+          {activeSection === "branding_media" && (
+            <div className="space-y-6">
+              {[
+                {
+                  title: "Site Logo / Emblem",
+                  pathKey: "logo_path" as const,
+                  altKey: "logo_alt" as const,
+                  fileKey: "logo_file",
+                },
+                {
+                  title: "Home Hero Banner Image",
+                  pathKey: "hero_banner_path" as const,
+                  altKey: "hero_banner_alt" as const,
+                  fileKey: "hero_banner_file",
+                },
+                {
+                  title: "About Page Banner Image",
+                  pathKey: "about_banner_path" as const,
+                  altKey: "about_banner_alt" as const,
+                  fileKey: "about_banner_file",
+                },
+                {
+                  title: "Contact Page Veranda Image",
+                  pathKey: "contact_banner_path" as const,
+                  altKey: "contact_banner_alt" as const,
+                  fileKey: "contact_banner_file",
+                },
+              ].map((slot) => (
+                <div
+                  key={slot.fileKey}
+                  className="rounded-2xl border border-border bg-surface/40 p-4 grid grid-cols-1 sm:grid-cols-12 gap-4 items-center"
+                >
+                  <div className="sm:col-span-4 aspect-[16/10] rounded-xl border border-border bg-white overflow-hidden">
+                    <img
+                      src={brandingPreviews[slot.fileKey] || branding[slot.pathKey]}
+                      alt={branding[slot.altKey]}
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                  <div className="sm:col-span-8 space-y-2.5">
+                    <div className="font-serif text-sm font-bold text-maroon">
+                      {slot.title}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label className="inline-flex items-center gap-1.5 rounded-full bg-maroon px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-primary cursor-pointer">
+                        <Upload className="h-3.5 w-3.5" />
+                        Upload New Image
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0] ?? null;
+                            setBrandingFiles((prev) => ({
+                              ...prev,
+                              [slot.fileKey]: file,
+                            }));
+                            if (file) {
+                              setBrandingPreviews((prev) => ({
+                                ...prev,
+                                [slot.fileKey]: URL.createObjectURL(file),
+                              }));
+                            }
+                          }}
+                        />
+                      </label>
+                      <span className="text-[11px] font-mono text-muted truncate max-w-xs">
+                        {branding[slot.pathKey]}
+                      </span>
+                    </div>
+                    <input
+                      type="text"
+                      placeholder="Image Alt Description"
+                      value={branding[slot.altKey]}
+                      onChange={(e) =>
+                        setBranding({ ...branding, [slot.altKey]: e.target.value })
+                      }
+                      className="w-full rounded-xl border border-border bg-white px-3 py-2 text-xs"
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* 2. HOME PAGE */}
+          {activeSection === "home_page" && (
+            <div className="space-y-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold uppercase text-maroon mb-1">
+                    Hero Headline (White Text)
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={homePage.hero_headline_prefix}
+                    onChange={(e) =>
+                      setHomePage({
+                        ...homePage,
+                        hero_headline_prefix: e.target.value,
+                      })
+                    }
+                    className="w-full rounded-xl border border-border px-3.5 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase text-maroon mb-1">
+                    Hero Headline (Gold Highlight)
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={homePage.hero_headline_highlight}
+                    onChange={(e) =>
+                      setHomePage({
+                        ...homePage,
+                        hero_headline_highlight: e.target.value,
+                      })
+                    }
+                    className="w-full rounded-xl border border-border px-3.5 py-2 text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <input
                   type="text"
                   required
-                  placeholder="Objective Title"
-                  value={obj.title}
-                  onChange={(e) => {
-                    const next = [...objectives];
-                    next[idx] = { ...next[idx], title: e.target.value };
-                    setObjectives(next);
-                  }}
-                  className="sm:col-span-4 rounded-xl border border-border bg-white px-3 py-2 text-sm"
+                  placeholder="Primary Button"
+                  value={homePage.hero_primary_cta}
+                  onChange={(e) =>
+                    setHomePage({
+                      ...homePage,
+                      hero_primary_cta: e.target.value,
+                    })
+                  }
+                  className="rounded-xl border border-border px-3 py-2 text-sm"
                 />
                 <input
                   type="text"
                   required
-                  placeholder="Description"
-                  value={obj.description}
-                  onChange={(e) => {
-                    const next = [...objectives];
-                    next[idx] = { ...next[idx], description: e.target.value };
-                    setObjectives(next);
-                  }}
-                  className="sm:col-span-7 rounded-xl border border-border bg-white px-3 py-2 text-sm"
+                  placeholder="Secondary Button"
+                  value={homePage.hero_secondary_cta}
+                  onChange={(e) =>
+                    setHomePage({
+                      ...homePage,
+                      hero_secondary_cta: e.target.value,
+                    })
+                  }
+                  className="rounded-xl border border-border px-3 py-2 text-sm"
                 />
-                {objectives.length > 1 && (
+                <input
+                  type="text"
+                  required
+                  placeholder="Tertiary Button"
+                  value={homePage.hero_tertiary_cta}
+                  onChange={(e) =>
+                    setHomePage({
+                      ...homePage,
+                      hero_tertiary_cta: e.target.value,
+                    })
+                  }
+                  className="rounded-xl border border-border px-3 py-2 text-sm"
+                />
+              </div>
+
+              {/* Impact Metrics */}
+              <div className="pt-2 border-t border-border space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-serif text-base font-bold text-maroon">
+                    Impact Metrics
+                  </h3>
                   <button
                     type="button"
                     onClick={() =>
-                      setObjectives(objectives.filter((_, i) => i !== idx))
+                      setHomePage({
+                        ...homePage,
+                        impact_metrics: [
+                          ...homePage.impact_metrics,
+                          { value: 100, suffix: "+", label: "", detail: "" },
+                        ],
+                      })
                     }
-                    className="sm:col-span-1 rounded-xl border border-red-200 p-2 text-red-600 hover:bg-red-50 cursor-pointer justify-self-end"
+                    className="inline-flex items-center gap-1 rounded-full bg-surface border border-border px-3 py-1 text-xs font-semibold text-maroon cursor-pointer"
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <Plus className="h-3.5 w-3.5" />
+                    Add Metric
                   </button>
-                )}
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <input
+                    type="text"
+                    placeholder="Section Kicker"
+                    value={homePage.impact_kicker}
+                    onChange={(e) =>
+                      setHomePage({
+                        ...homePage,
+                        impact_kicker: e.target.value,
+                      })
+                    }
+                    className="rounded-xl border border-border px-3 py-2 text-sm"
+                  />
+                  <input
+                    type="text"
+                    required
+                    placeholder="Section Heading"
+                    value={homePage.impact_heading}
+                    onChange={(e) =>
+                      setHomePage({
+                        ...homePage,
+                        impact_heading: e.target.value,
+                      })
+                    }
+                    className="rounded-xl border border-border px-3 py-2 text-sm"
+                  />
+                </div>
+                {homePage.impact_metrics.map((m, idx) => (
+                  <div
+                    key={idx}
+                    className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center rounded-2xl bg-surface/50 p-3"
+                  >
+                    <input
+                      type="number"
+                      required
+                      value={m.value}
+                      onChange={(e) => {
+                        const next = [...homePage.impact_metrics];
+                        next[idx] = { ...m, value: Number(e.target.value) };
+                        setHomePage({ ...homePage, impact_metrics: next });
+                      }}
+                      className="sm:col-span-2 rounded-xl border border-border bg-white px-2.5 py-2 text-xs"
+                    />
+                    <input
+                      type="text"
+                      placeholder="+"
+                      value={m.suffix}
+                      onChange={(e) => {
+                        const next = [...homePage.impact_metrics];
+                        next[idx] = { ...m, suffix: e.target.value };
+                        setHomePage({ ...homePage, impact_metrics: next });
+                      }}
+                      className="sm:col-span-1 rounded-xl border border-border bg-white px-2 py-2 text-xs"
+                    />
+                    <input
+                      type="text"
+                      required
+                      placeholder="Label"
+                      value={m.label}
+                      onChange={(e) => {
+                        const next = [...homePage.impact_metrics];
+                        next[idx] = { ...m, label: e.target.value };
+                        setHomePage({ ...homePage, impact_metrics: next });
+                      }}
+                      className="sm:col-span-4 rounded-xl border border-border bg-white px-2.5 py-2 text-xs"
+                    />
+                    <input
+                      type="text"
+                      required
+                      placeholder="Detail"
+                      value={m.detail}
+                      onChange={(e) => {
+                        const next = [...homePage.impact_metrics];
+                        next[idx] = { ...m, detail: e.target.value };
+                        setHomePage({ ...homePage, impact_metrics: next });
+                      }}
+                      className="sm:col-span-4 rounded-xl border border-border bg-white px-2.5 py-2 text-xs"
+                    />
+                    {homePage.impact_metrics.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setHomePage({
+                            ...homePage,
+                            impact_metrics: homePage.impact_metrics.filter(
+                              (_, i) => i !== idx
+                            ),
+                          })
+                        }
+                        className="sm:col-span-1 p-2 text-red-600 cursor-pointer"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-        </section>
 
-        {/* Social Media & Google Map */}
-        <section className="rounded-3xl border border-border bg-white p-6 space-y-4">
-          <h2 className="font-serif text-lg font-bold text-maroon">
-            Social Media Links &amp; Google Map Location
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <input
-              type="text"
-              placeholder="Facebook URL"
-              value={socialLinks.facebook || ""}
-              onChange={(e) =>
-                setSocialLinks({ ...socialLinks, facebook: e.target.value })
-              }
-              className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-            />
-            <input
-              type="text"
-              placeholder="Instagram URL"
-              value={socialLinks.instagram || ""}
-              onChange={(e) =>
-                setSocialLinks({ ...socialLinks, instagram: e.target.value })
-              }
-              className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-            />
-            <input
-              type="text"
-              placeholder="YouTube Channel URL"
-              value={socialLinks.youtube || ""}
-              onChange={(e) =>
-                setSocialLinks({ ...socialLinks, youtube: e.target.value })
-              }
-              className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-            />
-            <input
-              type="text"
-              placeholder="WhatsApp Link (wa.me/...)"
-              value={socialLinks.whatsapp || ""}
-              onChange={(e) =>
-                setSocialLinks({ ...socialLinks, whatsapp: e.target.value })
-              }
-              className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-            />
-            <input
-              type="text"
-              placeholder="X / Twitter URL"
-              value={socialLinks.x || ""}
-              onChange={(e) =>
-                setSocialLinks({ ...socialLinks, x: e.target.value })
-              }
-              className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-            />
-          </div>
+              {/* Bottom CTA Banner */}
+              <div className="pt-2 border-t border-border space-y-3">
+                <h3 className="font-serif text-base font-bold text-maroon">
+                  Bottom Call-To-Action Card
+                </h3>
+                <input
+                  type="text"
+                  placeholder="Badge Text"
+                  value={homePage.cta_badge}
+                  onChange={(e) =>
+                    setHomePage({ ...homePage, cta_badge: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-border px-3.5 py-2 text-sm"
+                />
+                <input
+                  type="text"
+                  required
+                  placeholder="CTA Heading"
+                  value={homePage.cta_heading}
+                  onChange={(e) =>
+                    setHomePage({ ...homePage, cta_heading: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-border px-3.5 py-2 text-sm"
+                />
+                <textarea
+                  required
+                  rows={2}
+                  placeholder="CTA Description"
+                  value={homePage.cta_description}
+                  onChange={(e) =>
+                    setHomePage({
+                      ...homePage,
+                      cta_description: e.target.value,
+                    })
+                  }
+                  className="w-full rounded-xl border border-border px-3.5 py-2 text-sm"
+                />
+              </div>
+            </div>
+          )}
 
-          <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <input
-              type="text"
-              placeholder="Map Location Label"
-              value={mapLocation.label || ""}
-              onChange={(e) =>
-                setMapLocation({ ...mapLocation, label: e.target.value })
-              }
-              className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-            />
-            <input
-              type="text"
-              placeholder="Landmark"
-              value={mapLocation.landmark || ""}
-              onChange={(e) =>
-                setMapLocation({ ...mapLocation, landmark: e.target.value })
-              }
-              className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-            />
-            <input
-              type="text"
-              placeholder="Google Maps Embed URL"
-              value={mapLocation.embed_url || ""}
-              onChange={(e) =>
-                setMapLocation({ ...mapLocation, embed_url: e.target.value })
-              }
-              className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-            />
-            <input
-              type="text"
-              placeholder="Google Maps Directions URL"
-              value={mapLocation.directions_url || ""}
-              onChange={(e) =>
-                setMapLocation({
-                  ...mapLocation,
-                  directions_url: e.target.value,
-                })
-              }
-              className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-            />
-          </div>
-        </section>
+          {/* 3. ABOUT, PRESIDENT & OBJECTIVES */}
+          {activeSection === "about_ngo" && (
+            <div className="space-y-6">
+              <div className="space-y-3">
+                <h3 className="font-serif text-base font-bold text-maroon">
+                  About NGO / About Us
+                </h3>
+                <input
+                  type="text"
+                  placeholder="Kicker"
+                  value={aboutNgo.kicker || ""}
+                  onChange={(e) =>
+                    setAboutNgo({ ...aboutNgo, kicker: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-border px-3.5 py-2 text-sm"
+                />
+                <input
+                  type="text"
+                  required
+                  placeholder="Headline"
+                  value={aboutNgo.headline}
+                  onChange={(e) =>
+                    setAboutNgo({ ...aboutNgo, headline: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-border px-3.5 py-2 text-sm"
+                />
+                <textarea
+                  required
+                  rows={3}
+                  placeholder="Introduction"
+                  value={aboutNgo.intro}
+                  onChange={(e) =>
+                    setAboutNgo({ ...aboutNgo, intro: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-border px-3.5 py-2 text-sm"
+                />
+                <input
+                  type="text"
+                  placeholder="Banner Image Caption"
+                  value={aboutNgo.banner_caption || ""}
+                  onChange={(e) =>
+                    setAboutNgo({ ...aboutNgo, banner_caption: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-border px-3.5 py-2 text-sm"
+                />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <textarea
+                    required
+                    rows={2}
+                    placeholder="Mission"
+                    value={aboutNgo.mission}
+                    onChange={(e) =>
+                      setAboutNgo({ ...aboutNgo, mission: e.target.value })
+                    }
+                    className="rounded-xl border border-border px-3.5 py-2 text-sm"
+                  />
+                  <textarea
+                    required
+                    rows={2}
+                    placeholder="Vision"
+                    value={aboutNgo.vision}
+                    onChange={(e) =>
+                      setAboutNgo({ ...aboutNgo, vision: e.target.value })
+                    }
+                    className="rounded-xl border border-border px-3.5 py-2 text-sm"
+                  />
+                </div>
+              </div>
 
-        {/* Donation & Admin Email Settings */}
-        <section className="rounded-3xl border border-border bg-white p-6 space-y-4">
-          <h2 className="font-serif text-lg font-bold text-maroon">
-            Donation Bank / UPI &amp; Email Notification Settings
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <input
-              type="text"
-              placeholder="UPI ID"
-              value={donationSettings.upi_id}
-              onChange={(e) =>
-                setDonationSettings({
-                  ...donationSettings,
-                  upi_id: e.target.value,
-                })
-              }
-              className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-            />
-            <input
-              type="text"
-              placeholder="Bank Name"
-              value={donationSettings.bank_name}
-              onChange={(e) =>
-                setDonationSettings({
-                  ...donationSettings,
-                  bank_name: e.target.value,
-                })
-              }
-              className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-            />
-            <input
-              type="text"
-              placeholder="Account Name"
-              value={donationSettings.account_name}
-              onChange={(e) =>
-                setDonationSettings({
-                  ...donationSettings,
-                  account_name: e.target.value,
-                })
-              }
-              className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-            />
-            <input
-              type="text"
-              placeholder="Account Number"
-              value={donationSettings.account_number}
-              onChange={(e) =>
-                setDonationSettings({
-                  ...donationSettings,
-                  account_number: e.target.value,
-                })
-              }
-              className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-            />
-            <input
-              type="text"
-              placeholder="IFSC Code"
-              value={donationSettings.ifsc_code}
-              onChange={(e) =>
-                setDonationSettings({
-                  ...donationSettings,
-                  ifsc_code: e.target.value,
-                })
-              }
-              className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-            />
-            <input
-              type="email"
-              placeholder="Admin Notification Email"
-              value={donationSettings.admin_notification_email}
-              onChange={(e) =>
-                setDonationSettings({
-                  ...donationSettings,
-                  admin_notification_email: e.target.value,
-                })
-              }
-              className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-            />
-          </div>
-        </section>
+              {/* Guiding Pillars */}
+              <div className="pt-4 border-t border-border space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-serif text-base font-bold text-maroon">
+                    Guiding Pillars
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setAboutNgo({
+                        ...aboutNgo,
+                        pillars: [
+                          ...(aboutNgo.pillars || []),
+                          { title: "", description: "" },
+                        ],
+                      })
+                    }
+                    className="inline-flex items-center gap-1 rounded-full bg-surface border border-border px-3 py-1 text-xs font-semibold text-maroon cursor-pointer"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Add Pillar
+                  </button>
+                </div>
+                {(aboutNgo.pillars || []).map((pillar, idx) => (
+                  <div
+                    key={idx}
+                    className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-start rounded-2xl bg-surface/50 p-3"
+                  >
+                    <input
+                      type="text"
+                      required
+                      placeholder="Pillar Title"
+                      value={pillar.title}
+                      onChange={(e) => {
+                        const next = [...(aboutNgo.pillars || [])];
+                        next[idx] = { ...pillar, title: e.target.value };
+                        setAboutNgo({ ...aboutNgo, pillars: next });
+                      }}
+                      className="sm:col-span-4 rounded-xl border border-border bg-white px-3 py-2 text-xs"
+                    />
+                    <input
+                      type="text"
+                      required
+                      placeholder="Description"
+                      value={pillar.description}
+                      onChange={(e) => {
+                        const next = [...(aboutNgo.pillars || [])];
+                        next[idx] = { ...pillar, description: e.target.value };
+                        setAboutNgo({ ...aboutNgo, pillars: next });
+                      }}
+                      className="sm:col-span-7 rounded-xl border border-border bg-white px-3 py-2 text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setAboutNgo({
+                          ...aboutNgo,
+                          pillars: (aboutNgo.pillars || []).filter(
+                            (_, i) => i !== idx
+                          ),
+                        })
+                      }
+                      className="sm:col-span-1 p-2 text-red-600 cursor-pointer"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
 
-        <button
-          type="submit"
-          className="inline-flex items-center gap-2 rounded-full bg-primary px-8 py-3.5 text-sm font-bold text-white shadow-md hover:bg-primary-hover cursor-pointer"
-        >
-          <Save className="h-4 w-4" />
-          Save All Website Settings
-        </button>
-      </form>
+              {/* President's Message */}
+              <div className="pt-4 border-t border-border space-y-3">
+                <h3 className="font-serif text-base font-bold text-maroon">
+                  President&apos;s Message
+                </h3>
+                <div className="flex items-center gap-4">
+                  <img
+                    src={
+                      presidentPreview ||
+                      presidentMessage.photo_path ||
+                      "/images/trust-logo.jpg"
+                    }
+                    alt={presidentMessage.name}
+                    className="h-16 w-16 rounded-2xl object-cover border border-border"
+                  />
+                  <label className="inline-flex items-center gap-1.5 rounded-full bg-surface border border-border px-3.5 py-1.5 text-xs font-semibold text-maroon cursor-pointer">
+                    <Upload className="h-3.5 w-3.5" />
+                    Change President Photo
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0] ?? null;
+                        setPresidentPhoto(file);
+                        if (file) setPresidentPreview(URL.createObjectURL(file));
+                      }}
+                    />
+                  </label>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <input
+                    type="text"
+                    required
+                    placeholder="President Name"
+                    value={presidentMessage.name}
+                    onChange={(e) =>
+                      setPresidentMessage({
+                        ...presidentMessage,
+                        name: e.target.value,
+                      })
+                    }
+                    className="rounded-xl border border-border px-3.5 py-2 text-sm"
+                  />
+                  <input
+                    type="text"
+                    required
+                    placeholder="Title"
+                    value={presidentMessage.title}
+                    onChange={(e) =>
+                      setPresidentMessage({
+                        ...presidentMessage,
+                        title: e.target.value,
+                      })
+                    }
+                    className="rounded-xl border border-border px-3.5 py-2 text-sm"
+                  />
+                </div>
+                <input
+                  type="text"
+                  required
+                  placeholder="Headline"
+                  value={presidentMessage.headline}
+                  onChange={(e) =>
+                    setPresidentMessage({
+                      ...presidentMessage,
+                      headline: e.target.value,
+                    })
+                  }
+                  className="w-full rounded-xl border border-border px-3.5 py-2 text-sm"
+                />
+                <textarea
+                  required
+                  rows={3}
+                  placeholder="Message"
+                  value={presidentMessage.message}
+                  onChange={(e) =>
+                    setPresidentMessage({
+                      ...presidentMessage,
+                      message: e.target.value,
+                    })
+                  }
+                  className="w-full rounded-xl border border-border px-3.5 py-2 text-sm"
+                />
+              </div>
+
+              {/* Objectives */}
+              <div className="pt-4 border-t border-border space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-serif text-base font-bold text-maroon">
+                    Our Objectives
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setObjectives([
+                        ...objectives,
+                        { title: "", description: "" },
+                      ])
+                    }
+                    className="inline-flex items-center gap-1 rounded-full bg-surface border border-border px-3 py-1 text-xs font-semibold text-maroon cursor-pointer"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Add Objective
+                  </button>
+                </div>
+                {objectives.map((obj, idx) => (
+                  <div
+                    key={idx}
+                    className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-start rounded-2xl bg-surface/50 p-3"
+                  >
+                    <input
+                      type="text"
+                      required
+                      placeholder="Objective Title"
+                      value={obj.title}
+                      onChange={(e) => {
+                        const next = [...objectives];
+                        next[idx] = { ...obj, title: e.target.value };
+                        setObjectives(next);
+                      }}
+                      className="sm:col-span-4 rounded-xl border border-border bg-white px-3 py-2 text-xs"
+                    />
+                    <input
+                      type="text"
+                      required
+                      placeholder="Description"
+                      value={obj.description}
+                      onChange={(e) => {
+                        const next = [...objectives];
+                        next[idx] = { ...obj, description: e.target.value };
+                        setObjectives(next);
+                      }}
+                      className="sm:col-span-7 rounded-xl border border-border bg-white px-3 py-2 text-xs"
+                    />
+                    {objectives.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setObjectives(objectives.filter((_, i) => i !== idx))
+                        }
+                        className="sm:col-span-1 p-2 text-red-600 cursor-pointer"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* 4. TRUST IDENTITY & DARSHAN */}
+          {activeSection === "trust_identity" && (
+            <div className="space-y-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <input
+                  type="text"
+                  required
+                  placeholder="Full Trust Name"
+                  value={trustIdentity.name}
+                  onChange={(e) =>
+                    setTrustIdentity({ ...trustIdentity, name: e.target.value })
+                  }
+                  className="rounded-xl border border-border px-3.5 py-2 text-sm"
+                />
+                <input
+                  type="text"
+                  required
+                  placeholder="Short Name"
+                  value={trustIdentity.short_name}
+                  onChange={(e) =>
+                    setTrustIdentity({
+                      ...trustIdentity,
+                      short_name: e.target.value,
+                    })
+                  }
+                  className="rounded-xl border border-border px-3.5 py-2 text-sm"
+                />
+                <input
+                  type="text"
+                  placeholder="Hindi Name"
+                  value={trustIdentity.hindi_name}
+                  onChange={(e) =>
+                    setTrustIdentity({
+                      ...trustIdentity,
+                      hindi_name: e.target.value,
+                    })
+                  }
+                  className="rounded-xl border border-border px-3.5 py-2 text-sm"
+                />
+                <input
+                  type="text"
+                  placeholder="Invocation Banner"
+                  value={trustIdentity.invocation}
+                  onChange={(e) =>
+                    setTrustIdentity({
+                      ...trustIdentity,
+                      invocation: e.target.value,
+                    })
+                  }
+                  className="rounded-xl border border-border px-3.5 py-2 text-sm"
+                />
+              </div>
+
+              <input
+                type="text"
+                placeholder="Top Strip Tagline"
+                value={trustIdentity.tagline}
+                onChange={(e) =>
+                  setTrustIdentity({
+                    ...trustIdentity,
+                    tagline: e.target.value,
+                  })
+                }
+                className="w-full rounded-xl border border-border px-3.5 py-2 text-sm"
+              />
+
+              <textarea
+                required
+                rows={2}
+                placeholder="Footer / Global Description"
+                value={trustIdentity.description}
+                onChange={(e) =>
+                  setTrustIdentity({
+                    ...trustIdentity,
+                    description: e.target.value,
+                  })
+                }
+                className="w-full rounded-xl border border-border px-3.5 py-2 text-sm"
+              />
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <input
+                  type="text"
+                  required
+                  placeholder="Phone"
+                  value={trustIdentity.phone}
+                  onChange={(e) =>
+                    setTrustIdentity({
+                      ...trustIdentity,
+                      phone: e.target.value,
+                    })
+                  }
+                  className="rounded-xl border border-border px-3 py-2 text-sm"
+                />
+                <input
+                  type="email"
+                  required
+                  placeholder="Email"
+                  value={trustIdentity.email}
+                  onChange={(e) =>
+                    setTrustIdentity({
+                      ...trustIdentity,
+                      email: e.target.value,
+                    })
+                  }
+                  className="rounded-xl border border-border px-3 py-2 text-sm"
+                />
+                <input
+                  type="text"
+                  placeholder="Office Hours"
+                  value={trustIdentity.office_hours}
+                  onChange={(e) =>
+                    setTrustIdentity({
+                      ...trustIdentity,
+                      office_hours: e.target.value,
+                    })
+                  }
+                  className="rounded-xl border border-border px-3 py-2 text-sm"
+                />
+              </div>
+
+              <input
+                type="text"
+                required
+                placeholder="Full Address Line"
+                value={trustIdentity.address_full}
+                onChange={(e) =>
+                  setTrustIdentity({
+                    ...trustIdentity,
+                    address_full: e.target.value,
+                  })
+                }
+                className="w-full rounded-xl border border-border px-3.5 py-2 text-sm"
+              />
+
+              {/* Darshan Timings */}
+              <div className="pt-3 border-t border-border space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-serif text-base font-bold text-maroon">
+                    Daily Darshan &amp; Aarti Timings
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setTrustIdentity({
+                        ...trustIdentity,
+                        darshan_timings: [
+                          ...trustIdentity.darshan_timings,
+                          { label: "", time: "" },
+                        ],
+                      })
+                    }
+                    className="inline-flex items-center gap-1 rounded-full bg-surface border border-border px-3 py-1 text-xs font-semibold text-maroon cursor-pointer"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Add Slot
+                  </button>
+                </div>
+                {trustIdentity.darshan_timings.map((slot, idx) => (
+                  <div
+                    key={idx}
+                    className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center"
+                  >
+                    <input
+                      type="text"
+                      required
+                      placeholder="Slot Label"
+                      value={slot.label}
+                      onChange={(e) => {
+                        const next = [...trustIdentity.darshan_timings];
+                        next[idx] = { ...slot, label: e.target.value };
+                        setTrustIdentity({
+                          ...trustIdentity,
+                          darshan_timings: next,
+                        });
+                      }}
+                      className="sm:col-span-6 rounded-xl border border-border px-3 py-2 text-xs"
+                    />
+                    <input
+                      type="text"
+                      required
+                      placeholder="Time"
+                      value={slot.time}
+                      onChange={(e) => {
+                        const next = [...trustIdentity.darshan_timings];
+                        next[idx] = { ...slot, time: e.target.value };
+                        setTrustIdentity({
+                          ...trustIdentity,
+                          darshan_timings: next,
+                        });
+                      }}
+                      className="sm:col-span-5 rounded-xl border border-border px-3 py-2 text-xs"
+                    />
+                    {trustIdentity.darshan_timings.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setTrustIdentity({
+                            ...trustIdentity,
+                            darshan_timings:
+                              trustIdentity.darshan_timings.filter(
+                                (_, i) => i !== idx
+                              ),
+                          })
+                        }
+                        className="sm:col-span-1 p-2 text-red-600 cursor-pointer"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* 5. ALL PAGE HEADERS */}
+          {activeSection === "pages_copy" && (
+            <div className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold uppercase text-maroon mb-1.5">
+                  Select Page to Edit
+                </label>
+                <select
+                  value={selectedPageKey}
+                  onChange={(e) => setSelectedPageKey(e.target.value)}
+                  className="w-full rounded-xl border border-border bg-white px-4 py-2.5 text-sm font-semibold text-maroon"
+                >
+                  {Object.entries(PAGE_LABELS).map(([k, label]) => (
+                    <option key={k} value={k}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase text-maroon mb-1">
+                  Eyebrow / Kicker
+                </label>
+                <input
+                  type="text"
+                  value={currentPageCopy.kicker}
+                  onChange={(e) =>
+                    setPagesCopy({
+                      ...pagesCopy,
+                      [selectedPageKey]: {
+                        ...currentPageCopy,
+                        kicker: e.target.value,
+                      },
+                    })
+                  }
+                  className="w-full rounded-xl border border-border px-3.5 py-2 text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase text-maroon mb-1">
+                  Main Page Heading (H1)
+                </label>
+                <input
+                  type="text"
+                  value={currentPageCopy.heading}
+                  onChange={(e) =>
+                    setPagesCopy({
+                      ...pagesCopy,
+                      [selectedPageKey]: {
+                        ...currentPageCopy,
+                        heading: e.target.value,
+                      },
+                    })
+                  }
+                  className="w-full rounded-xl border border-border px-3.5 py-2 text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase text-maroon mb-1">
+                  Page Subtitle / Intro Paragraph
+                </label>
+                <textarea
+                  rows={3}
+                  value={currentPageCopy.subtitle}
+                  onChange={(e) =>
+                    setPagesCopy({
+                      ...pagesCopy,
+                      [selectedPageKey]: {
+                        ...currentPageCopy,
+                        subtitle: e.target.value,
+                      },
+                    })
+                  }
+                  className="w-full rounded-xl border border-border px-3.5 py-2 text-sm"
+                />
+              </div>
+            </div>
+          )}
+
+          {/* 6. TRANSPARENCY & LEGAL */}
+          {activeSection === "transparency_legal" && (
+            <div className="space-y-5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <input
+                  type="text"
+                  required
+                  placeholder="Nature of Activities"
+                  value={legal.nature_of_activities}
+                  onChange={(e) =>
+                    setLegal({ ...legal, nature_of_activities: e.target.value })
+                  }
+                  className="rounded-xl border border-border px-3 py-2 text-sm"
+                />
+                <input
+                  type="text"
+                  required
+                  placeholder="Trust PAN"
+                  value={legal.pan}
+                  onChange={(e) => setLegal({ ...legal, pan: e.target.value })}
+                  className="rounded-xl border border-border px-3 py-2 text-sm"
+                />
+                <input
+                  type="text"
+                  required
+                  placeholder="Validity Period"
+                  value={legal.validity_period}
+                  onChange={(e) =>
+                    setLegal({ ...legal, validity_period: e.target.value })
+                  }
+                  className="rounded-xl border border-border px-3 py-2 text-sm"
+                />
+              </div>
+
+              <label className="inline-flex items-center gap-2 text-xs text-maroon cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={legal.show_pan_publicly}
+                  onChange={(e) =>
+                    setLegal({ ...legal, show_pan_publicly: e.target.checked })
+                  }
+                />
+                Show full PAN publicly (uncheck to mask middle characters)
+              </label>
+
+              <div className="space-y-3">
+                <h3 className="font-serif text-base font-bold text-maroon">
+                  Registrations (Form No. 106)
+                </h3>
+                {legal.registrations.map((reg, idx) => (
+                  <div
+                    key={idx}
+                    className="rounded-2xl bg-surface/50 p-4 space-y-2"
+                  >
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <input
+                        type="text"
+                        required
+                        placeholder="Title"
+                        value={reg.title}
+                        onChange={(e) => {
+                          const next = [...legal.registrations];
+                          next[idx] = { ...reg, title: e.target.value };
+                          setLegal({ ...legal, registrations: next });
+                        }}
+                        className="rounded-xl border border-border bg-white px-3 py-1.5 text-xs"
+                      />
+                      <input
+                        type="text"
+                        required
+                        placeholder="Form"
+                        value={reg.form}
+                        onChange={(e) => {
+                          const next = [...legal.registrations];
+                          next[idx] = { ...reg, form: e.target.value };
+                          setLegal({ ...legal, registrations: next });
+                        }}
+                        className="rounded-xl border border-border bg-white px-3 py-1.5 text-xs"
+                      />
+                      <input
+                        type="text"
+                        required
+                        placeholder="URN"
+                        value={reg.urn}
+                        onChange={(e) => {
+                          const next = [...legal.registrations];
+                          next[idx] = { ...reg, urn: e.target.value };
+                          setLegal({ ...legal, registrations: next });
+                        }}
+                        className="rounded-xl border border-border bg-white px-3 py-1.5 text-xs"
+                      />
+                      <input
+                        type="text"
+                        required
+                        placeholder="DIN"
+                        value={reg.din}
+                        onChange={(e) => {
+                          const next = [...legal.registrations];
+                          next[idx] = { ...reg, din: e.target.value };
+                          setLegal({ ...legal, registrations: next });
+                        }}
+                        className="rounded-xl border border-border bg-white px-3 py-1.5 text-xs"
+                      />
+                    </div>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Purpose"
+                      value={reg.purpose}
+                      onChange={(e) => {
+                        const next = [...legal.registrations];
+                        next[idx] = { ...reg, purpose: e.target.value };
+                        setLegal({ ...legal, registrations: next });
+                      }}
+                      className="w-full rounded-xl border border-border bg-white px-3 py-1.5 text-xs"
+                    />
+                  </div>
+                ))}
+              </div>
+
+              <div className="space-y-2">
+                <h3 className="font-serif text-base font-bold text-maroon">
+                  Statutory Commitments (one per line)
+                </h3>
+                <textarea
+                  rows={4}
+                  value={legal.commitments.join("\n")}
+                  onChange={(e) =>
+                    setLegal({
+                      ...legal,
+                      commitments: e.target.value.split("\n"),
+                    })
+                  }
+                  className="w-full rounded-xl border border-border px-3.5 py-2 text-xs"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <input
+                  type="text"
+                  required
+                  placeholder="Annual Reports Heading"
+                  value={legal.annual_reports_heading}
+                  onChange={(e) =>
+                    setLegal({
+                      ...legal,
+                      annual_reports_heading: e.target.value,
+                    })
+                  }
+                  className="w-full rounded-xl border border-border px-3.5 py-2 text-sm"
+                />
+                <textarea
+                  required
+                  rows={2}
+                  placeholder="Annual Reports Description"
+                  value={legal.annual_reports_body}
+                  onChange={(e) =>
+                    setLegal({ ...legal, annual_reports_body: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-border px-3.5 py-2 text-sm"
+                />
+              </div>
+            </div>
+          )}
+
+          {/* 7. SOCIAL & MAP */}
+          {activeSection === "social_map" && (
+            <div className="space-y-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <input
+                  type="text"
+                  placeholder="Facebook URL"
+                  value={socialLinks.facebook || ""}
+                  onChange={(e) =>
+                    setSocialLinks({ ...socialLinks, facebook: e.target.value })
+                  }
+                  className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
+                />
+                <input
+                  type="text"
+                  placeholder="Instagram URL"
+                  value={socialLinks.instagram || ""}
+                  onChange={(e) =>
+                    setSocialLinks({
+                      ...socialLinks,
+                      instagram: e.target.value,
+                    })
+                  }
+                  className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
+                />
+                <input
+                  type="text"
+                  placeholder="YouTube Channel URL"
+                  value={socialLinks.youtube || ""}
+                  onChange={(e) =>
+                    setSocialLinks({ ...socialLinks, youtube: e.target.value })
+                  }
+                  className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
+                />
+                <input
+                  type="text"
+                  placeholder="WhatsApp URL (wa.me/...)"
+                  value={socialLinks.whatsapp || ""}
+                  onChange={(e) =>
+                    setSocialLinks({ ...socialLinks, whatsapp: e.target.value })
+                  }
+                  className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
+                />
+                <input
+                  type="text"
+                  placeholder="X / Twitter URL"
+                  value={socialLinks.x || ""}
+                  onChange={(e) =>
+                    setSocialLinks({ ...socialLinks, x: e.target.value })
+                  }
+                  className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
+                />
+              </div>
+
+              <div className="pt-3 border-t border-border space-y-3">
+                <h3 className="font-serif text-base font-bold text-maroon">
+                  Google Map Location
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <input
+                    type="text"
+                    placeholder="Map Location Label"
+                    value={mapLocation.label || ""}
+                    onChange={(e) =>
+                      setMapLocation({ ...mapLocation, label: e.target.value })
+                    }
+                    className="rounded-xl border border-border px-3.5 py-2 text-sm"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Landmark"
+                    value={mapLocation.landmark || ""}
+                    onChange={(e) =>
+                      setMapLocation({
+                        ...mapLocation,
+                        landmark: e.target.value,
+                      })
+                    }
+                    className="rounded-xl border border-border px-3.5 py-2 text-sm"
+                  />
+                </div>
+                <input
+                  type="text"
+                  placeholder="Google Maps Embed URL"
+                  value={mapLocation.embed_url || ""}
+                  onChange={(e) =>
+                    setMapLocation({
+                      ...mapLocation,
+                      embed_url: e.target.value,
+                    })
+                  }
+                  className="w-full rounded-xl border border-border px-3.5 py-2 text-sm"
+                />
+                <input
+                  type="text"
+                  placeholder="Google Maps Directions URL"
+                  value={mapLocation.directions_url || ""}
+                  onChange={(e) =>
+                    setMapLocation({
+                      ...mapLocation,
+                      directions_url: e.target.value,
+                    })
+                  }
+                  className="w-full rounded-xl border border-border px-3.5 py-2 text-sm"
+                />
+              </div>
+            </div>
+          )}
+
+          {/* 8. DONATION & EMAIL SETTINGS */}
+          {activeSection === "donation_settings" && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <input
+                type="text"
+                placeholder="UPI ID"
+                value={donationSettings.upi_id}
+                onChange={(e) =>
+                  setDonationSettings({
+                    ...donationSettings,
+                    upi_id: e.target.value,
+                  })
+                }
+                className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
+              />
+              <input
+                type="text"
+                placeholder="Bank Name"
+                value={donationSettings.bank_name}
+                onChange={(e) =>
+                  setDonationSettings({
+                    ...donationSettings,
+                    bank_name: e.target.value,
+                  })
+                }
+                className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
+              />
+              <input
+                type="text"
+                placeholder="Account Name"
+                value={donationSettings.account_name}
+                onChange={(e) =>
+                  setDonationSettings({
+                    ...donationSettings,
+                    account_name: e.target.value,
+                  })
+                }
+                className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
+              />
+              <input
+                type="text"
+                placeholder="Account Number"
+                value={donationSettings.account_number}
+                onChange={(e) =>
+                  setDonationSettings({
+                    ...donationSettings,
+                    account_number: e.target.value,
+                  })
+                }
+                className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
+              />
+              <input
+                type="text"
+                placeholder="IFSC Code"
+                value={donationSettings.ifsc_code}
+                onChange={(e) =>
+                  setDonationSettings({
+                    ...donationSettings,
+                    ifsc_code: e.target.value,
+                  })
+                }
+                className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
+              />
+              <input
+                type="email"
+                placeholder="Admin Notification Email"
+                value={donationSettings.admin_notification_email}
+                onChange={(e) =>
+                  setDonationSettings({
+                    ...donationSettings,
+                    admin_notification_email: e.target.value,
+                  })
+                }
+                className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
+              />
+            </div>
+          )}
+        </form>
+      </div>
     </PortalLayout>
   );
 }

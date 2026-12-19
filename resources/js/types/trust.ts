@@ -8,13 +8,88 @@ export interface AuthUser {
   unread_notices_count?: number;
 }
 
+export interface ProgramItem {
+  id?: number;
+  slug: string;
+  title: string;
+  hindiTitle: string;
+  category: "Religious Seva" | "Charitable Welfare";
+  shortDescription: string;
+  overview: string;
+  schedule: string;
+  beneficiaries: string;
+  suggestedSevaInr: number;
+  highlights: string[];
+  iconName: "flame" | "utensils" | "heart" | "book" | "stethoscope" | "sparkles";
+  image: string;
+  imageAlt: string;
+}
+
+export interface PageCopyBlock {
+  kicker: string;
+  heading: string;
+  subtitle: string;
+}
+
 export interface SiteSettingsMap {
+  branding_media: {
+    logo_path: string;
+    logo_alt: string;
+    hero_banner_path: string;
+    hero_banner_alt: string;
+    about_banner_path: string;
+    about_banner_alt: string;
+    contact_banner_path: string;
+    contact_banner_alt: string;
+  };
+  trust_identity: {
+    name: string;
+    short_name: string;
+    hindi_name: string;
+    invocation: string;
+    tagline: string;
+    description: string;
+    address_street: string;
+    address_locality: string;
+    address_state: string;
+    address_postal_code: string;
+    address_country: string;
+    address_full: string;
+    phone: string;
+    email: string;
+    office_hours: string;
+    darshan_timings: Array<{ label: string; time: string }>;
+    credibility_badges: string[];
+  };
+  home_page: {
+    hero_headline_prefix: string;
+    hero_headline_highlight: string;
+    hero_primary_cta: string;
+    hero_secondary_cta: string;
+    hero_tertiary_cta: string;
+    impact_kicker: string;
+    impact_heading: string;
+    impact_metrics: Array<{
+      value: number;
+      suffix: string;
+      label: string;
+      detail: string;
+    }>;
+    programs_kicker: string;
+    programs_heading: string;
+    cta_badge: string;
+    cta_heading: string;
+    cta_description: string;
+  };
   about_ngo: {
+    kicker?: string;
     headline: string;
     intro: string;
+    banner_caption?: string;
     mission: string;
     vision: string;
     established_year?: string;
+    pillars?: Array<{ title: string; description: string }>;
   };
   president_message: {
     name: string;
@@ -27,6 +102,25 @@ export interface SiteSettingsMap {
     title: string;
     description: string;
   }>;
+  transparency_legal: {
+    nature_of_activities: string;
+    pan: string;
+    show_pan_publicly: boolean;
+    validity_period: string;
+    registrations: Array<{
+      title: string;
+      form: string;
+      urn: string;
+      din: string;
+      date: string;
+      validity: string;
+      purpose: string;
+    }>;
+    commitments: string[];
+    annual_reports_heading: string;
+    annual_reports_body: string;
+  };
+  pages_copy: Record<string, PageCopyBlock>;
   social_links: {
     facebook?: string;
     instagram?: string;
@@ -55,9 +149,11 @@ export interface SharedPageProps {
     user: AuthUser | null;
   };
   siteSettings?: SiteSettingsMap;
+  programs?: ProgramItem[];
   flash?: {
     success?: string | null;
     error?: string | null;
+    issued_profile_id?: number | null;
     pledge?: {
       id: number;
       donation_id?: number;

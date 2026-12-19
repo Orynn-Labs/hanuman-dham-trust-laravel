@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { Head, router } from "@inertiajs/react";
+import { Head, router, usePage } from "@inertiajs/react";
 import { X } from "lucide-react";
 import { AppLayout } from "@/Layouts/AppLayout";
-import type { GalleryItem } from "@/types/trust";
+import type { GalleryItem, SharedPageProps } from "@/types/trust";
 
 interface GalleryIndexProps {
   items: GalleryItem[];
@@ -15,6 +15,8 @@ export default function GalleryIndex({
   categories,
   selectedCategory,
 }: GalleryIndexProps) {
+  const { props } = usePage<SharedPageProps>();
+  const copy = props.siteSettings?.pages_copy?.gallery;
   const [activePhoto, setActivePhoto] = useState<GalleryItem | null>(null);
 
   const selectCategory = (cat: string) => {
@@ -32,13 +34,14 @@ export default function GalleryIndex({
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 space-y-10">
         <div className="max-w-3xl">
           <span className="text-xs font-bold uppercase tracking-widest text-primary">
-            Visual Chronicles
+            {copy?.kicker || "Visual Chronicles"}
           </span>
           <h1 className="mt-2 font-serif text-3xl sm:text-5xl font-bold text-maroon leading-tight">
-            Mandir &amp; Seva Photo Gallery
+            {copy?.heading || "Mandir & Seva Photo Gallery"}
           </h1>
           <p className="mt-4 text-base sm:text-lg text-muted leading-relaxed">
-            Glimpses of daily Nitya Pooja, Gau Seva, Bal Sanskar education kits, winter relief drives, and Hanuman Jayanti celebrations.
+            {copy?.subtitle ||
+              "Glimpses of daily Nitya Pooja, Gau Seva, Bal Sanskar education kits, winter relief drives, and Hanuman Jayanti celebrations."}
           </p>
         </div>
 

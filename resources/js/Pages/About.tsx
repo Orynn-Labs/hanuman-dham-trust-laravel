@@ -1,11 +1,11 @@
-import { Head, Link } from "@inertiajs/react";
+import { Head, Link, usePage } from "@inertiajs/react";
 import { ArrowRight, Landmark, ShieldCheck, Target, Users } from "lucide-react";
 import { AppLayout } from "@/Layouts/AppLayout";
 import { TRUST_INFO } from "@/data/trust";
 import { APP_ASSETS } from "@/config/assets";
 import { AppImage } from "@/Components/AppImage";
 import { Reveal, StaggerCard, StaggerGrid } from "@/Components/motion/Reveal";
-import type { SiteSettingsMap, TeamMemberItem } from "@/types/trust";
+import type { SharedPageProps, SiteSettingsMap, TeamMemberItem } from "@/types/trust";
 
 interface AboutProps {
   aboutNgo: SiteSettingsMap["about_ngo"];
@@ -14,12 +14,35 @@ interface AboutProps {
   teamMembers: TeamMemberItem[];
 }
 
+const PILLAR_ICONS = [Landmark, Users, ShieldCheck];
+
 export default function About({
   aboutNgo,
   presidentMessage,
   objectives,
   teamMembers,
 }: AboutProps) {
+  const { props } = usePage<SharedPageProps>();
+  const branding = props.siteSettings?.branding_media;
+  const identity = props.siteSettings?.trust_identity;
+  const pillars = aboutNgo?.pillars || [
+    {
+      title: "Public Spiritual Sanctuary",
+      description:
+        "Maintaining daily Aarti, Sundarkand recitations, and sacred festivals open to all devotees without private exclusivity.",
+    },
+    {
+      title: "Inclusive Social Upliftment",
+      description:
+        "Serving food, educational kits, winter garments, and health support across communities—including marginalized sections, women, and children.",
+    },
+    {
+      title: "Accountable Stewardship",
+      description:
+        "Operating in strict accordance with Income Tax statutory conditions u/s 332(8) and 354(4), ensuring 100% alignment with charitable objectives.",
+    },
+  ];
+
   return (
     <AppLayout>
       <Head title="About Us, Objectives & Management Team" />
@@ -28,13 +51,13 @@ export default function About({
         <Reveal>
           <div className="max-w-3xl">
             <span className="text-xs font-bold uppercase tracking-widest text-primary">
-              About Us &amp; About NGO
+              {aboutNgo?.kicker || "About Us & About NGO"}
             </span>
             <h1 className="mt-2 font-serif text-3xl sm:text-5xl font-bold text-maroon leading-tight">
               {aboutNgo?.headline || "Rooted in Bhakti, Dedicated to Public Welfare"}
             </h1>
             <p className="font-devanagari mt-2 text-lg font-semibold text-primary">
-              {TRUST_INFO.hindiName}
+              {identity?.hindi_name || TRUST_INFO.hindiName}
             </p>
             <p className="mt-5 text-base sm:text-lg text-muted leading-relaxed">
               {aboutNgo?.intro}
@@ -47,8 +70,8 @@ export default function About({
           <figure className="mt-10 overflow-hidden rounded-3xl border border-border bg-surface shadow-sm">
             <div className="relative aspect-[16/9] max-h-[440px] w-full">
               <AppImage
-                src={APP_ASSETS.banners.about.src}
-                alt={APP_ASSETS.banners.about.alt}
+                src={branding?.about_banner_path || APP_ASSETS.banners.about.src}
+                alt={branding?.about_banner_alt || APP_ASSETS.banners.about.alt}
                 width={APP_ASSETS.banners.about.width}
                 height={APP_ASSETS.banners.about.height}
                 priority
@@ -56,7 +79,8 @@ export default function About({
               />
             </div>
             <figcaption className="px-6 py-3.5 text-xs sm:text-sm font-medium text-maroon bg-surface/90 border-t border-border">
-              Sanctuary &amp; Courtyard Spirit • {TRUST_INFO.name}, Madhinath, Bareilly
+              {aboutNgo?.banner_caption ||
+                `Sanctuary & Courtyard Spirit • ${identity?.name || TRUST_INFO.name}, Madhinath, Bareilly`}
             </figcaption>
           </figure>
         </Reveal>
@@ -162,41 +186,22 @@ export default function About({
             </h2>
           </Reveal>
           <StaggerGrid className="grid grid-cols-1 gap-6 md:grid-cols-3">
-            <StaggerCard>
-              <div className="h-full rounded-2xl border border-border bg-white p-6 shadow-xs">
-                <Landmark className="h-8 w-8 text-primary mb-4" aria-hidden="true" />
-                <h3 className="font-serif text-xl font-bold text-maroon">
-                  Public Spiritual Sanctuary
-                </h3>
-                <p className="mt-2 text-sm text-muted leading-relaxed">
-                  Maintaining daily Aarti, Sundarkand recitations, and sacred festivals open to all devotees without private exclusivity.
-                </p>
-              </div>
-            </StaggerCard>
-
-            <StaggerCard>
-              <div className="h-full rounded-2xl border border-border bg-white p-6 shadow-xs">
-                <Users className="h-8 w-8 text-primary mb-4" aria-hidden="true" />
-                <h3 className="font-serif text-xl font-bold text-maroon">
-                  Inclusive Social Upliftment
-                </h3>
-                <p className="mt-2 text-sm text-muted leading-relaxed">
-                  Serving food, educational kits, winter garments, and health support across communities—including marginalized sections, women, and children.
-                </p>
-              </div>
-            </StaggerCard>
-
-            <StaggerCard>
-              <div className="h-full rounded-2xl border border-border bg-white p-6 shadow-xs">
-                <ShieldCheck className="h-8 w-8 text-primary mb-4" aria-hidden="true" />
-                <h3 className="font-serif text-xl font-bold text-maroon">
-                  Accountable Stewardship
-                </h3>
-                <p className="mt-2 text-sm text-muted leading-relaxed">
-                  Operating in strict accordance with Income Tax statutory conditions u/s 332(8) and 354(4), ensuring 100% alignment with charitable objectives.
-                </p>
-              </div>
-            </StaggerCard>
+            {pillars.map((pillar, idx) => {
+              const Icon = PILLAR_ICONS[idx % PILLAR_ICONS.length];
+              return (
+                <StaggerCard key={pillar.title + idx}>
+                  <div className="h-full rounded-2xl border border-border bg-white p-6 shadow-xs">
+                    <Icon className="h-8 w-8 text-primary mb-4" aria-hidden="true" />
+                    <h3 className="font-serif text-xl font-bold text-maroon">
+                      {pillar.title}
+                    </h3>
+                    <p className="mt-2 text-sm text-muted leading-relaxed">
+                      {pillar.description}
+                    </p>
+                  </div>
+                </StaggerCard>
+              );
+            })}
           </StaggerGrid>
         </section>
 

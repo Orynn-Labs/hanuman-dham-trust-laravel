@@ -50,6 +50,7 @@ export function Navbar() {
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const shouldReduceMotion = useReducedMotion();
   const user = props.auth?.user;
+  const identity = props.siteSettings?.trust_identity;
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -66,9 +67,11 @@ export function Navbar() {
     <header className="sticky top-0 z-50 border-b border-border/80 bg-background/95 backdrop-blur-md">
       <div className="bg-maroon text-amber-100 text-xs py-1.5 px-4 flex flex-wrap items-center justify-between gap-2 max-w-7xl mx-auto">
         <div className="font-medium tracking-wide">
-          <span className="font-devanagari mr-2">{TRUST_INFO.invocation}</span>
+          <span className="font-devanagari mr-2">
+            {identity?.invocation || TRUST_INFO.invocation}
+          </span>
           <span className="hidden sm:inline opacity-90">
-            • Registered Public Religious &amp; Charitable Trust • Madhinath, Bareilly
+            • {identity?.tagline || "Registered Public Religious & Charitable Trust • Madhinath, Bareilly"}
           </span>
         </div>
         <div className="flex items-center gap-3 text-[11px] font-semibold">
@@ -106,10 +109,10 @@ export function Navbar() {
           <TrustEmblem className="h-11 w-11 shrink-0 transition-transform duration-300 group-hover:scale-105" />
           <div className="leading-tight">
             <span className="block font-serif text-base sm:text-lg font-bold text-maroon">
-              {TRUST_INFO.shortName}
+              {identity?.short_name || TRUST_INFO.shortName}
             </span>
             <span className="block text-[11px] sm:text-xs font-medium text-muted">
-              Madhinath, Bareilly (U.P.)
+              {identity?.address_locality || "Madhinath"}, {identity?.address_state || "U.P."}
             </span>
           </div>
         </Link>

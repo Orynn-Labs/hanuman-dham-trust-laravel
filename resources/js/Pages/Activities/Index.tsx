@@ -1,7 +1,7 @@
-import { Head, Link, router } from "@inertiajs/react";
+import { Head, Link, router, usePage } from "@inertiajs/react";
 import { Calendar, MapPin, Sparkles, Users } from "lucide-react";
 import { AppLayout } from "@/Layouts/AppLayout";
-import type { ActivityItem } from "@/types/trust";
+import type { ActivityItem, SharedPageProps } from "@/types/trust";
 
 interface ActivitiesIndexProps {
   latestActivity: ActivityItem | null;
@@ -16,6 +16,8 @@ export default function ActivitiesIndex({
   categories,
   selectedCategory,
 }: ActivitiesIndexProps) {
+  const { props } = usePage<SharedPageProps>();
+  const copy = props.siteSettings?.pages_copy?.activities;
   const filterCategory = (cat: string) => {
     router.get(
       "/activities",
@@ -31,13 +33,14 @@ export default function ActivitiesIndex({
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 space-y-12">
         <div className="max-w-3xl">
           <span className="text-xs font-bold uppercase tracking-widest text-primary">
-            Seva Chronicles
+            {copy?.kicker || "Seva Chronicles"}
           </span>
           <h1 className="mt-2 font-serif text-3xl sm:text-5xl font-bold text-maroon leading-tight">
-            Latest &amp; Recent Activities
+            {copy?.heading || "Latest & Recent Activities"}
           </h1>
           <p className="mt-4 text-base sm:text-lg text-muted leading-relaxed">
-            Follow our latest charitable drives, Mangalwar Bhandara meals, Gau Seva outreach, and community welfare activities in Bareilly.
+            {copy?.subtitle ||
+              "Follow our latest charitable drives, Mangalwar Bhandara meals, Gau Seva outreach, and community welfare activities in Bareilly."}
           </p>
         </div>
 

@@ -135,6 +135,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::get('/content', [CmsManagementController::class, 'contentSettings'])->name('content.index');
     Route::post('/content', [CmsManagementController::class, 'updateContentSettings'])->name('content.update');
 
+    Route::get('/programs', [CmsManagementController::class, 'programs'])->name('programs.index');
+    Route::post('/programs', [CmsManagementController::class, 'storeProgram'])->name('programs.store');
+    Route::post('/programs/{program}', [CmsManagementController::class, 'updateProgram'])->name('programs.update');
+    Route::delete('/programs/{program}', [CmsManagementController::class, 'destroyProgram'])->name('programs.destroy');
+
     // Inquiries & Email Audit Logs
     Route::get('/inquiries', [AdminDashboardController::class, 'inquiries'])->name('inquiries.index');
     Route::get('/email-logs', [AdminDashboardController::class, 'emailLogs'])->name('email-logs.index');

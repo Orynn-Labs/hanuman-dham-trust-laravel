@@ -5,6 +5,7 @@ import {
   Calendar,
   FileBadge2,
   FileText,
+  Flame,
   HeartHandshake,
   Home,
   IdCard,
@@ -72,7 +73,8 @@ export function PortalLayout({ children, portal, title }: PortalLayoutProps) {
     { href: "/admin/videos", label: "YouTube Videos", icon: Video },
     { href: "/admin/team", label: "Management Team", icon: Users },
     { href: "/admin/testimonials", label: "Testimonials", icon: Quote },
-    { href: "/admin/content", label: "Website Content & Map", icon: Settings },
+    { href: "/admin/programs", label: "Programs & Seva", icon: Flame },
+    { href: "/admin/content", label: "Content Studio (CMS)", icon: Settings },
     { href: "/admin/inquiries", label: "Contact Inquiries", icon: MessageSquare },
     { href: "/admin/email-logs", label: "Email Action Logs", icon: Mail },
   ];

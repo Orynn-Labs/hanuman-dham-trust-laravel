@@ -1,7 +1,7 @@
-import { Head, Link } from "@inertiajs/react";
+import { Head, Link, usePage } from "@inertiajs/react";
 import { Calendar, Clock, Heart, MapPin } from "lucide-react";
 import { AppLayout } from "@/Layouts/AppLayout";
-import type { EventItem } from "@/types/trust";
+import type { EventItem, SharedPageProps } from "@/types/trust";
 
 interface EventsIndexProps {
   upcomingEvents: EventItem[];
@@ -12,6 +12,8 @@ export default function EventsIndex({
   upcomingEvents,
   pastEvents,
 }: EventsIndexProps) {
+  const { props } = usePage<SharedPageProps>();
+  const copy = props.siteSettings?.pages_copy?.events;
   return (
     <AppLayout>
       <Head title="Upcoming Events" />
@@ -20,13 +22,14 @@ export default function EventsIndex({
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="max-w-3xl">
             <span className="text-xs font-bold uppercase tracking-widest text-primary">
-              Mandir &amp; Community Calendar
+              {copy?.kicker || "Mandir & Community Calendar"}
             </span>
             <h1 className="mt-2 font-serif text-3xl sm:text-5xl font-bold text-maroon leading-tight">
-              Upcoming Events &amp; Mahotsavs
+              {copy?.heading || "Upcoming Events & Mahotsavs"}
             </h1>
             <p className="mt-4 text-base sm:text-lg text-muted leading-relaxed">
-              Join our upcoming Sundarkand recitals, Mangalwar Bhandaras, free medical camps, and sacred festivals in Madhinath, Bareilly.
+              {copy?.subtitle ||
+                "Join our upcoming Sundarkand recitals, Mangalwar Bhandaras, free medical camps, and sacred festivals in Madhinath, Bareilly."}
             </p>
           </div>
           <Link

@@ -1,4 +1,4 @@
-import { Head, Link } from "@inertiajs/react";
+import { Head, Link, usePage } from "@inertiajs/react";
 import { ArrowLeft, Calendar, CheckCircle2, Heart, Users } from "lucide-react";
 import { AppLayout } from "@/Layouts/AppLayout";
 import { getProgramBySlug } from "@/data/programs";
@@ -6,13 +6,22 @@ import { TRUST_INFO } from "@/data/trust";
 import { AppImage } from "@/Components/AppImage";
 import { ProgramIcon } from "@/Components/ProgramIcon";
 import { Reveal } from "@/Components/motion/Reveal";
+import type { ProgramItem, SharedPageProps } from "@/types/trust";
 
 interface ProgramShowProps {
   slug: string;
+  programData?: ProgramItem | null;
 }
 
-export default function ProgramShow({ slug }: ProgramShowProps) {
-  const program = getProgramBySlug(slug);
+export default function ProgramShow({ slug, programData }: ProgramShowProps) {
+  const { props } = usePage<SharedPageProps>();
+  const validity =
+    props.siteSettings?.transparency_legal?.validity_period ||
+    TRUST_INFO.legal.validityPeriod;
+  const program =
+    programData ||
+    props.programs?.find((p) => p.slug === slug) ||
+    getProgramBySlug(slug);
 
   if (!program) {
     return (
@@ -85,31 +94,21 @@ export default function ProgramShow({ slug }: ProgramShowProps) {
 
               <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 rounded-2xl bg-surface/70 p-5 border border-border/70">
                 <div className="flex items-start gap-3">
-                  <Calendar
-                    className="h-5 w-5 text-primary shrink-0 mt-0.5"
-                    aria-hidden="true"
-                  />
+                  <Calendar className="h-5 w-5 text-primary shrink-0 mt-0.5" aria-hidden="true" />
                   <div>
                     <h2 className="text-xs font-bold uppercase tracking-wider text-maroon">
                       Schedule
                     </h2>
-                    <p className="mt-1 text-sm text-foreground">
-                      {program.schedule}
-                    </p>
+                    <p className="mt-1 text-sm text-foreground">{program.schedule}</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
-                  <Users
-                    className="h-5 w-5 text-primary shrink-0 mt-0.5"
-                    aria-hidden="true"
-                  />
+                  <Users className="h-5 w-5 text-primary shrink-0 mt-0.5" aria-hidden="true" />
                   <div>
                     <h2 className="text-xs font-bold uppercase tracking-wider text-maroon">
                       Who It Serves
                     </h2>
-                    <p className="mt-1 text-sm text-foreground">
-                      {program.beneficiaries}
-                    </p>
+                    <p className="mt-1 text-sm text-foreground">{program.beneficiaries}</p>
                   </div>
                 </div>
               </div>
@@ -143,8 +142,7 @@ export default function ProgramShow({ slug }: ProgramShowProps) {
                     ₹{program.suggestedSevaInr.toLocaleString("en-IN")}
                   </p>
                   <p className="text-xs text-amber-100/80 mt-1">
-                    Eligible under Trust approval u/s 354(4) (
-                    {TRUST_INFO.legal.validityPeriod})
+                    Eligible under Trust approval u/s 354(4) ({validity})
                   </p>
                 </div>
 

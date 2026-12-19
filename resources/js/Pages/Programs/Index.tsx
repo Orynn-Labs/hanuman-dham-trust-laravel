@@ -1,10 +1,14 @@
-import { Head } from "@inertiajs/react";
+import { Head, usePage } from "@inertiajs/react";
 import { AppLayout } from "@/Layouts/AppLayout";
 import { TRUST_INFO } from "@/data/trust";
 import { Reveal } from "@/Components/motion/Reveal";
 import { ProgramsExplorer } from "@/Components/ProgramsExplorer";
+import type { SharedPageProps } from "@/types/trust";
 
 export default function ProgramsIndex() {
+  const { props } = usePage<SharedPageProps>();
+  const copy = props.siteSettings?.pages_copy?.programs;
+
   return (
     <AppLayout>
       <Head title="Programs & Seva Initiatives" />
@@ -13,15 +17,14 @@ export default function ProgramsIndex() {
         <Reveal>
           <div className="max-w-3xl mb-10">
             <span className="text-xs font-bold uppercase tracking-widest text-primary">
-              Religious &amp; Charitable Activities
+              {copy?.kicker || "Religious & Charitable Activities"}
             </span>
             <h1 className="mt-2 font-serif text-3xl sm:text-5xl font-bold text-maroon leading-tight">
-              Programs &amp; Seva Initiatives
+              {copy?.heading || "Programs & Seva Initiatives"}
             </h1>
             <p className="mt-4 text-base sm:text-lg text-muted leading-relaxed">
-              Every activity conducted by {TRUST_INFO.name} advances either
-              sacred public worship at our Bareilly Dham or direct humanitarian
-              care for local families.
+              {copy?.subtitle ||
+                `Every activity conducted by ${TRUST_INFO.name} advances either sacred public worship at our Bareilly Dham or direct humanitarian care for local families.`}
             </p>
           </div>
         </Reveal>

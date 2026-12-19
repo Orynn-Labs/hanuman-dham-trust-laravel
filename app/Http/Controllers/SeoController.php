@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Program;
 use App\Support\TrustCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -29,7 +30,12 @@ class SeoController extends Controller
             ['loc' => $baseUrl.'/contact', 'changefreq' => 'monthly', 'priority' => '0.8'],
         ];
 
-        foreach (array_keys(TrustCatalog::programs()) as $slug) {
+        $slugs = Program::where('is_published', true)->pluck('slug');
+        if ($slugs->isEmpty()) {
+            $slugs = collect(array_keys(TrustCatalog::programs()));
+        }
+
+        foreach ($slugs as $slug) {
             $urls[] = [
                 'loc' => $baseUrl."/programs/{$slug}",
                 'changefreq' => 'monthly',

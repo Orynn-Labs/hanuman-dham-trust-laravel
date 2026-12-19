@@ -7,6 +7,7 @@ use App\Models\Donation;
 use App\Models\Event;
 use App\Models\GalleryItem;
 use App\Models\Notice;
+use App\Models\Program;
 use App\Models\SiteSetting;
 use App\Models\TeamMember;
 use App\Models\Testimonial;
@@ -136,20 +137,50 @@ class TrustPageController extends Controller
 
     public function programDetail(Request $request, string $slug): Response
     {
-        $programs = TrustCatalog::programs();
-        abort_unless(isset($programs[$slug]), 404);
+        $dbProgram = Program::where('slug', $slug)
+            ->where('is_published', true)
+            ->first();
 
-        $program = $programs[$slug];
+        $catalog = TrustCatalog::programs();
+
+        if ($dbProgram) {
+            $programMeta = [
+                'title' => $dbProgram->title,
+                'description' => $dbProgram->short_description,
+                'image' => $dbProgram->image_path ?: '/images/program-nitya-pooja.jpg',
+            ];
+            $programPayload = [
+                'id' => $dbProgram->id,
+                'slug' => $dbProgram->slug,
+                'title' => $dbProgram->title,
+                'hindiTitle' => $dbProgram->hindi_title ?? '',
+                'category' => $dbProgram->category,
+                'shortDescription' => $dbProgram->short_description,
+                'overview' => $dbProgram->overview ?: $dbProgram->short_description,
+                'schedule' => $dbProgram->schedule ?? '',
+                'beneficiaries' => $dbProgram->beneficiaries ?? '',
+                'suggestedSevaInr' => $dbProgram->suggested_seva_inr,
+                'highlights' => $dbProgram->highlights ?? [],
+                'iconName' => $dbProgram->icon_name,
+                'image' => $dbProgram->image_path ?: '/images/program-nitya-pooja.jpg',
+                'imageAlt' => $dbProgram->image_alt ?: $dbProgram->title,
+            ];
+        } else {
+            abort_unless(isset($catalog[$slug]), 404);
+            $programMeta = $catalog[$slug];
+            $programPayload = null;
+        }
 
         return Inertia::render('Programs/Show', [
             'slug' => $slug,
+            'programData' => $programPayload,
         ])->withViewData([
             'seo' => $this->seo(
                 $request,
-                $program['title'].' | '.TrustCatalog::SHORT_NAME,
-                $program['description'],
+                $programMeta['title'].' | '.TrustCatalog::SHORT_NAME,
+                $programMeta['description'],
                 "/programs/{$slug}",
-                $program['image'],
+                $programMeta['image'],
             ),
         ]);
     }

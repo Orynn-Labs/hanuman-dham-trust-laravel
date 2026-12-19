@@ -1,13 +1,25 @@
-import { Head, Link } from "@inertiajs/react";
+import { Head, Link, usePage } from "@inertiajs/react";
 import { CheckCircle2, FileText, Heart, ShieldCheck } from "lucide-react";
 import { AppLayout } from "@/Layouts/AppLayout";
 import { TRUST_INFO } from "@/data/trust";
 import { Reveal, StaggerCard, StaggerGrid } from "@/Components/motion/Reveal";
+import type { SharedPageProps } from "@/types/trust";
 
 export default function Transparency() {
-  const displayPan = TRUST_INFO.legal.showPanPublicly
-    ? TRUST_INFO.legal.pan
-    : `${TRUST_INFO.legal.pan.slice(0, 5)}••••${TRUST_INFO.legal.pan.slice(-1)}`;
+  const { props } = usePage<SharedPageProps>();
+  const identity = props.siteSettings?.trust_identity;
+  const legal = props.siteSettings?.transparency_legal;
+  const copy = props.siteSettings?.pages_copy?.transparency;
+
+  const pan = legal?.pan || TRUST_INFO.legal.pan;
+  const showPan = legal?.show_pan_publicly ?? TRUST_INFO.legal.showPanPublicly;
+  const displayPan = showPan
+    ? pan
+    : `${pan.slice(0, 5)}••••${pan.slice(-1)}`;
+
+  const registrations = legal?.registrations || TRUST_INFO.legal.registrations;
+  const commitments = legal?.commitments || TRUST_INFO.legal.commitments;
+  const validityPeriod = legal?.validity_period || TRUST_INFO.legal.validityPeriod;
 
   return (
     <AppLayout>
@@ -17,15 +29,14 @@ export default function Transparency() {
         <Reveal>
           <div className="max-w-3xl">
             <span className="text-xs font-bold uppercase tracking-widest text-primary">
-              Public Accountability
+              {copy?.kicker || "Public Accountability"}
             </span>
             <h1 className="mt-2 font-serif text-3xl sm:text-5xl font-bold text-maroon leading-tight">
-              Transparency &amp; Statutory Compliance
+              {copy?.heading || "Transparency & Statutory Compliance"}
             </h1>
             <p className="mt-4 text-base sm:text-lg text-muted leading-relaxed">
-              {TRUST_INFO.name} operates with complete legal and financial
-              accountability. Below are our verified Income Tax Department
-              registrations and governance commitments.
+              {copy?.subtitle ||
+                `${identity?.name || TRUST_INFO.name} operates with complete legal and financial accountability. Below are our verified Income Tax Department registrations and governance commitments.`}
             </p>
           </div>
         </Reveal>
@@ -38,7 +49,7 @@ export default function Transparency() {
                 Registered Name
               </span>
               <p className="mt-1 font-serif text-base font-bold text-maroon">
-                {TRUST_INFO.name}
+                {identity?.name || TRUST_INFO.name}
               </p>
             </div>
             <div>
@@ -46,7 +57,7 @@ export default function Transparency() {
                 Nature of Activities
               </span>
               <p className="mt-1 text-base font-semibold text-foreground">
-                {TRUST_INFO.legal.natureOfActivities}
+                {legal?.nature_of_activities || TRUST_INFO.legal.natureOfActivities}
               </p>
             </div>
             <div>
@@ -62,7 +73,7 @@ export default function Transparency() {
                 Approval Validity
               </span>
               <p className="mt-1 text-base font-semibold text-primary">
-                {TRUST_INFO.legal.validityPeriod}
+                {validityPeriod}
               </p>
             </div>
           </div>
@@ -77,7 +88,7 @@ export default function Transparency() {
           </Reveal>
 
           <StaggerGrid className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            {TRUST_INFO.legal.registrations.map((reg) => (
+            {registrations.map((reg) => (
               <StaggerCard key={reg.urn}>
                 <div className="h-full rounded-2xl border border-border bg-white p-6 sm:p-8 shadow-xs">
                   <div className="flex items-start justify-between gap-4">
@@ -135,7 +146,7 @@ export default function Transparency() {
                   Statutory Conditions &amp; Commitments
                 </h2>
                 <ul className="space-y-4">
-                  {TRUST_INFO.legal.commitments.map((item) => (
+                  {commitments.map((item) => (
                     <li
                       key={item}
                       className="flex items-start gap-3 text-sm sm:text-base text-muted"
@@ -161,13 +172,11 @@ export default function Transparency() {
                     aria-hidden="true"
                   />
                   <h2 className="font-serif text-2xl font-bold text-maroon">
-                    Annual Reports &amp; Audit Statements
+                    {legal?.annual_reports_heading || "Annual Reports & Audit Statements"}
                   </h2>
                   <p className="mt-3 text-sm text-muted leading-relaxed">
-                    Audited annual financial statements and activity summaries
-                    for {TRUST_INFO.legal.validityPeriod} will be published here
-                    after each tax year closes, ensuring open access for
-                    devotees and donors.
+                    {legal?.annual_reports_body ||
+                      `Audited annual financial statements and activity summaries for ${validityPeriod} will be published here after each tax year closes, ensuring open access for devotees and donors.`}
                   </p>
                 </div>
 

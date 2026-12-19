@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Link } from "@inertiajs/react";
+import { Link, usePage } from "@inertiajs/react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowRight } from "lucide-react";
 import { PROGRAMS, type ProgramCategory } from "@/data/programs";
 import { AppImage } from "./AppImage";
 import { ProgramIcon } from "./ProgramIcon";
+import type { SharedPageProps } from "@/types/trust";
 
 const FILTERS: Array<"All" | ProgramCategory> = [
   "All",
@@ -13,13 +14,17 @@ const FILTERS: Array<"All" | ProgramCategory> = [
 ];
 
 export function ProgramsExplorer() {
+  const { props } = usePage<SharedPageProps>();
   const [selected, setSelected] = useState<"All" | ProgramCategory>("All");
   const shouldReduceMotion = useReducedMotion();
 
+  const programList =
+    props.programs && props.programs.length > 0 ? props.programs : PROGRAMS;
+
   const filteredPrograms =
     selected === "All"
-      ? PROGRAMS
-      : PROGRAMS.filter((item) => item.category === selected);
+      ? programList
+      : programList.filter((item) => item.category === selected);
 
   return (
     <div>

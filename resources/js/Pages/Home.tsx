@@ -64,17 +64,33 @@ export default function Home({
   publicNotices,
 }: HomeProps) {
   const { props } = usePage<SharedPageProps>();
-  const mapLocation = props.siteSettings?.map_location;
+  const settings = props.siteSettings;
+  const branding = settings?.branding_media;
+  const identity = settings?.trust_identity;
+  const home = settings?.home_page;
+  const legal = settings?.transparency_legal;
+  const mapLocation = settings?.map_location;
+  const programList =
+    props.programs && props.programs.length > 0 ? props.programs : PROGRAMS;
+
+  const darshanSlots = identity?.darshan_timings || TRUST_INFO.darshanTimings;
+  const credibilityBadges = identity?.credibility_badges || [
+    "Public Religious & Charitable Trust",
+    "Reg. u/s 332(8) • Form No. 106",
+    "Donor Approval u/s 354(4)",
+    "100% Dedicated to Public Objects",
+  ];
+  const impactMetrics = home?.impact_metrics || TRUST_INFO.impactMetrics;
 
   return (
     <AppLayout>
-      <Head title="Madhinath, Bareilly" />
+      <Head title={`${identity?.address_locality || "Madhinath"}, ${identity?.address_state || "Bareilly"}`} />
 
       {/* Hero Banner Section */}
       <section className="relative overflow-hidden border-b border-border bg-hero-bg">
         <AppImage
-          src={APP_ASSETS.banners.hero.src}
-          alt={APP_ASSETS.banners.hero.alt}
+          src={branding?.hero_banner_path || APP_ASSETS.banners.hero.src}
+          alt={branding?.hero_banner_alt || APP_ASSETS.banners.hero.alt}
           width={APP_ASSETS.banners.hero.width}
           height={APP_ASSETS.banners.hero.height}
           priority
@@ -91,17 +107,19 @@ export default function Home({
                     className="h-4 w-4 text-amber-400 shrink-0"
                     aria-hidden="true"
                   />
-                  <span>{TRUST_INFO.address.full}</span>
+                  <span>{identity?.address_full || TRUST_INFO.address.full}</span>
                 </div>
               </Reveal>
 
               <Reveal delay={0.1}>
                 <p className="font-devanagari text-lg sm:text-xl font-semibold text-amber-300">
-                  {TRUST_INFO.hindiName}
+                  {identity?.hindi_name || TRUST_INFO.hindiName}
                 </p>
                 <h1 className="mt-2 font-serif text-3xl sm:text-5xl lg:text-[3.35rem] font-bold tracking-tight text-white leading-[1.15]">
-                  Devotion in Action.{" "}
-                  <span className="text-amber-400">Service to Humanity.</span>
+                  {home?.hero_headline_prefix || "Devotion in Action."}{" "}
+                  <span className="text-amber-400">
+                    {home?.hero_headline_highlight || "Service to Humanity."}
+                  </span>
                 </h1>
               </Reveal>
 
@@ -126,20 +144,20 @@ export default function Home({
                     className="inline-flex items-center gap-2 rounded-full bg-amber-500 px-6 py-3.5 text-sm sm:text-base font-bold text-stone-950 shadow-lg transition-all hover:bg-amber-400 hover:-translate-y-0.5"
                   >
                     <Heart className="h-4 w-4" aria-hidden="true" />
-                    Support a Seva
+                    {home?.hero_primary_cta || "Support a Seva"}
                   </Link>
                   <Link
                     href="/membership"
                     className="inline-flex items-center gap-2 rounded-full border border-amber-200/40 bg-white/10 backdrop-blur-sm px-6 py-3.5 text-sm sm:text-base font-semibold text-white transition-all hover:bg-white/20"
                   >
                     <Users className="h-4 w-4" aria-hidden="true" />
-                    Apply for Membership
+                    {home?.hero_secondary_cta || "Apply for Membership"}
                   </Link>
                   <Link
                     href="/programs"
                     className="inline-flex items-center gap-2 rounded-full border border-amber-200/30 bg-black/25 px-5 py-3.5 text-sm font-semibold text-amber-100 transition-all hover:bg-white/15"
                   >
-                    Explore Programs
+                    {home?.hero_tertiary_cta || "Explore Programs"}
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
                 </div>
@@ -154,7 +172,7 @@ export default function Home({
                     <TrustEmblem className="h-14 w-14 shrink-0" />
                     <div>
                       <span className="text-xs font-semibold uppercase tracking-wider text-primary">
-                        Mandir Timings (Bareilly)
+                        Mandir Timings ({identity?.address_locality || "Bareilly"})
                       </span>
                       <h2 className="font-serif text-xl font-bold text-maroon">
                         Daily Darshan &amp; Aarti
@@ -163,7 +181,7 @@ export default function Home({
                   </div>
 
                   <ul className="mt-5 space-y-3">
-                    {TRUST_INFO.darshanTimings.map((slot) => (
+                    {darshanSlots.map((slot) => (
                       <li
                         key={slot.label}
                         className="flex items-center justify-between gap-4 rounded-xl bg-surface/80 px-4 py-2.5 text-sm"
@@ -193,7 +211,7 @@ export default function Home({
                       </span>
                       Registered u/s <strong>332(8)</strong> &amp; approved u/s{" "}
                       <strong>354(4)</strong> (Form No. 106, valid{" "}
-                      {TRUST_INFO.legal.validityPeriod}).{" "}
+                      {legal?.validity_period || TRUST_INFO.legal.validityPeriod}).{" "}
                       <Link
                         href="/transparency"
                         className="font-semibold text-primary underline underline-offset-2"
@@ -234,22 +252,12 @@ export default function Home({
       <section className="bg-surface border-b border-border">
         <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 text-xs sm:text-sm text-maroon font-medium">
-            <div className="flex items-center gap-2.5">
-              <CheckCircle2 className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
-              <span>Public Religious &amp; Charitable Trust</span>
-            </div>
-            <div className="flex items-center gap-2.5">
-              <CheckCircle2 className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
-              <span>Reg. u/s 332(8) • Form No. 106</span>
-            </div>
-            <div className="flex items-center gap-2.5">
-              <CheckCircle2 className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
-              <span>Donor Approval u/s 354(4)</span>
-            </div>
-            <div className="flex items-center gap-2.5">
-              <CheckCircle2 className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
-              <span>100% Dedicated to Public Objects</span>
-            </div>
+            {credibilityBadges.map((badge) => (
+              <div key={badge} className="flex items-center gap-2.5">
+                <CheckCircle2 className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
+                <span>{badge}</span>
+              </div>
+            ))}
           </div>
         </div>
       </section>
@@ -259,7 +267,7 @@ export default function Home({
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center">
           <div className="lg:col-span-6 space-y-4">
             <span className="text-xs font-bold uppercase tracking-widest text-primary">
-              About Our NGO &amp; Trust
+              {aboutNgo?.kicker || "About Our NGO & Trust"}
             </span>
             <h2 className="font-serif text-3xl sm:text-4xl font-bold text-maroon leading-tight">
               {aboutNgo?.headline}
@@ -365,16 +373,16 @@ export default function Home({
         <Reveal>
           <div className="text-center max-w-2xl mx-auto mb-10">
             <span className="text-xs font-bold uppercase tracking-widest text-primary">
-              Community Impact
+              {home?.impact_kicker || "Community Impact"}
             </span>
             <h2 className="mt-2 font-serif text-3xl sm:text-4xl font-bold text-maroon">
-              Serving Faith &amp; Society Every Day
+              {home?.impact_heading || "Serving Faith & Society Every Day"}
             </h2>
           </div>
         </Reveal>
 
         <StaggerGrid className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {TRUST_INFO.impactMetrics.map((metric) => (
+          {impactMetrics.map((metric) => (
             <StaggerCard key={metric.label}>
               <div className="h-full rounded-2xl border border-border bg-white p-6 shadow-xs transition-all hover:border-primary/40 hover:shadow-md">
                 <div className="font-serif text-3xl sm:text-4xl font-bold text-primary">
@@ -505,10 +513,10 @@ export default function Home({
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12">
               <div className="max-w-2xl">
                 <span className="text-xs font-bold uppercase tracking-widest text-primary">
-                  Our Initiatives
+                  {home?.programs_kicker || "Our Initiatives"}
                 </span>
                 <h2 className="mt-2 font-serif text-3xl sm:text-4xl font-bold text-maroon">
-                  Religious Seva &amp; Charitable Welfare
+                  {home?.programs_heading || "Religious Seva & Charitable Welfare"}
                 </h2>
               </div>
               <Link
@@ -522,7 +530,7 @@ export default function Home({
           </Reveal>
 
           <StaggerGrid className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {PROGRAMS.map((program) => (
+            {programList.map((program) => (
               <StaggerCard key={program.slug}>
                 <article className="group flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-border bg-white shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg">
                   <div>
@@ -833,7 +841,7 @@ export default function Home({
                 Visit the Mandir
               </span>
               <h2 className="font-serif text-2xl sm:text-3xl font-bold text-maroon">
-                Find Us in Madhinath, Bareilly
+                Find Us in {identity?.address_locality || "Madhinath, Bareilly"}
               </h2>
               <p className="text-sm text-muted leading-relaxed">
                 {mapLocation.label}. {mapLocation.landmark}
@@ -878,13 +886,13 @@ export default function Home({
               <div className="lg:col-span-8 space-y-4">
                 <div className="inline-flex items-center gap-2 rounded-full bg-amber-950/70 border border-amber-700/40 px-3.5 py-1 text-xs font-semibold text-amber-200">
                   <ShieldCheck className="h-4 w-4 text-amber-400" aria-hidden="true" />
-                  Verified Statutory Compliance • Bareilly, U.P.
+                  {home?.cta_badge || "Verified Statutory Compliance • Bareilly, U.P."}
                 </div>
                 <h2 className="font-serif text-2xl sm:text-4xl font-bold text-white leading-tight">
-                  Join Our Mission of Faith, Food &amp; Community Care
+                  {home?.cta_heading || "Join Our Mission of Faith, Food & Community Care"}
                 </h2>
                 <p className="text-sm sm:text-base text-amber-100/85 max-w-2xl leading-relaxed">
-                  Apply for Trust membership to receive your official ID card, stay updated through member notices, or support Seva with Section 354(4) tax-exempt receipts.
+                  {home?.cta_description}
                 </p>
               </div>
               <div className="lg:col-span-4 flex flex-col sm:flex-row lg:flex-col gap-3">

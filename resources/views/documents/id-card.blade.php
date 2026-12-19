@@ -10,6 +10,8 @@
         .card-cell { width: 50%; vertical-align: top; }
         .card {
             width: 310px;
+            height: 472px;
+            position: relative;
             border: 2px solid #4a1510;
             border-radius: 12px;
             overflow: hidden;
@@ -19,13 +21,18 @@
         .card-header {
             background: #4a1510;
             color: #fef3c7;
+            height: 76px;
             padding: 10px 12px;
             text-align: center;
             border-bottom: 3px solid #d97706;
+            box-sizing: border-box;
         }
-        .card-header img { width: 36px; height: 36px; border-radius: 50%; border: 1px solid #f59e0b; vertical-align: middle; }
-        .card-header-title { font-size: 11px; font-weight: bold; letter-spacing: 0.4px; margin-top: 4px; color: #ffffff; }
-        .card-header-sub { font-size: 8.5px; color: #fde68a; margin-top: 2px; }
+        .card-header-back-inner {
+            padding-top: 16px;
+        }
+        .card-header img { width: 34px; height: 34px; border-radius: 50%; border: 1px solid #f59e0b; vertical-align: middle; }
+        .card-header-title { font-size: 10.5px; font-weight: bold; letter-spacing: 0.4px; margin-top: 4px; color: #ffffff; line-height: 1.25; }
+        .card-header-sub { font-size: 8px; color: #fde68a; margin-top: 2px; }
         .badge {
             display: inline-block;
             background: #c2410c;
@@ -35,30 +42,36 @@
             padding: 3px 10px;
             border-radius: 99px;
             letter-spacing: 0.5px;
-            margin-top: 8px;
+            margin-top: 4px;
         }
-        .card-body { padding: 12px 14px; text-align: center; }
+        .card-body { padding: 10px 14px 52px; text-align: center; }
         .photo-wrap { margin: 8px auto; width: 82px; height: 94px; border: 2px solid #c2410c; border-radius: 8px; overflow: hidden; background: #fef4e6; }
         .photo-wrap img { width: 82px; height: 94px; object-fit: cover; }
         .member-name { font-size: 14px; font-weight: bold; color: #4a1510; margin-top: 6px; }
         .member-role { font-size: 10.5px; font-weight: bold; color: #c2410c; margin-top: 2px; }
         .info-table { width: 100%; margin-top: 10px; font-size: 9.5px; text-align: left; border-collapse: collapse; }
-        .info-table td { padding: 3px 4px; border-bottom: 1px solid #ead5be; }
-        .info-label { color: #57534e; font-weight: bold; width: 42%; }
+        .info-table td { padding: 3.5px 4px; border-bottom: 1px solid #ead5be; }
+        .info-label { color: #57534e; font-weight: bold; width: 40%; }
         .info-val { color: #1c1917; font-weight: 600; }
         .card-footer {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 36px;
             background: #fef4e6;
             border-top: 1px solid #ead5be;
-            padding: 8px 12px;
+            padding: 7px 12px;
             font-size: 8.5px;
             color: #4a1510;
+            box-sizing: border-box;
         }
         .sig-row { width: 100%; border-collapse: collapse; }
-        .sig-row td { vertical-align: bottom; }
-        .qr-box { text-align: center; margin: 10px auto 6px; }
-        .qr-box img { width: 96px; height: 96px; border: 1px solid #ead5be; padding: 4px; background: #ffffff; border-radius: 6px; }
-        .back-notes { font-size: 9px; line-height: 1.5; color: #44403c; text-align: left; margin-top: 8px; }
-        .back-notes li { margin-bottom: 4px; }
+        .sig-row td { vertical-align: middle; }
+        .qr-box { text-align: center; margin: 12px auto 8px; }
+        .qr-box img { width: 98px; height: 98px; border: 1px solid #ead5be; padding: 4px; background: #ffffff; border-radius: 6px; }
+        .back-notes { font-size: 9px; line-height: 1.55; color: #44403c; text-align: left; margin-top: 10px; }
+        .back-notes li { margin-bottom: 5px; }
         .cut-note { text-align: center; font-size: 10px; color: #78716c; margin-top: 16px; }
     </style>
 </head>
@@ -136,8 +149,10 @@
             <td class="card-cell">
                 <div class="card">
                     <div class="card-header">
-                        <div class="card-header-title">IDENTITY VERIFICATION &amp; INSTRUCTIONS</div>
-                        <div class="card-header-sub">{{ $profile->membership_number }}</div>
+                        <div class="card-header-back-inner">
+                            <div class="card-header-title">IDENTITY VERIFICATION &amp; INSTRUCTIONS</div>
+                            <div class="card-header-sub">{{ $profile->membership_number }}</div>
+                        </div>
                     </div>
 
                     <div class="card-body">
@@ -168,7 +183,7 @@
                         </ul>
                     </div>
 
-                    <div class="card-footer" style="text-align: center;">
+                    <div class="card-footer" style="text-align: center; line-height: 1.3;">
                         Reg. u/s 332(8) &amp; 354(4) • {{ $trustAddress }}
                     </div>
                 </div>

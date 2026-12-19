@@ -1,9 +1,10 @@
-import { Head } from "@inertiajs/react";
+import { Head, usePage } from "@inertiajs/react";
 import { AppLayout } from "@/Layouts/AppLayout";
 import { TRUST_INFO } from "@/data/trust";
 import { Reveal } from "@/Components/motion/Reveal";
 import { TrustEmblem } from "@/Components/TrustEmblem";
 import { DonateInteractive } from "@/Components/DonateInteractive";
+import type { SharedPageProps } from "@/types/trust";
 
 interface DonateProps {
   initialAmount?: number;
@@ -14,6 +15,10 @@ export default function Donate({
   initialAmount = 1100,
   initialCause = "General Trust Fund (Seva & Welfare)",
 }: DonateProps) {
+  const { props } = usePage<SharedPageProps>();
+  const copy = props.siteSettings?.pages_copy?.donate;
+  const identity = props.siteSettings?.trust_identity;
+
   return (
     <AppLayout>
       <Head title="Donate & Support Seva" />
@@ -24,15 +29,14 @@ export default function Donate({
             <TrustEmblem className="h-20 w-20 shrink-0" />
             <div>
               <span className="text-xs font-bold uppercase tracking-widest text-primary">
-                Sacred Offering &amp; Charity
+                {copy?.kicker || "Sacred Offering & Charity"}
               </span>
               <h1 className="mt-1 font-serif text-3xl sm:text-5xl font-bold text-maroon leading-tight">
-                Support a Seva or Charitable Cause
+                {copy?.heading || "Support a Seva or Charitable Cause"}
               </h1>
               <p className="mt-3 text-base sm:text-lg text-muted leading-relaxed">
-                Every offering strengthens {TRUST_INFO.name}&apos;s public
-                religious worship and compassionate community welfare in
-                Madhinath, Bareilly.
+                {copy?.subtitle ||
+                  `Every offering strengthens ${identity?.name || TRUST_INFO.name}'s public religious worship and compassionate community welfare in Madhinath, Bareilly.`}
               </p>
             </div>
           </div>

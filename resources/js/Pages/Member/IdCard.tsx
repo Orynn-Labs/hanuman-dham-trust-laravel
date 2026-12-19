@@ -1,5 +1,5 @@
 import { Head, usePage } from "@inertiajs/react";
-import { Download, Printer, ShieldAlert } from "lucide-react";
+import { Download, Eye, Printer, ShieldAlert } from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
 import { TRUST_INFO } from "@/data/trust";
 import { TrustEmblem } from "@/Components/TrustEmblem";
@@ -45,6 +45,15 @@ export default function MemberIdCard({
               </p>
             </div>
             <div className="flex flex-wrap gap-3">
+              <a
+                href="/member/id-card/pdf?preview=1"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-5 py-2.5 text-xs font-semibold text-maroon hover:bg-surface-strong"
+              >
+                <Eye className="h-4 w-4" />
+                Preview PDF
+              </a>
               <button
                 type="button"
                 onClick={() => window.print()}
@@ -64,10 +73,10 @@ export default function MemberIdCard({
           </div>
 
           {/* Front & Back Visual Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto items-stretch">
             {/* FRONT */}
-            <div className="rounded-2xl border-2 border-maroon bg-[#fffbf5] overflow-hidden shadow-lg">
-              <div className="bg-maroon text-amber-100 p-4 text-center border-b-4 border-amber-500">
+            <div className="h-full rounded-2xl border-2 border-maroon bg-[#fffbf5] overflow-hidden shadow-lg flex flex-col justify-between">
+              <div className="bg-maroon text-amber-100 p-4 min-h-[78px] flex items-center justify-center text-center border-b-4 border-amber-500">
                 <div className="flex items-center justify-center gap-2.5">
                   <TrustEmblem className="h-9 w-9 shrink-0" />
                   <div className="text-left">
@@ -141,8 +150,8 @@ export default function MemberIdCard({
             </div>
 
             {/* BACK */}
-            <div className="rounded-2xl border-2 border-maroon bg-[#fffbf5] overflow-hidden shadow-lg flex flex-col justify-between">
-              <div className="bg-maroon text-amber-100 p-4 text-center border-b-4 border-amber-500">
+            <div className="h-full rounded-2xl border-2 border-maroon bg-[#fffbf5] overflow-hidden shadow-lg flex flex-col justify-between">
+              <div className="bg-maroon text-amber-100 p-4 min-h-[78px] flex flex-col items-center justify-center text-center border-b-4 border-amber-500">
                 <div className="font-serif text-sm font-bold text-white">
                   IDENTITY VERIFICATION &amp; DETAILS
                 </div>

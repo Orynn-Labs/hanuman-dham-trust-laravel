@@ -7,9 +7,12 @@ import type { SharedPageProps } from "@/types/trust";
 
 export function Footer() {
   const { props } = usePage<SharedPageProps>();
+  const identity = props.siteSettings?.trust_identity;
+  const legal = props.siteSettings?.transparency_legal;
   const mapDirections =
     props.siteSettings?.map_location?.directions_url ||
     TRUST_INFO.address.mapsQueryUrl;
+  const darshanSlots = identity?.darshan_timings || TRUST_INFO.darshanTimings;
 
   return (
     <footer className="bg-maroon text-amber-50 border-t border-amber-900/40">
@@ -20,19 +23,22 @@ export function Footer() {
               <TrustEmblem className="h-11 w-11 shrink-0" />
               <div>
                 <h2 className="font-serif text-lg font-bold text-white leading-snug">
-                  {TRUST_INFO.name}
+                  {identity?.name || TRUST_INFO.name}
                 </h2>
                 <p className="font-devanagari text-xs text-amber-200/90">
-                  {TRUST_INFO.hindiName}
+                  {identity?.hindi_name || TRUST_INFO.hindiName}
                 </p>
               </div>
             </div>
             <p className="text-sm text-amber-100/80 leading-relaxed">
-              {TRUST_INFO.description}
+              {identity?.description || TRUST_INFO.description}
             </p>
             <div className="inline-flex items-center gap-2 rounded-full bg-amber-950/70 border border-amber-700/40 px-3 py-1.5 text-xs text-amber-200">
               <ShieldCheck className="h-4 w-4 text-amber-400 shrink-0" />
-              <span>Reg. u/s 332(8) &amp; 354(4) • TY 2026-27 to 2028-29</span>
+              <span>
+                Reg. u/s 332(8) &amp; 354(4) •{" "}
+                {legal?.validity_period || TRUST_INFO.legal.validityPeriod}
+              </span>
             </div>
             <div className="pt-1">
               <span className="block text-xs font-semibold uppercase tracking-wider text-amber-300 mb-2">
@@ -114,7 +120,7 @@ export function Footer() {
               </Link>
             </div>
             <ul className="space-y-2.5 text-sm text-amber-100/80">
-              {TRUST_INFO.darshanTimings.slice(0, 3).map((slot) => (
+              {darshanSlots.slice(0, 3).map((slot) => (
                 <li key={slot.label} className="flex items-start gap-2">
                   <Clock
                     className="h-4 w-4 text-amber-400 mt-0.5 shrink-0"
@@ -144,10 +150,12 @@ export function Footer() {
                   aria-hidden="true"
                 />
                 <address className="not-italic leading-relaxed">
-                  {TRUST_INFO.address.street}, {TRUST_INFO.address.locality}
+                  {identity?.address_street || TRUST_INFO.address.street},{" "}
+                  {identity?.address_locality || TRUST_INFO.address.locality}
                   <br />
-                  {TRUST_INFO.address.state}, {TRUST_INFO.address.country} -{" "}
-                  {TRUST_INFO.address.postalCode}
+                  {identity?.address_state || TRUST_INFO.address.state},{" "}
+                  {identity?.address_country || TRUST_INFO.address.country} -{" "}
+                  {identity?.address_postal_code || TRUST_INFO.address.postalCode}
                 </address>
               </div>
               <div className="flex items-center gap-2.5">
@@ -156,10 +164,10 @@ export function Footer() {
                   aria-hidden="true"
                 />
                 <a
-                  href={`mailto:${TRUST_INFO.contact.email}`}
+                  href={`mailto:${identity?.email || TRUST_INFO.contact.email}`}
                   className="hover:text-white transition-colors"
                 >
-                  {TRUST_INFO.contact.email}
+                  {identity?.email || TRUST_INFO.contact.email}
                 </a>
               </div>
               <a
@@ -176,10 +184,12 @@ export function Footer() {
 
         <div className="mt-12 border-t border-amber-800/50 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-amber-200/75">
           <p>
-            © {new Date().getFullYear()} {TRUST_INFO.name}. All rights reserved.
+            © {new Date().getFullYear()} {identity?.name || TRUST_INFO.name}. All rights reserved.
           </p>
           <p>
-            Public Religious &amp; Charitable Trust • Bareilly, Uttar Pradesh
+            Public Religious &amp; Charitable Trust •{" "}
+            {identity?.address_locality || "Bareilly"},{" "}
+            {identity?.address_state || "Uttar Pradesh"}
           </p>
         </div>
       </div>

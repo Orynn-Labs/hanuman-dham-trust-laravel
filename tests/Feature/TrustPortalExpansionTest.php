@@ -11,12 +11,16 @@ use App\Models\Event;
 use App\Models\MemberProfile;
 use App\Models\MembershipApplication;
 use App\Models\Notice;
+use App\Models\Program;
+use App\Models\SiteSetting;
 use App\Models\TeamMember;
 use App\Models\Testimonial;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -196,11 +200,23 @@ class TrustPortalExpansionTest extends TestCase
                 ->where('found', true)
             );
 
-        // Member downloads ready-made ID Card PDF & Appointment Letter PDF
+        // Member downloads & previews ready-made ID Card PDF + Appointment Letter PDF
         $this->actingAs($memberUser)
             ->get('/member/id-card/pdf')
             ->assertOk()
             ->assertHeader('content-type', 'application/pdf');
+
+        $previewResponse = $this->actingAs($memberUser)
+            ->get('/member/id-card/pdf?preview=1')
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+        $this->assertStringContainsString('inline', (string) $previewResponse->headers->get('content-disposition'));
+
+        $adminPreviewResponse = $this->actingAs($admin)
+            ->get("/admin/members/{$profile->id}/id-card/pdf?preview=1")
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+        $this->assertStringContainsString('inline', (string) $adminPreviewResponse->headers->get('content-disposition'));
 
         $this->actingAs($memberUser)
             ->get("/member/appointment-letters/{$letter->id}/pdf")
@@ -467,7 +483,8 @@ class TrustPortalExpansionTest extends TestCase
                 'pincode' => '243001',
             ])
             ->assertRedirect()
-            ->assertSessionHas('success');
+            ->assertSessionHas('success')
+            ->assertSessionHas('issued_profile_id');
 
         $user = User::where('email', 'rajeshwari@example.com')->firstOrFail();
         $profile = MemberProfile::where('user_id', $user->id)->firstOrFail();
@@ -487,6 +504,93 @@ class TrustPortalExpansionTest extends TestCase
                 ->component('Verify/MemberSearch')
                 ->where('found', true)
                 ->where('member.name', 'Rajeshwari Devi')
+            );
+    }
+
+    public function test_sanity_style_content_studio_updates_images_pages_and_programs(): void
+    {
+        Storage::fake('public');
+
+        $admin = User::create([
+            'name' => 'Admin',
+            'email' => 'admin@example.com',
+            'password' => Hash::make('secret123'),
+            'role' => 'admin',
+            'is_active' => true,
+        ]);
+
+        // Upload custom hero banner & logo
+        $this->actingAs($admin)
+            ->post('/admin/content', [
+                'branding_media' => [
+                    'logo_alt' => 'Custom Emblem Alt',
+                    'hero_banner_alt' => 'Custom Hero Alt',
+                    'about_banner_alt' => 'About Alt',
+                    'contact_banner_alt' => 'Contact Alt',
+                ],
+                'hero_banner_file' => UploadedFile::fake()->image('hero.jpg', 1200, 600),
+                'logo_file' => UploadedFile::fake()->image('logo.png', 256, 256),
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $branding = SiteSetting::getJson('branding_media');
+        $this->assertStringStartsWith('/storage/branding/', $branding['hero_banner_path']);
+        $this->assertStringStartsWith('/storage/branding/', $branding['logo_path']);
+
+        // Edit home page hero & transparency copy
+        $this->actingAs($admin)
+            ->post('/admin/content', [
+                'home_page' => [
+                    'hero_headline_prefix' => 'Sacred Faith.',
+                    'hero_headline_highlight' => 'Selfless Seva.',
+                    'hero_primary_cta' => 'Donate Now',
+                    'hero_secondary_cta' => 'Join Trust',
+                    'hero_tertiary_cta' => 'View Seva',
+                    'impact_kicker' => 'Our Reach',
+                    'impact_heading' => 'Daily Community Impact',
+                    'impact_metrics' => [
+                        ['value' => 2000, 'suffix' => '+', 'label' => 'Meals', 'detail' => 'Weekly Annadan'],
+                    ],
+                    'programs_kicker' => 'Seva',
+                    'programs_heading' => 'All Initiatives',
+                    'cta_badge' => 'Registered Trust',
+                    'cta_heading' => 'Join Us Today',
+                    'cta_description' => 'Support our charitable mission.',
+                ],
+            ])
+            ->assertRedirect();
+
+        $this->get('/')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Home')
+                ->where('siteSettings.branding_media.hero_banner_path', $branding['hero_banner_path'])
+                ->where('siteSettings.home_page.hero_headline_prefix', 'Sacred Faith.')
+            );
+
+        // Create & update a dynamic Program with custom image
+        $this->actingAs($admin)
+            ->post('/admin/programs', [
+                'title' => 'Community Water Kiosk Seva',
+                'hindi_title' => 'प्याऊ सेवा',
+                'category' => 'Charitable Welfare',
+                'short_description' => 'Clean drinking water booths across Bareilly.',
+                'suggested_seva_inr' => 3100,
+                'icon_name' => 'heart',
+                'image' => UploadedFile::fake()->image('water.jpg', 800, 600),
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $program = Program::where('title', 'Community Water Kiosk Seva')->firstOrFail();
+        $this->assertStringStartsWith('/storage/programs/', (string) $program->image_path);
+
+        $this->get("/programs/{$program->slug}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Programs/Show')
+                ->where('programData.title', 'Community Water Kiosk Seva')
             );
     }
 }

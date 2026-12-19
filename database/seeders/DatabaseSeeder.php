@@ -10,6 +10,7 @@ use App\Models\GalleryItem;
 use App\Models\MemberProfile;
 use App\Models\MembershipApplication;
 use App\Models\Notice;
+use App\Models\Program;
 use App\Models\SiteSetting;
 use App\Models\TeamMember;
 use App\Models\Testimonial;
@@ -112,6 +113,135 @@ class DatabaseSeeder extends Seeder
                 ['key' => $key],
                 ['value' => json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)]
             );
+        }
+
+        if (Program::count() === 0) {
+            $defaultPrograms = [
+                [
+                    'slug' => 'nitya-pooja-hanuman-chalisa',
+                    'title' => 'Nitya Pooja & Sundarkand Path',
+                    'hindi_title' => 'नित्य पूजा एवं सुंदरकांड पाठ',
+                    'category' => 'Religious Seva',
+                    'short_description' => 'Daily Mangala Aarti, Hanuman Chalisa recitation, and Tuesday/Saturday collective Sundarkand Path at the Dham.',
+                    'overview' => 'Rooted in devotion at 181 Madhinath, Bareilly, our daily Nitya Pooja sustains an uplifting spiritual sanctuary open to all devotees. Every Tuesday and Saturday features collective Hanuman Chalisa and Sundarkand recitals, devotional bhajans, and sacred prasad distribution.',
+                    'schedule' => 'Daily Aarti (5:30 AM & 7:30 PM) • Special Path on Tuesdays & Saturdays',
+                    'beneficiaries' => 'Open to all devotees and local families',
+                    'suggested_seva_inr' => 1100,
+                    'highlights' => [
+                        'Daily Abhishek, Shringar, and Maha Aarti',
+                        'Collective Tuesday & Saturday Sundarkand recitations',
+                        'Clean, peaceful temple premises open for all devotees',
+                    ],
+                    'icon_name' => 'flame',
+                    'image_path' => '/images/program-nitya-pooja.jpg',
+                    'image_alt' => 'Brass aarti thali with glowing diya lamps, marigold garlands, and temple bells during Nitya Pooja',
+                    'sort_order' => 1,
+                ],
+                [
+                    'slug' => 'annadan-bhandara-seva',
+                    'title' => 'Annadan & Mangalwar Bhandara Seva',
+                    'hindi_title' => 'अन्नदान एवं मंगलवार भंडारा सेवा',
+                    'category' => 'Charitable Welfare',
+                    'short_description' => 'Nutritious sanctified meals and prasad served with dignity to devotees, elders, daily-wage workers, and families in need.',
+                    'overview' => 'Guided by the principle that serving food is serving the Divine, our Annadan program organizes regular Tuesday Bhandara meals and festival community feasts. Hygienically prepared sattvic meals ensure no visitor leaves hungry.',
+                    'schedule' => 'Every Tuesday & Major Sacred Festivals',
+                    'beneficiaries' => 'Devotees, senior citizens, daily-wage earners, and economically weaker families',
+                    'suggested_seva_inr' => 2500,
+                    'highlights' => [
+                        'Freshly cooked sattvic meals served in clean, respectful settings',
+                        'Special community Annadan during Hanuman Jayanti and Ram Navami',
+                        "Opportunities for families to sponsor Bhandara in loved ones' honor",
+                    ],
+                    'icon_name' => 'utensils',
+                    'image_path' => '/images/program-annadan.svg',
+                    'image_alt' => 'Traditional brass thali with sattvic prasad bowls and sacred diya representing Annadan Bhandara Seva',
+                    'sort_order' => 2,
+                ],
+                [
+                    'slug' => 'gau-seva-sanctuary-support',
+                    'title' => 'Gau Seva & Fodder Support',
+                    'hindi_title' => 'गौ सेवा एवं चारा सहायता',
+                    'category' => 'Charitable Welfare',
+                    'short_description' => 'Providing nutritious green fodder, clean water, and veterinary care support for sheltered and stray cows in Bareilly.',
+                    'overview' => 'Our Gau Seva initiative channels devotee contributions into daily green fodder, jaggery, winter shelter care, and emergency medical treatment for injured or abandoned cattle in the surrounding community.',
+                    'schedule' => 'Ongoing Daily Care',
+                    'beneficiaries' => 'Sheltered and rescued cattle across Bareilly',
+                    'suggested_seva_inr' => 1500,
+                    'highlights' => [
+                        'Daily dry & green fodder procurement',
+                        'Winter tarpaulin & warmth drives during cold waves',
+                        'Coordination with local veterinary caregivers',
+                    ],
+                    'icon_name' => 'heart',
+                    'image_path' => '/images/program-gau-seva.jpg',
+                    'image_alt' => 'Indigenous Indian cows eating fresh green fodder in a sunlit gaushala courtyard',
+                    'sort_order' => 3,
+                ],
+                [
+                    'slug' => 'vedic-sanskar-shiksha-sahayata',
+                    'title' => 'Bal Sanskar & Shiksha Sahayata',
+                    'hindi_title' => 'बाल संस्कार एवं शिक्षा सहायता',
+                    'category' => 'Charitable Welfare',
+                    'short_description' => 'School notebooks, bags, scholarship support, and moral/cultural value classes for children from underserved households.',
+                    'overview' => 'True charity empowers the next generation. Through Shiksha Sahayata, the Trust supports school-going children from economically vulnerable backgrounds—including women-led households and marginalized communities—with stationery kits, school fees assistance, and evening value-education sessions.',
+                    'schedule' => 'Weekend Sanskar Classes & Annual Academic Kit Drives',
+                    'beneficiaries' => 'Underserved students, women, and children in Madhinath & nearby wards',
+                    'suggested_seva_inr' => 2100,
+                    'highlights' => [
+                        'Annual distribution of notebooks, uniforms, and school bags',
+                        'Moral storytelling, yoga, and cultural heritage workshops',
+                        'Inclusive support focused on backward classes, women, and children',
+                    ],
+                    'icon_name' => 'book',
+                    'image_path' => '/images/program-shiksha.jpg',
+                    'image_alt' => 'Stacked school notebooks, backpacks, pencils, and a brass desk lamp prepared for student Shiksha Sahayata',
+                    'sort_order' => 4,
+                ],
+                [
+                    'slug' => 'swasthya-shivir-vastra-daan',
+                    'title' => 'Swasthya Shivir & Winter Vastra Daan',
+                    'hindi_title' => 'स्वास्थ्य शिविर एवं वस्त्र दान',
+                    'category' => 'Charitable Welfare',
+                    'short_description' => 'Periodic free health check-up camps, essential medicine aid, and winter blanket distribution for vulnerable citizens.',
+                    'overview' => 'During extreme North Indian winters and seasonal health challenges, the Trust mobilizes volunteers and partner doctors to host free general health camps and distribute warm blankets and clothing across Madhinath and Bareilly.',
+                    'schedule' => 'Seasonal Health Camps & Winter Drives (Nov–Feb)',
+                    'beneficiaries' => 'Elderly citizens, marginalized families, and outdoor workers',
+                    'suggested_seva_inr' => 1100,
+                    'highlights' => [
+                        'Free blood pressure, sugar, and eye screening camps',
+                        'Winter blanket and warm garment distribution drives',
+                        'Emergency assistance coordination for needy patients',
+                    ],
+                    'icon_name' => 'stethoscope',
+                    'image_path' => '/images/program-swasthya-vastra.jpg',
+                    'image_alt' => 'Folded warm woollen blankets and medical check-up supplies in a sunlit temple courtyard',
+                    'sort_order' => 5,
+                ],
+                [
+                    'slug' => 'hanuman-jayanti-utsav-seva',
+                    'title' => 'Hanuman Jayanti & Sacred Mahotsav',
+                    'hindi_title' => 'हनुमान जयंती एवं पावन महोत्सव',
+                    'category' => 'Religious Seva',
+                    'short_description' => 'Grand floral decoration, Akhand Ramcharitmanas Path, bhajan sandhya, and community prasad during major festivals.',
+                    'overview' => 'Throughout the sacred calendar—Hanuman Jayanti, Ram Navami, Guru Purnima, and Shravan—the Dham brings the entire Madhinath community together in joyous devotion, floral mandir shringar, Akhand Path, and Maha Bhandara.',
+                    'schedule' => 'Major Hindu Festivals Year-Round',
+                    'beneficiaries' => 'Thousands of participating devotees across Bareilly',
+                    'suggested_seva_inr' => 5100,
+                    'highlights' => [
+                        '24-hour Akhand Ramcharitmanas & Hanuman Chalisa Path',
+                        'Traditional floral & deepmala illumination of the Mandir',
+                        'All-day Maha Prasad distribution for visiting devotees',
+                    ],
+                    'icon_name' => 'sparkles',
+                    'image_path' => '/images/program-mahotsav.jpg',
+                    'image_alt' => 'Temple arches decorated with marigold flower garlands and glowing diyas for Hanuman Jayanti Mahotsav',
+                    'sort_order' => 6,
+                ],
+            ];
+
+            foreach ($defaultPrograms as $prog) {
+                Program::create($prog);
+            }
         }
 
         if (TeamMember::count() === 0) {

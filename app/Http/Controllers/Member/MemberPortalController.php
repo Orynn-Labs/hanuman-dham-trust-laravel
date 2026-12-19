@@ -79,8 +79,12 @@ class MemberPortalController extends Controller
         $profile = $request->user()->memberProfile;
         abort_unless($profile && $profile->id_card_status === 'issued', 404, 'ID Card has not been issued yet.');
 
-        return $documents->idCardPdf($profile)
-            ->download("ID-Card-{$profile->membership_number}.pdf");
+        $pdf = $documents->idCardPdf($profile);
+        $filename = "ID-Card-{$profile->membership_number}.pdf";
+
+        return $request->boolean('preview')
+            ? $pdf->stream($filename)
+            : $pdf->download($filename);
     }
 
     public function appointmentLetters(Request $request): Response

@@ -11,7 +11,11 @@ import type { SharedPageProps } from "@/types/trust";
 
 export default function Contact() {
   const { props } = usePage<SharedPageProps>();
+  const branding = props.siteSettings?.branding_media;
+  const identity = props.siteSettings?.trust_identity;
+  const copy = props.siteSettings?.pages_copy?.contact;
   const mapLocation = props.siteSettings?.map_location;
+
   const directionsUrl =
     mapLocation?.directions_url || TRUST_INFO.address.mapsQueryUrl;
   const embedUrl =
@@ -26,13 +30,14 @@ export default function Contact() {
         <Reveal>
           <div className="max-w-3xl">
             <span className="text-xs font-bold uppercase tracking-widest text-primary">
-              Visit &amp; Volunteer
+              {copy?.kicker || "Visit & Volunteer"}
             </span>
             <h1 className="mt-2 font-serif text-3xl sm:text-5xl font-bold text-maroon leading-tight">
-              Connect With the Dham
+              {copy?.heading || "Connect With the Dham"}
             </h1>
             <p className="mt-4 text-base sm:text-lg text-muted leading-relaxed">
-              Whether you wish to visit for Darshan, join our volunteer seva team, or inquire about sponsoring a Bhandara or welfare drive, we welcome you warmly.
+              {copy?.subtitle ||
+                "Whether you wish to visit for Darshan, join our volunteer seva team, or inquire about sponsoring a Bhandara or welfare drive, we welcome you warmly."}
             </p>
           </div>
         </Reveal>
@@ -43,8 +48,8 @@ export default function Contact() {
               <div className="overflow-hidden rounded-3xl border border-border bg-surface/75">
                 <div className="relative aspect-[16/9] w-full bg-surface">
                   <AppImage
-                    src={APP_ASSETS.banners.contact.src}
-                    alt={APP_ASSETS.banners.contact.alt}
+                    src={branding?.contact_banner_path || APP_ASSETS.banners.contact.src}
+                    alt={branding?.contact_banner_alt || APP_ASSETS.banners.contact.alt}
                     width={APP_ASSETS.banners.contact.width}
                     height={APP_ASSETS.banners.contact.height}
                     className="h-full w-full object-cover"
@@ -59,29 +64,32 @@ export default function Contact() {
                       <div className="flex items-start gap-3">
                         <MapPin className="h-5 w-5 text-primary shrink-0 mt-0.5" aria-hidden="true" />
                         <address className="not-italic leading-relaxed">
-                          <strong>{TRUST_INFO.name}</strong>
+                          <strong>{identity?.name || TRUST_INFO.name}</strong>
                           <br />
-                          {TRUST_INFO.address.street}, {TRUST_INFO.address.locality}
+                          {identity?.address_street || TRUST_INFO.address.street},{" "}
+                          {identity?.address_locality || TRUST_INFO.address.locality}
                           <br />
-                          {TRUST_INFO.address.state}, {TRUST_INFO.address.country} - {TRUST_INFO.address.postalCode}
+                          {identity?.address_state || TRUST_INFO.address.state},{" "}
+                          {identity?.address_country || TRUST_INFO.address.country} -{" "}
+                          {identity?.address_postal_code || TRUST_INFO.address.postalCode}
                         </address>
                       </div>
                       <div className="flex items-center gap-3">
                         <Phone className="h-5 w-5 text-primary shrink-0" aria-hidden="true" />
-                        <span>{TRUST_INFO.contact.phone}</span>
+                        <span>{identity?.phone || TRUST_INFO.contact.phone}</span>
                       </div>
                       <div className="flex items-center gap-3">
                         <Mail className="h-5 w-5 text-primary shrink-0" aria-hidden="true" />
                         <a
-                          href={`mailto:${TRUST_INFO.contact.email}`}
+                          href={`mailto:${identity?.email || TRUST_INFO.contact.email}`}
                           className="font-medium text-primary hover:underline"
                         >
-                          {TRUST_INFO.contact.email}
+                          {identity?.email || TRUST_INFO.contact.email}
                         </a>
                       </div>
                       <div className="flex items-center gap-3">
                         <Clock className="h-5 w-5 text-primary shrink-0" aria-hidden="true" />
-                        <span>{TRUST_INFO.contact.officeHours}</span>
+                        <span>{identity?.office_hours || TRUST_INFO.contact.officeHours}</span>
                       </div>
                     </div>
 
@@ -98,7 +106,7 @@ export default function Contact() {
                       rel="noopener noreferrer"
                       className="mt-5 inline-flex items-center gap-2 rounded-full border border-maroon/20 bg-white px-5 py-2.5 text-xs font-semibold text-maroon hover:border-primary/40 transition-colors"
                     >
-                      Open Bareilly Location in Google Maps
+                      Open Location in Google Maps
                       <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                     </a>
                   </div>
@@ -114,7 +122,7 @@ export default function Contact() {
                   Volunteer or Send an Inquiry
                 </h2>
                 <p className="text-sm text-muted mb-6">
-                  Fill out the form below to connect with our Madhinath seva coordinators. Automated confirmation &amp; admin notification emails are sent on submission.
+                  Fill out the form below to connect with our seva coordinators. Automated confirmation &amp; admin notification emails are sent on submission.
                 </p>
                 <ContactForm />
               </div>
@@ -127,10 +135,10 @@ export default function Contact() {
           <div className="px-6 py-4 bg-surface/70 border-b border-border flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="font-serif text-lg font-bold text-maroon">
-                Google Map Location — Madhinath, Bareilly
+                Google Map Location — {identity?.address_locality || "Madhinath, Bareilly"}
               </h2>
               <p className="text-xs text-muted">
-                {mapLocation?.landmark || TRUST_INFO.address.full}
+                {mapLocation?.landmark || identity?.address_full || TRUST_INFO.address.full}
               </p>
             </div>
             <a

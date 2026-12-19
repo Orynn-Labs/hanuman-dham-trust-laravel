@@ -9,6 +9,9 @@ export default function MembershipApply() {
   const { props } = usePage<SharedPageProps>();
   const errors = (props.errors ?? {}) as Record<string, string>;
   const flashSuccess = props.flash?.success;
+  const copy = props.siteSettings?.pages_copy?.membership;
+  const programList =
+    props.programs && props.programs.length > 0 ? props.programs : PROGRAMS;
 
   const [form, setForm] = useState({
     name: "",
@@ -77,13 +80,14 @@ export default function MembershipApply() {
       <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 space-y-10">
         <div className="max-w-3xl">
           <span className="text-xs font-bold uppercase tracking-widest text-primary">
-            Join Hanuman Dham Trust
+            {copy?.kicker || "Join Hanuman Dham Trust"}
           </span>
           <h1 className="mt-2 font-serif text-3xl sm:text-5xl font-bold text-maroon leading-tight">
-            Membership Application Form
+            {copy?.heading || "Membership Application Form"}
           </h1>
           <p className="mt-4 text-base sm:text-lg text-muted leading-relaxed">
-            Apply to become an official Member or Seva Volunteer. Once approved by Trust Administration, you receive Member Portal access, a ready-made QR-verified ID Card, and official Notices.
+            {copy?.subtitle ||
+              "Apply to become an official Member or Seva Volunteer. Once approved by Trust Administration, you receive Member Portal access, a ready-made QR-verified ID Card, and official Notices."}
           </p>
         </div>
 
@@ -167,7 +171,7 @@ export default function MembershipApply() {
                   }
                   className="w-full rounded-xl border border-border bg-white px-4 py-2.5 text-sm focus:border-primary focus:outline-none"
                 >
-                  {PROGRAMS.map((p) => (
+                  {programList.map((p) => (
                     <option key={p.slug} value={p.title}>
                       {p.title}
                     </option>

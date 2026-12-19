@@ -187,7 +187,9 @@ class MemberManagementController extends Controller
 
         $mailService->sendMembershipApprovedEmail($user, $profile, $tempPassword);
 
-        return back()->with('success', "Member {$user->name} added and ready-made ID card {$profile->membership_number} issued.");
+        return back()
+            ->with('success', "Member {$user->name} added and ready-made ID card {$profile->membership_number} issued.")
+            ->with('issued_profile_id', $profile->id);
     }
 
     public function issueIdCard(
@@ -210,7 +212,9 @@ class MemberManagementController extends Controller
 
         $mailService->sendIdCardIssuedEmail($profile);
 
-        return back()->with('success', "ID Card ({$profile->membership_number}) issued and emailed to member.");
+        return back()
+            ->with('success', "ID Card ({$profile->membership_number}) issued and emailed to member.")
+            ->with('issued_profile_id', $profile->id);
     }
 
     public function toggleMemberStatus(MemberProfile $profile): RedirectResponse
@@ -222,10 +226,14 @@ class MemberManagementController extends Controller
         return back()->with('success', "Member {$profile->membership_number} status changed to {$newStatus}.");
     }
 
-    public function downloadIdCardPdf(MemberProfile $profile, DocumentService $documents): HttpResponse
+    public function downloadIdCardPdf(Request $request, MemberProfile $profile, DocumentService $documents): HttpResponse
     {
-        return $documents->idCardPdf($profile)
-            ->download("ID-Card-{$profile->membership_number}.pdf");
+        $pdf = $documents->idCardPdf($profile);
+        $filename = "ID-Card-{$profile->membership_number}.pdf";
+
+        return $request->boolean('preview')
+            ? $pdf->stream($filename)
+            : $pdf->download($filename);
     }
 
     public function appointmentLetters(): Response

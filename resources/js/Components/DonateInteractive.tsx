@@ -34,6 +34,8 @@ export function DonateInteractive({
 }: DonateInteractiveProps) {
   const { props } = usePage<SharedPageProps>();
   const donationSettings = props.siteSettings?.donation_settings;
+  const programList =
+    props.programs && props.programs.length > 0 ? props.programs : PROGRAMS;
   const user = props.auth?.user;
 
   const [amount, setAmount] = useState<number>(
@@ -204,7 +206,7 @@ export function DonateInteractive({
             <option value="General Trust Fund (Seva & Welfare)">
               General Trust Fund (Seva &amp; Welfare)
             </option>
-            {PROGRAMS.map((program) => (
+            {programList.map((program) => (
               <option key={program.slug} value={program.title}>
                 {program.title}
               </option>

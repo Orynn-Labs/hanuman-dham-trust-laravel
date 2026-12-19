@@ -1,7 +1,7 @@
-import { Head, router } from "@inertiajs/react";
+import { Head, router, usePage } from "@inertiajs/react";
 import { Calendar } from "lucide-react";
 import { AppLayout } from "@/Layouts/AppLayout";
-import type { VideoItem } from "@/types/trust";
+import type { SharedPageProps, VideoItem } from "@/types/trust";
 
 interface VideosIndexProps {
   videos: VideoItem[];
@@ -14,6 +14,8 @@ export default function VideosIndex({
   categories,
   selectedCategory,
 }: VideosIndexProps) {
+  const { props } = usePage<SharedPageProps>();
+  const copy = props.siteSettings?.pages_copy?.videos;
   const selectCategory = (cat: string) => {
     router.get(
       "/videos",
@@ -29,13 +31,14 @@ export default function VideosIndex({
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 space-y-10">
         <div className="max-w-3xl">
           <span className="text-xs font-bold uppercase tracking-widest text-primary">
-            Satsang, Aarti &amp; Seva Clips
+            {copy?.kicker || "Satsang, Aarti & Seva Clips"}
           </span>
           <h1 className="mt-2 font-serif text-3xl sm:text-5xl font-bold text-maroon leading-tight">
-            YouTube Video Library
+            {copy?.heading || "YouTube Video Library"}
           </h1>
           <p className="mt-4 text-base sm:text-lg text-muted leading-relaxed">
-            Watch Hanuman Chalisa recitations, Sundarkand Path, Bhajan Sandhya, and community welfare highlights.
+            {copy?.subtitle ||
+              "Watch Hanuman Chalisa recitations, Sundarkand Path, Bhajan Sandhya, and community welfare highlights."}
           </p>
         </div>
 

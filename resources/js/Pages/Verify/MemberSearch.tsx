@@ -41,6 +41,7 @@ export default function MemberSearch({
 }: MemberSearchProps) {
   const { props } = usePage<SharedPageProps>();
   const errors = (props.errors ?? {}) as Record<string, string>;
+  const copy = props.siteSettings?.pages_copy?.verification;
 
   const [membershipNumber, setMembershipNumber] = useState(
     filters.membership_number || ""
@@ -85,10 +86,11 @@ export default function MemberSearch({
           <div className="text-center mb-8">
             <span className="inline-flex items-center gap-2 rounded-full bg-maroon px-5 py-1.5 text-sm font-bold tracking-wide text-amber-100 shadow-xs border border-amber-500/40">
               <ShieldCheck className="h-4 w-4 text-amber-400" aria-hidden="true" />
-              Member Verification
+              {copy?.heading || "Member Verification"}
             </span>
             <p className="mt-3 text-sm text-muted">
-              Verify an official Shri Rameshwar Hanuman Dham Mandir Trust Member ID Card using the Membership ID Number and Date of Birth.
+              {copy?.subtitle ||
+                "Verify an official Shri Rameshwar Hanuman Dham Mandir Trust Member ID Card using the Membership ID Number and Date of Birth."}
             </p>
           </div>
 

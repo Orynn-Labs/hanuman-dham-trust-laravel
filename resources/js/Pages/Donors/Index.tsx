@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { Head, Link, router } from "@inertiajs/react";
+import { Head, Link, router, usePage } from "@inertiajs/react";
 import { Heart, Search, ShieldCheck } from "lucide-react";
 import { AppLayout } from "@/Layouts/AppLayout";
-import type { DonorItem } from "@/types/trust";
+import type { DonorItem, SharedPageProps } from "@/types/trust";
 
 interface DonorsIndexProps {
   donors: DonorItem[];
@@ -23,6 +23,8 @@ export default function DonorsIndex({
   filters,
   stats,
 }: DonorsIndexProps) {
+  const { props } = usePage<SharedPageProps>();
+  const copy = props.siteSettings?.pages_copy?.donors;
   const [search, setSearch] = useState(filters.search);
   const [cause, setCause] = useState(filters.cause);
 
@@ -45,13 +47,14 @@ export default function DonorsIndex({
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div className="max-w-2xl">
             <span className="text-xs font-bold uppercase tracking-widest text-primary">
-              Gratitude &amp; Public Transparency
+              {copy?.kicker || "Gratitude & Public Transparency"}
             </span>
             <h1 className="mt-2 font-serif text-3xl sm:text-5xl font-bold text-maroon leading-tight">
-              List of Donors &amp; Seva Supporters
+              {copy?.heading || "List of Donors & Seva Supporters"}
             </h1>
             <p className="mt-4 text-base sm:text-lg text-muted leading-relaxed">
-              With heartfelt gratitude to devotees and patrons whose verified online and cash contributions sustain daily Mandir worship and charitable seva.
+              {copy?.subtitle ||
+                "With heartfelt gratitude to devotees and patrons whose verified online and cash contributions sustain daily Mandir worship and charitable seva."}
             </p>
           </div>
           <div className="flex flex-wrap gap-4">
