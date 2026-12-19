@@ -3,15 +3,32 @@ import { useForm, usePage } from "@inertiajs/react";
 import { CheckCircle2, Send } from "lucide-react";
 import { TRUST_INFO } from "@/data/trust";
 
-export function ContactForm() {
+const INTEREST_OPTIONS = [
+  "Volunteer for Seva / Bhandara",
+  "Sponsor a Pooja / Annadan",
+  "Donation Receipt Inquiry (u/s 354)",
+  "File a Complaint / Grievance",
+  "General Mandir Inquiry",
+];
+
+interface ContactFormProps {
+  initialInterest?: string;
+}
+
+export function ContactForm({ initialInterest }: ContactFormProps) {
   const { props } = usePage<{ flash?: { success?: string } }>();
   const [submittedVisible, setSubmittedVisible] = useState(false);
+
+  const defaultInterest =
+    initialInterest && INTEREST_OPTIONS.includes(initialInterest)
+      ? initialInterest
+      : "Volunteer for Seva / Bhandara";
 
   const { data, setData, post, processing, errors, reset } = useForm({
     name: "",
     phone: "",
     email: "",
-    interest: "Volunteer for Seva / Bhandara",
+    interest: defaultInterest,
     message: "",
   });
 
@@ -62,7 +79,8 @@ export function ContactForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <form onSubmit={handleSubmit} className="flex-1 flex flex-col justify-between gap-5">
+      <div className="flex-1 flex flex-col gap-5">
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <div>
           <label
@@ -139,15 +157,14 @@ export function ContactForm() {
             onChange={(e) => setData("interest", e.target.value)}
             className="w-full rounded-xl border border-border bg-white px-4 py-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           >
-            <option>Volunteer for Seva / Bhandara</option>
-            <option>Sponsor a Pooja / Annadan</option>
-            <option>Donation Receipt Inquiry (u/s 354)</option>
-            <option>General Mandir Inquiry</option>
+            {INTEREST_OPTIONS.map((option) => (
+              <option key={option}>{option}</option>
+            ))}
           </select>
         </div>
       </div>
 
-      <div>
+      <div className="flex-1 flex flex-col">
         <label
           htmlFor="contact-message"
           className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5"
@@ -156,26 +173,29 @@ export function ContactForm() {
         </label>
         <textarea
           id="contact-message"
-          rows={4}
+          rows={5}
           required
           value={data.message}
           onChange={(e) => setData("message", e.target.value)}
           placeholder="How would you like to connect or volunteer with the Trust?"
-          className="w-full rounded-xl border border-border bg-white px-4 py-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+          className="w-full flex-1 min-h-[140px] rounded-xl border border-border bg-white px-4 py-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
         />
         {errors.message && (
           <p className="mt-1 text-xs text-red-700">{errors.message}</p>
         )}
       </div>
+      </div>
 
-      <button
-        type="submit"
-        disabled={processing}
-        className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-7 py-3.5 text-sm font-bold text-white shadow-sm hover:bg-primary-hover transition-colors disabled:opacity-60 cursor-pointer"
-      >
-        <Send className="h-4 w-4" aria-hidden="true" />
-        {processing ? "Sending..." : "Submit Inquiry"}
-      </button>
+      <div>
+        <button
+          type="submit"
+          disabled={processing}
+          className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-7 py-3.5 text-sm font-bold text-white shadow-sm hover:bg-primary-hover transition-colors disabled:opacity-60 cursor-pointer"
+        >
+          <Send className="h-4 w-4" aria-hidden="true" />
+          {processing ? "Sending..." : "Submit Inquiry"}
+        </button>
+      </div>
     </form>
   );
 }

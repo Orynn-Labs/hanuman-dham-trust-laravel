@@ -16,7 +16,7 @@ export function Footer() {
 
   return (
     <footer className="bg-maroon text-amber-50 border-t border-amber-900/40">
-      <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl px-4 pt-14 pb-24 sm:px-6 sm:pb-20 lg:px-8">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-4">
             <div className="flex items-center gap-3">
@@ -103,24 +103,10 @@ export function Footer() {
 
           <div>
             <h3 className="font-serif text-base font-semibold text-white mb-4">
-              Portals &amp; Daily Darshan
+              Daily Darshan &amp; Aarti
             </h3>
-            <div className="mb-4 flex flex-wrap gap-2">
-              <Link
-                href="/member/login"
-                className="rounded-full bg-amber-500 px-3.5 py-1.5 text-xs font-bold text-stone-950 hover:bg-amber-400 transition-colors"
-              >
-                Member Login
-              </Link>
-              <Link
-                href="/admin/login"
-                className="rounded-full border border-amber-500/50 px-3.5 py-1.5 text-xs font-semibold text-amber-100 hover:bg-amber-900/60 transition-colors"
-              >
-                Admin Login
-              </Link>
-            </div>
             <ul className="space-y-2.5 text-sm text-amber-100/80">
-              {darshanSlots.slice(0, 3).map((slot) => (
+              {darshanSlots.slice(0, 4).map((slot) => (
                 <li key={slot.label} className="flex items-start gap-2">
                   <Clock
                     className="h-4 w-4 text-amber-400 mt-0.5 shrink-0"

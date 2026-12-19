@@ -593,4 +593,29 @@ class TrustPortalExpansionTest extends TestCase
                 ->where('programData.title', 'Community Water Kiosk Seva')
             );
     }
+
+    public function test_contact_page_supports_prefilled_complaint_interest_and_submission(): void
+    {
+        Mail::fake();
+
+        $this->get('/contact?interest=File+a+Complaint+%2F+Grievance')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Contact')
+                ->where('initialInterest', 'File a Complaint / Grievance')
+            );
+
+        $this->post('/contact', [
+            'name' => 'Suresh Verma',
+            'phone' => '+91 98111 22233',
+            'email' => 'suresh@example.com',
+            'interest' => 'File a Complaint / Grievance',
+            'message' => 'Requesting follow-up regarding drinking water tap near east gate.',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('inquiries', [
+            'email' => 'suresh@example.com',
+            'interest' => 'File a Complaint / Grievance',
+        ]);
+    }
 }

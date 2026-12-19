@@ -206,12 +206,12 @@ export default function AdminContentSettings({
   };
 
   return (
-    <PortalLayout portal="admin" title="Sanity-Style Content Studio">
-      <Head title="Content Studio (CMS)" />
+    <PortalLayout portal="admin" title="Content Studio">
+      <Head title="Content Studio" />
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         {/* Left Studio Document List */}
-        <aside className="lg:col-span-4 rounded-3xl border border-border bg-white p-3 space-y-1 shadow-xs">
+        <aside className="lg:col-span-4 h-full rounded-3xl border border-border bg-white p-3 flex flex-col space-y-1 shadow-xs">
           <div className="px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-primary">
             Content Documents
           </div>
@@ -252,7 +252,7 @@ export default function AdminContentSettings({
         {/* Right Live Schema Editor */}
         <form
           onSubmit={publishSection}
-          className="lg:col-span-8 rounded-3xl border border-border bg-white p-6 sm:p-8 space-y-6 shadow-xs"
+          className="lg:col-span-8 h-full rounded-3xl border border-border bg-white p-6 sm:p-8 space-y-6 shadow-xs"
         >
           <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-border">
             <div>

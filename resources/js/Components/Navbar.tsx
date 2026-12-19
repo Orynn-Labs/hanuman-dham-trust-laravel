@@ -1,7 +1,16 @@
 import { useEffect, useState } from "react";
-import { Link, usePage } from "@inertiajs/react";
+import { Link, router, usePage } from "@inertiajs/react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ChevronDown, Heart, LogIn, Menu, ShieldCheck, X } from "lucide-react";
+import {
+  ChevronDown,
+  Heart,
+  LogIn,
+  LogOut,
+  Menu,
+  ShieldCheck,
+  UserPlus,
+  X,
+} from "lucide-react";
 import { TRUST_INFO } from "@/data/trust";
 import { TrustEmblem } from "./TrustEmblem";
 import type { SharedPageProps } from "@/types/trust";
@@ -76,21 +85,49 @@ export function Navbar() {
         </div>
         <div className="flex items-center gap-3 text-[11px] font-semibold">
           {user ? (
-            <Link
-              href={user.role === "admin" ? "/admin" : "/member"}
-              className="inline-flex items-center gap-1 text-amber-300 hover:text-white"
-            >
-              <ShieldCheck className="h-3.5 w-3.5" />
-              {user.role === "admin" ? "Admin Console" : "Member Portal"}
-            </Link>
+            <>
+              <Link
+                href={user.role === "admin" ? "/admin" : "/member"}
+                className="inline-flex items-center gap-1 text-amber-300 hover:text-white"
+              >
+                <ShieldCheck className="h-3.5 w-3.5" />
+                {user.role === "admin" ? "Admin Console" : "Member Portal"}
+              </Link>
+              <span className="opacity-40">|</span>
+              <button
+                type="button"
+                onClick={() => router.post("/logout")}
+                aria-label="Logout"
+                className="inline-flex items-center gap-1 text-amber-100 hover:text-white transition-colors cursor-pointer"
+              >
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                Logout
+              </button>
+            </>
           ) : (
             <>
-              <Link href="/member/login" className="hover:text-white transition-colors">
+              <Link
+                href="/member/login"
+                className="inline-flex items-center gap-1 hover:text-white transition-colors"
+              >
+                <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
                 Member Login
               </Link>
               <span className="opacity-40">|</span>
-              <Link href="/admin/login" className="hover:text-white transition-colors">
+              <Link
+                href="/admin/login"
+                className="inline-flex items-center gap-1 hover:text-white transition-colors"
+              >
+                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                 Admin Login
+              </Link>
+              <span className="opacity-40">|</span>
+              <Link
+                href="/membership"
+                className="inline-flex items-center gap-1 text-amber-300 hover:text-white transition-colors"
+              >
+                <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                Sign Up
               </Link>
             </>
           )}
@@ -255,22 +292,56 @@ export function Navbar() {
                 </div>
               ))}
               <div className="pt-2 border-t border-border flex flex-wrap gap-2">
-                <Link
-                  href="/member/login"
-                  onClick={() => setMobileOpen(false)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-4 py-2 text-xs font-semibold text-maroon"
-                >
-                  <LogIn className="h-3.5 w-3.5" />
-                  Member Login
-                </Link>
-                <Link
-                  href="/admin/login"
-                  onClick={() => setMobileOpen(false)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-4 py-2 text-xs font-semibold text-maroon"
-                >
-                  <ShieldCheck className="h-3.5 w-3.5" />
-                  Admin Login
-                </Link>
+                {user ? (
+                  <>
+                    <Link
+                      href={user.role === "admin" ? "/admin" : "/member"}
+                      onClick={() => setMobileOpen(false)}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-4 py-2 text-xs font-semibold text-maroon"
+                    >
+                      <ShieldCheck className="h-3.5 w-3.5" />
+                      {user.role === "admin" ? "Admin Console" : "Member Portal"}
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileOpen(false);
+                        router.post("/logout");
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-maroon px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+                    >
+                      <LogOut className="h-3.5 w-3.5" />
+                      Logout
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <Link
+                      href="/member/login"
+                      onClick={() => setMobileOpen(false)}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-4 py-2 text-xs font-semibold text-maroon"
+                    >
+                      <LogIn className="h-3.5 w-3.5" />
+                      Member Login
+                    </Link>
+                    <Link
+                      href="/admin/login"
+                      onClick={() => setMobileOpen(false)}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-4 py-2 text-xs font-semibold text-maroon"
+                    >
+                      <ShieldCheck className="h-3.5 w-3.5" />
+                      Admin Login
+                    </Link>
+                    <Link
+                      href="/membership"
+                      onClick={() => setMobileOpen(false)}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-white"
+                    >
+                      <UserPlus className="h-3.5 w-3.5" />
+                      Sign Up
+                    </Link>
+                  </>
+                )}
               </div>
             </div>
           </motion.div>

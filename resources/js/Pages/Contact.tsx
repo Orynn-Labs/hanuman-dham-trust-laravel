@@ -9,7 +9,11 @@ import { ContactForm } from "@/Components/ContactForm";
 import { SocialLinks } from "@/Components/SocialLinks";
 import type { SharedPageProps } from "@/types/trust";
 
-export default function Contact() {
+interface ContactPageProps {
+  initialInterest?: string;
+}
+
+export default function Contact({ initialInterest }: ContactPageProps) {
   const { props } = usePage<SharedPageProps>();
   const branding = props.siteSettings?.branding_media;
   const identity = props.siteSettings?.trust_identity;
@@ -42,11 +46,11 @@ export default function Contact() {
           </div>
         </Reveal>
 
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
-          <div className="lg:col-span-5 space-y-6">
-            <Reveal>
-              <div className="overflow-hidden rounded-3xl border border-border bg-surface/75">
-                <div className="relative aspect-[16/9] w-full bg-surface">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-stretch">
+          <div className="lg:col-span-5 flex flex-col">
+            <Reveal className="flex-1 flex flex-col">
+              <div className="flex-1 flex flex-col overflow-hidden rounded-3xl border border-border bg-surface/75">
+                <div className="relative aspect-[16/9] w-full bg-surface shrink-0">
                   <AppImage
                     src={branding?.contact_banner_path || APP_ASSETS.banners.contact.src}
                     alt={branding?.contact_banner_alt || APP_ASSETS.banners.contact.alt}
@@ -55,7 +59,7 @@ export default function Contact() {
                     className="h-full w-full object-cover"
                   />
                 </div>
-                <div className="p-6 sm:p-8 space-y-6">
+                <div className="p-6 sm:p-8 flex-1 flex flex-col justify-between space-y-6">
                   <div>
                     <h2 className="font-serif text-xl font-bold text-maroon">
                       Mandir &amp; Registered Office
@@ -115,16 +119,16 @@ export default function Contact() {
             </Reveal>
           </div>
 
-          <div className="lg:col-span-7">
-            <Reveal delay={0.1}>
-              <div className="rounded-3xl border border-border bg-white p-6 sm:p-8 shadow-sm">
+          <div className="lg:col-span-7 flex flex-col">
+            <Reveal delay={0.1} className="flex-1 flex flex-col">
+              <div className="flex-1 flex flex-col rounded-3xl border border-border bg-white p-6 sm:p-8 shadow-sm">
                 <h2 className="font-serif text-2xl font-bold text-maroon mb-2">
                   Volunteer or Send an Inquiry
                 </h2>
                 <p className="text-sm text-muted mb-6">
                   Fill out the form below to connect with our seva coordinators. Automated confirmation &amp; admin notification emails are sent on submission.
                 </p>
-                <ContactForm />
+                <ContactForm initialInterest={initialInterest} />
               </div>
             </Reveal>
           </div>

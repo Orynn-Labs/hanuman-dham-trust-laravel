@@ -138,10 +138,10 @@ export default function Transparency() {
         </section>
 
         {/* Commitments */}
-        <section className="mt-14 grid grid-cols-1 gap-8 lg:grid-cols-12">
-          <div className="lg:col-span-7">
-            <Reveal>
-              <div className="rounded-2xl border border-border bg-white p-6 sm:p-8 h-full">
+        <section className="mt-14 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-stretch">
+          <div className="lg:col-span-7 flex flex-col">
+            <Reveal className="flex-1 flex flex-col">
+              <div className="flex-1 rounded-2xl border border-border bg-white p-6 sm:p-8">
                 <h2 className="font-serif text-2xl font-bold text-maroon mb-4">
                   Statutory Conditions &amp; Commitments
                 </h2>
@@ -163,9 +163,9 @@ export default function Transparency() {
             </Reveal>
           </div>
 
-          <div className="lg:col-span-5">
-            <Reveal delay={0.1}>
-              <div className="rounded-2xl border border-border bg-surface/70 p-6 sm:p-8 h-full flex flex-col justify-between">
+          <div className="lg:col-span-5 flex flex-col">
+            <Reveal delay={0.1} className="flex-1 flex flex-col">
+              <div className="flex-1 rounded-2xl border border-border bg-surface/70 p-6 sm:p-8 flex flex-col justify-between">
                 <div>
                   <FileText
                     className="h-8 w-8 text-primary mb-4"

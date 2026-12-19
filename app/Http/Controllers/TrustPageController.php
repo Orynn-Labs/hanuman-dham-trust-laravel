@@ -29,7 +29,7 @@ class TrustPageController extends Controller
         $recentActivities = Activity::where('is_published', true)
             ->when($latestActivity, fn ($q) => $q->where('id', '!=', $latestActivity->id))
             ->orderByDesc('activity_date')
-            ->take(3)
+            ->take(4)
             ->get();
 
         $upcomingEvents = Event::where('status', 'upcoming')
@@ -216,7 +216,9 @@ class TrustPageController extends Controller
 
     public function contact(Request $request): Response
     {
-        return Inertia::render('Contact')->withViewData([
+        return Inertia::render('Contact', [
+            'initialInterest' => $request->string('interest')->toString() ?: 'Volunteer for Seva / Bhandara',
+        ])->withViewData([
             'seo' => $this->seo(
                 $request,
                 'Contact & Visit Mandir | '.TrustCatalog::SHORT_NAME,

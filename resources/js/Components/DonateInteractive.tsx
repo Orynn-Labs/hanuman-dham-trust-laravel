@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { router, usePage } from "@inertiajs/react";
-import { Check, Copy, Heart, ShieldCheck } from "lucide-react";
+import { Link, router, usePage } from "@inertiajs/react";
+import { Check, Copy, FileCheck2, Heart, ShieldCheck } from "lucide-react";
 import { TRUST_INFO } from "@/data/trust";
 import { PROGRAMS } from "@/data/programs";
 import type { SharedPageProps } from "@/types/trust";
@@ -111,9 +111,9 @@ export function DonateInteractive({
     donationSettings?.ifsc_code || TRUST_INFO.donationDetails.ifscCode;
 
   return (
-    <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-stretch">
       {/* Left: Seva Amount, Cause & Donor Info for Section 354(4) Receipt */}
-      <div className="lg:col-span-7 rounded-3xl border border-border bg-white p-6 sm:p-8 shadow-sm space-y-6">
+      <div className="lg:col-span-7 flex flex-col rounded-3xl border border-border bg-white p-6 sm:p-8 shadow-sm space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-border">
           <div>
             <h2 className="font-serif text-2xl font-bold text-maroon">
@@ -329,8 +329,8 @@ export function DonateInteractive({
         </div>
       </div>
 
-      {/* Right: Direct Transfer & Tax Exemption Info */}
-      <div className="lg:col-span-5 space-y-6">
+      {/* Right: Direct Transfer, Tax Exemption & Cash Receipt Info */}
+      <div className="lg:col-span-5 flex flex-col gap-6">
         <div className="rounded-3xl border border-border bg-surface/80 p-6 sm:p-8">
           <h2 className="font-serif text-xl font-bold text-maroon">
             Direct UPI &amp; Bank Transfer
@@ -401,6 +401,28 @@ export function DonateInteractive({
                 ) valid from <strong>{TRUST_INFO.legal.validityPeriod}</strong>. Both online and cash donations receive official serialized receipts.
               </p>
             </div>
+          </div>
+        </div>
+
+        <div className="flex-1 flex flex-col justify-between rounded-3xl border border-border bg-white p-6 sm:p-7 shadow-xs">
+          <div className="flex items-start gap-3">
+            <FileCheck2 className="h-6 w-6 text-primary shrink-0 mt-0.5" aria-hidden="true" />
+            <div>
+              <h3 className="font-serif text-lg font-bold text-maroon">
+                Cash Offerings &amp; Instant Receipts
+              </h3>
+              <p className="mt-2 text-xs sm:text-sm text-muted leading-relaxed">
+                Visiting the Dham in person at 181, Madhinath, Bareilly? Cash and cheque offerings submitted at the Trust office receive an instant QR-verified Cash Donation Receipt and automated email copy.
+              </p>
+            </div>
+          </div>
+          <div className="mt-5 pt-4 border-t border-border flex flex-wrap items-center justify-between gap-3 text-xs">
+            <Link href="/donors" className="font-semibold text-primary hover:underline">
+              View Public List of Donors →
+            </Link>
+            <Link href="/transparency" className="font-semibold text-maroon hover:underline">
+              Compliance &amp; 354(4) →
+            </Link>
           </div>
         </div>
       </div>

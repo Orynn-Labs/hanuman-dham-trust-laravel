@@ -2,6 +2,7 @@ import { ReactNode, useEffect } from "react";
 import { APP_THEME, getThemeCssVariables } from "@/config/theme";
 import { Navbar } from "@/Components/Navbar";
 import { Footer } from "@/Components/Footer";
+import { FloatingActions } from "@/Components/FloatingActions";
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -33,6 +34,7 @@ export function AppLayout({ children }: AppLayoutProps) {
         {children}
       </main>
       <Footer />
+      <FloatingActions />
     </div>
   );
 }

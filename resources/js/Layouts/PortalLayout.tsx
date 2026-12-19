@@ -80,6 +80,7 @@ export function PortalLayout({ children, portal, title }: PortalLayoutProps) {
   ];
 
   const links = portal === "admin" ? adminLinks : memberLinks;
+  const currentPath = url.split("?")[0].replace(/\/+$/, "") || "/";
 
   const handleLogout = () => {
     router.post("/logout");
@@ -129,8 +130,8 @@ export function PortalLayout({ children, portal, title }: PortalLayoutProps) {
             const Icon = item.icon;
             const active =
               item.href === `/${portal}`
-                ? url === item.href
-                : url.startsWith(item.href);
+                ? currentPath === item.href
+                : currentPath === item.href || currentPath.startsWith(`${item.href}/`);
 
             return (
               <Link

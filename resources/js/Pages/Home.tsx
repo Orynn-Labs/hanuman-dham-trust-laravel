@@ -264,8 +264,8 @@ export default function Home({
 
       {/* About NGO + President's Message + Our Objectives */}
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 space-y-14">
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center">
-          <div className="lg:col-span-6 space-y-4">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-stretch">
+          <div className="lg:col-span-6 flex flex-col justify-between space-y-4">
             <span className="text-xs font-bold uppercase tracking-widest text-primary">
               {aboutNgo?.kicker || "About Our NGO & Trust"}
             </span>
@@ -301,8 +301,8 @@ export default function Home({
           </div>
 
           {/* President's Message Card */}
-          <div className="lg:col-span-6">
-            <div className="rounded-3xl border border-amber-300/70 bg-surface/80 p-6 sm:p-8 shadow-sm">
+          <div className="lg:col-span-6 flex flex-col">
+            <div className="flex-1 flex flex-col justify-center rounded-3xl border border-amber-300/70 bg-surface/80 p-6 sm:p-8 shadow-sm">
               <div className="flex items-center gap-4">
                 <img
                   src={presidentMessage?.photo_path || "/images/trust-logo.jpg"}
@@ -422,10 +422,10 @@ export default function Home({
               </Link>
             </div>
 
-            <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
               {latestActivity && (
                 <div className="lg:col-span-6 rounded-3xl border border-border bg-white overflow-hidden shadow-sm flex flex-col">
-                  <div className="relative aspect-[16/9] bg-surface">
+                  <div className="relative h-60 sm:h-64 bg-surface">
                     <img
                       src={latestActivity.image_path || "/images/hero-mandir-banner.jpg"}
                       alt={latestActivity.title}
