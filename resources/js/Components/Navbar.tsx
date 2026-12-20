@@ -77,7 +77,7 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-border/80 bg-background/95 backdrop-blur-md">
-      <div className="bg-maroon text-amber-100 text-xs py-1.5 px-4 flex flex-wrap items-center justify-between gap-2 max-w-7xl mx-auto">
+      <div className="w-full bg-maroon text-amber-100 text-xs py-1.5 px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-2">
         <div className="font-medium tracking-wide">
           <span className="font-devanagari mr-2">
             {identity?.invocation || TRUST_INFO.invocation}
@@ -140,7 +140,7 @@ export function Navbar() {
 
       <nav
         aria-label="Primary Navigation"
-        className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8"
+        className="flex w-full items-center justify-between px-4 py-3 sm:px-6 lg:px-8"
       >
         <Link
           href="/"
