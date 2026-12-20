@@ -1,8 +1,11 @@
+import { useState } from "react";
 import { Head, usePage } from "@inertiajs/react";
 import { Download, Eye, Printer, ShieldAlert } from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
 import { TRUST_INFO } from "@/data/trust";
 import { TrustEmblem } from "@/Components/TrustEmblem";
+import { PdfViewerModal } from "@/Components/PdfViewerModal";
+import { IconActionButton, IconActionLink } from "@/Components/IconActionButton";
 import { useTranslation } from "@/i18n/useTranslation";
 import type { MemberProfileItem, SharedPageProps } from "@/types/trust";
 
@@ -21,6 +24,7 @@ export default function MemberIdCard({
   const { t, locale } = useTranslation();
   const dateLocale = locale === "hi" ? "hi-IN" : "en-IN";
   const user = props.auth?.user;
+  const [showPdfPreview, setShowPdfPreview] = useState(false);
 
   return (
     <PortalLayout portal="member" title="Ready-Made Member ID Card">
@@ -47,16 +51,12 @@ export default function MemberIdCard({
                 {t("Ready-made front & back card with QR verification. Print directly or download PDF.")}
               </p>
             </div>
-            <div className="flex flex-wrap gap-3">
-              <a
-                href="/member/id-card/pdf?preview=1"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-5 py-2.5 text-xs font-semibold text-maroon hover:bg-surface-strong"
-              >
-                <Eye className="h-4 w-4" />
-                {t("Preview PDF")}
-              </a>
+            <div className="flex flex-wrap items-center gap-3">
+              <IconActionButton
+                icon={Eye}
+                label={t("Preview PDF")}
+                onClick={() => setShowPdfPreview(true)}
+              />
               <button
                 type="button"
                 onClick={() => window.print()}
@@ -65,13 +65,12 @@ export default function MemberIdCard({
                 <Printer className="h-4 w-4" />
                 {t("Print Card")}
               </button>
-              <a
+              <IconActionLink
+                icon={Download}
+                label={t("Download PDF")}
                 href="/member/id-card/pdf"
-                className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-xs font-semibold text-white hover:bg-primary-hover"
-              >
-                <Download className="h-4 w-4" />
-                {t("Download PDF")}
-              </a>
+                className="bg-primary text-white hover:bg-primary-hover"
+              />
             </div>
           </div>
 
@@ -203,6 +202,20 @@ export default function MemberIdCard({
           </div>
         </div>
       )}
+
+      <PdfViewerModal
+        document={
+          showPdfPreview && profile
+            ? {
+                title: `${t("Official Identity Card")} (${profile.membership_number})`,
+                subtitle: `${user?.name || ""} • ${profile.designation}`,
+                previewUrl: "/member/id-card/pdf?preview=1",
+                downloadUrl: "/member/id-card/pdf",
+              }
+            : null
+        }
+        onClose={() => setShowPdfPreview(false)}
+      />
     </PortalLayout>
   );
 }

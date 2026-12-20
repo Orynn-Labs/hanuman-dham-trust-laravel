@@ -3,6 +3,7 @@ import { APP_THEME, getThemeCssVariables } from "@/config/theme";
 import { Navbar } from "@/Components/Navbar";
 import { Footer } from "@/Components/Footer";
 import { FloatingActions } from "@/Components/FloatingActions";
+import { FlashToaster } from "@/Components/FlashToaster";
 import { useTranslation } from "@/i18n/useTranslation";
 
 interface AppLayoutProps {
@@ -42,6 +43,7 @@ export function AppLayout({ children }: AppLayoutProps) {
       </main>
       <Footer />
       <FloatingActions />
+      <FlashToaster />
     </div>
   );
 }

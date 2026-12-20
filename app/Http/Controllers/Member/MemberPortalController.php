@@ -105,8 +105,12 @@ class MemberPortalController extends Controller
     ): HttpResponse {
         abort_unless($letter->user_id === $request->user()->id, 403);
 
-        return $documents->appointmentLetterPdf($letter)
-            ->download("Appointment-Letter-{$letter->letter_number}.pdf");
+        $pdf = $documents->appointmentLetterPdf($letter);
+        $filename = "Appointment-Letter-{$letter->letter_number}.pdf";
+
+        return $request->boolean('preview')
+            ? $pdf->stream($filename)
+            : $pdf->download($filename);
     }
 
     public function notices(Request $request): Response
@@ -178,9 +182,12 @@ class MemberPortalController extends Controller
         abort_unless($ownsDonation && $donation->status === 'receipt_issued', 403);
 
         $safeFilename = str_replace('/', '-', (string) $donation->receipt_number);
+        $pdf = $documents->donationReceiptPdf($donation);
+        $filename = "Receipt-{$safeFilename}.pdf";
 
-        return $documents->donationReceiptPdf($donation)
-            ->download("Receipt-{$safeFilename}.pdf");
+        return $request->boolean('preview')
+            ? $pdf->stream($filename)
+            : $pdf->download($filename);
     }
 
     public function profile(Request $request): Response

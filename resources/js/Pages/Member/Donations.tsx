@@ -1,6 +1,9 @@
+import { useState } from "react";
 import { Head, Link } from "@inertiajs/react";
-import { Download, Heart } from "lucide-react";
+import { Download, Eye, Heart } from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
+import { PdfViewerModal, type PdfViewerDocument } from "@/Components/PdfViewerModal";
+import { IconActionButton, IconActionLink } from "@/Components/IconActionButton";
 import { useTranslation } from "@/i18n/useTranslation";
 import type { DonationRecord } from "@/types/trust";
 
@@ -10,6 +13,7 @@ interface MemberDonationsProps {
 
 export default function MemberDonations({ donations }: MemberDonationsProps) {
   const { t } = useTranslation();
+  const [previewDoc, setPreviewDoc] = useState<PdfViewerDocument | null>(null);
   return (
     <PortalLayout portal="member" title="My Donation Receipts">
       <Head title={t("My Donation Receipts")} />
@@ -27,22 +31,22 @@ export default function MemberDonations({ donations }: MemberDonationsProps) {
         </Link>
       </div>
 
-      <div className="rounded-3xl border border-border bg-white overflow-hidden shadow-xs">
+      <div className="rounded-3xl border border-border bg-white shadow-xs">
         {donations.length === 0 ? (
           <div className="p-10 text-center text-sm text-muted">
             {t("No donations recorded under your account email yet.")}
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto lg:overflow-visible">
             <table className="w-full text-left text-sm">
               <thead className="bg-surface text-xs uppercase tracking-wider text-maroon border-b border-border">
                 <tr>
-                  <th className="px-5 py-3.5">{t("Receipt No.")}</th>
+                  <th className="px-5 py-3.5 first:rounded-tl-3xl">{t("Receipt No.")}</th>
                   <th className="px-5 py-3.5">{t("Cause")}</th>
                   <th className="px-5 py-3.5">{t("Mode")}</th>
                   <th className="px-5 py-3.5">{t("Amount")}</th>
                   <th className="px-5 py-3.5">{t("Status")}</th>
-                  <th className="px-5 py-3.5 text-right">{t("PDF Receipt")}</th>
+                  <th className="px-5 py-3.5 text-right last:rounded-tr-3xl">{t("PDF Receipt")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/70">
@@ -73,13 +77,26 @@ export default function MemberDonations({ donations }: MemberDonationsProps) {
                     </td>
                     <td className="px-5 py-3.5 text-right">
                       {d.status === "receipt_issued" ? (
-                        <a
-                          href={`/member/donations/${d.id}/receipt-pdf`}
-                          className="inline-flex items-center gap-1.5 rounded-full bg-maroon px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-primary"
-                        >
-                          <Download className="h-3.5 w-3.5" />
-                          {t("Download PDF")}
-                        </a>
+                        <div className="inline-flex items-center justify-end gap-2">
+                          <IconActionButton
+                            icon={Eye}
+                            label={t("Preview Receipt PDF")}
+                            onClick={() =>
+                              setPreviewDoc({
+                                title: `${t("PDF Receipt")} — ${d.receipt_number || ""}`,
+                                subtitle: `${d.cause} • ₹${d.amount.toLocaleString("en-IN")}`,
+                                previewUrl: `/member/donations/${d.id}/receipt-pdf?preview=1`,
+                                downloadUrl: `/member/donations/${d.id}/receipt-pdf`,
+                              })
+                            }
+                          />
+                          <IconActionLink
+                            icon={Download}
+                            label={t("Download PDF")}
+                            href={`/member/donations/${d.id}/receipt-pdf`}
+                            tooltipAlign="right"
+                          />
+                        </div>
                       ) : (
                         <span className="text-xs text-muted">{t("Awaiting Admin")}</span>
                       )}
@@ -91,6 +108,11 @@ export default function MemberDonations({ donations }: MemberDonationsProps) {
           </div>
         )}
       </div>
+
+      <PdfViewerModal
+        document={previewDoc}
+        onClose={() => setPreviewDoc(null)}
+      />
     </PortalLayout>
   );
 }

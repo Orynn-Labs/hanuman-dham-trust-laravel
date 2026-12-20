@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { TrustEmblem } from "@/Components/TrustEmblem";
 import { LanguageSwitcher } from "@/Components/LanguageSwitcher";
+import { FlashToaster } from "@/Components/FlashToaster";
 import { useTranslation } from "@/i18n/useTranslation";
 import type { SharedPageProps } from "@/types/trust";
 
@@ -47,7 +48,6 @@ export function PortalLayout({ children, portal, title }: PortalLayoutProps) {
   const { t, locale } = useTranslation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const user = props.auth?.user;
-  const flash = props.flash;
 
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -217,25 +217,10 @@ export function PortalLayout({ children, portal, title }: PortalLayoutProps) {
         </header>
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
-          {flash?.success && (
-            <div
-              role="status"
-              className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900"
-            >
-              {flash.success}
-            </div>
-          )}
-          {flash?.error && (
-            <div
-              role="alert"
-              className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm font-medium text-red-900"
-            >
-              {flash.error}
-            </div>
-          )}
           {children}
         </main>
       </div>
+      <FlashToaster />
     </div>
   );
 }

@@ -1,7 +1,9 @@
 import { FormEvent, useState } from "react";
 import { Head, router } from "@inertiajs/react";
-import { Download, FileBadge2 } from "lucide-react";
+import { Download, Eye, FileBadge2 } from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
+import { PdfViewerModal, type PdfViewerDocument } from "@/Components/PdfViewerModal";
+import { IconActionButton, IconActionLink } from "@/Components/IconActionButton";
 import { useTranslation } from "@/i18n/useTranslation";
 import type { AppointmentLetterItem, MemberProfileItem } from "@/types/trust";
 
@@ -21,6 +23,7 @@ export default function AdminAppointmentLetters({
 }: AdminAppointmentLettersProps) {
   const { t, locale } = useTranslation();
   const dateLocale = locale === "hi" ? "hi-IN" : "en-IN";
+  const [previewDoc, setPreviewDoc] = useState<PdfViewerDocument | null>(null);
   const [form, setForm] = useState({
     user_id: members[0]?.id ? String(members[0].id) : "",
     role_title: "",
@@ -131,17 +134,17 @@ export default function AdminAppointmentLetters({
         </button>
       </form>
 
-      <div className="rounded-3xl border border-border bg-white overflow-hidden shadow-xs">
-        <div className="overflow-x-auto">
+      <div className="rounded-3xl border border-border bg-white shadow-xs">
+        <div className="overflow-x-auto lg:overflow-visible">
           <table className="w-full text-left text-sm">
             <thead className="bg-surface text-xs uppercase tracking-wider text-maroon border-b border-border">
               <tr>
-                <th className="px-5 py-3.5">{t("Letter No.")}</th>
+                <th className="px-5 py-3.5 first:rounded-tl-3xl">{t("Letter No.")}</th>
                 <th className="px-5 py-3.5">{t("Member")}</th>
                 <th className="px-5 py-3.5">{t("Role & Committee")}</th>
                 <th className="px-5 py-3.5">{t("Effective")}</th>
                 <th className="px-5 py-3.5">{t("Status")}</th>
-                <th className="px-5 py-3.5 text-right">{t("PDF")}</th>
+                <th className="px-5 py-3.5 text-right last:rounded-tr-3xl">{t("PDF")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border/70">
@@ -174,13 +177,26 @@ export default function AdminAppointmentLetters({
                     </button>
                   </td>
                   <td className="px-5 py-3.5 text-right">
-                    <a
-                      href={`/admin/appointment-letters/${l.id}/pdf`}
-                      className="inline-flex items-center gap-1 rounded-full bg-maroon px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-primary"
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                      {t("Download")}
-                    </a>
+                    <div className="inline-flex items-center justify-end gap-2">
+                      <IconActionButton
+                        icon={Eye}
+                        label={t("Preview PDF")}
+                        onClick={() =>
+                          setPreviewDoc({
+                            title: `${t("Appointment Letters")} — ${l.user?.name || l.letter_number}`,
+                            subtitle: `${l.letter_number} • ${l.role_title}`,
+                            previewUrl: `/admin/appointment-letters/${l.id}/pdf?preview=1`,
+                            downloadUrl: `/admin/appointment-letters/${l.id}/pdf`,
+                          })
+                        }
+                      />
+                      <IconActionLink
+                        icon={Download}
+                        label={t("Download Letter PDF")}
+                        href={`/admin/appointment-letters/${l.id}/pdf`}
+                        tooltipAlign="right"
+                      />
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -188,6 +204,11 @@ export default function AdminAppointmentLetters({
           </table>
         </div>
       </div>
+
+      <PdfViewerModal
+        document={previewDoc}
+        onClose={() => setPreviewDoc(null)}
+      />
     </PortalLayout>
   );
 }

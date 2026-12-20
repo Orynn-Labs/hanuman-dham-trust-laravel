@@ -277,9 +277,16 @@ class MemberManagementController extends Controller
         return back()->with('success', "Appointment Letter {$letter->letter_number} updated.");
     }
 
-    public function downloadAppointmentLetterPdf(AppointmentLetter $letter, DocumentService $documents): HttpResponse
-    {
-        return $documents->appointmentLetterPdf($letter)
-            ->download("Appointment-Letter-{$letter->letter_number}.pdf");
+    public function downloadAppointmentLetterPdf(
+        Request $request,
+        AppointmentLetter $letter,
+        DocumentService $documents,
+    ): HttpResponse {
+        $pdf = $documents->appointmentLetterPdf($letter);
+        $filename = "Appointment-Letter-{$letter->letter_number}.pdf";
+
+        return $request->boolean('preview')
+            ? $pdf->stream($filename)
+            : $pdf->download($filename);
     }
 }

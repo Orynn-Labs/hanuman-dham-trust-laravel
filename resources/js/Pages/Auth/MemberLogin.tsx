@@ -10,7 +10,6 @@ export default function MemberLogin() {
   const { props } = usePage<SharedPageProps>();
   const { t } = useTranslation();
   const errors = (props.errors ?? {}) as Record<string, string>;
-  const flashSuccess = props.flash?.success;
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -46,12 +45,6 @@ export default function MemberLogin() {
               {t("Sign in to download your Ready-Made ID Card, Appointment Letters, Notices, and Donation Receipts.")}
             </p>
           </div>
-
-          {flashSuccess && (
-            <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 text-xs text-emerald-900">
-              {flashSuccess}
-            </div>
-          )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>

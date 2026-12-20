@@ -154,6 +154,8 @@ export interface SharedPageProps {
   flash?: {
     success?: string | null;
     error?: string | null;
+    warning?: string | null;
+    info?: string | null;
     issued_profile_id?: number | null;
     pledge?: {
       id: number;

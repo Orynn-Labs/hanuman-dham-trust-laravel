@@ -105,6 +105,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     // Notices
     Route::get('/notices', [NoticeManagementController::class, 'index'])->name('notices.index');
     Route::post('/notices', [NoticeManagementController::class, 'store'])->name('notices.store');
+    Route::put('/notices/{notice}', [NoticeManagementController::class, 'update'])->name('notices.update');
+    Route::patch('/notices/{notice}/toggle-pin', [NoticeManagementController::class, 'togglePin'])->name('notices.toggle-pin');
     Route::post('/notices/{notice}/broadcast', [NoticeManagementController::class, 'broadcast'])->name('notices.broadcast');
     Route::delete('/notices/{notice}', [NoticeManagementController::class, 'destroy'])->name('notices.destroy');
 

@@ -1,7 +1,9 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Head, router, usePage } from "@inertiajs/react";
-import { Download, ExternalLink, Eye, IdCard, Plus, Power, Upload, X } from "lucide-react";
+import { Download, Eye, IdCard, Plus, Power, Upload } from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
+import { PdfViewerModal } from "@/Components/PdfViewerModal";
+import { IconActionButton, IconActionLink } from "@/Components/IconActionButton";
 import { useTranslation } from "@/i18n/useTranslation";
 import type { MemberProfileItem, SharedPageProps } from "@/types/trust";
 
@@ -493,44 +495,25 @@ export default function AdminMembers({ members }: AdminMembersProps) {
                             "border border-border bg-white text-maroon hover:bg-surface",
                           onClick: () => toggleStatus(m),
                         },
-                      ].map((action) => {
-                        const Icon = action.icon;
-                        const tooltip = (
-                          <span className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 whitespace-nowrap rounded-lg bg-maroon px-2.5 py-1 text-[11px] font-medium text-amber-50 shadow-md opacity-0 transition-opacity duration-150 group-hover/btn:opacity-100 group-focus-visible/btn:opacity-100 z-30">
-                            {action.label}
-                          </span>
-                        );
-                        const baseClasses = `group/btn relative inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors cursor-pointer ${action.className}`;
-
-                        if (action.href) {
-                          return (
-                            <a
-                              key={action.key}
-                              href={action.href}
-                              aria-label={action.label}
-                              title={action.label}
-                              className={baseClasses}
-                            >
-                              <Icon className="h-4 w-4" aria-hidden="true" />
-                              {tooltip}
-                            </a>
-                          );
-                        }
-
-                        return (
-                          <button
+                      ].map((action) =>
+                        action.href ? (
+                          <IconActionLink
                             key={action.key}
-                            type="button"
-                            onClick={action.onClick}
-                            aria-label={action.label}
-                            title={action.label}
-                            className={baseClasses}
-                          >
-                            <Icon className="h-4 w-4" aria-hidden="true" />
-                            {tooltip}
-                          </button>
-                        );
-                      })}
+                            icon={action.icon}
+                            label={action.label}
+                            href={action.href}
+                            className={action.className}
+                          />
+                        ) : (
+                          <IconActionButton
+                            key={action.key}
+                            icon={action.icon}
+                            label={action.label}
+                            onClick={action.onClick!}
+                            className={action.className}
+                          />
+                        )
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -540,63 +523,19 @@ export default function AdminMembers({ members }: AdminMembersProps) {
         </div>
       </div>
 
-      {/* ID Card Preview Modal */}
-      {previewMember && (
-        <div
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
-          onClick={() => setPreviewMember(null)}
-        >
-          <div
-            className="w-full max-w-4xl rounded-3xl border border-border bg-white overflow-hidden shadow-2xl flex flex-col max-h-[90vh]"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="px-6 py-4 bg-maroon text-amber-50 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h3 className="font-serif text-lg font-bold text-white">
-                  {t("ID Card Preview")} — {previewMember.user?.name}
-                </h3>
-                <p className="text-xs font-mono text-amber-200">
-                  {previewMember.membership_number} • {previewMember.designation}
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <a
-                  href={`/admin/members/${previewMember.id}/id-card/pdf?preview=1`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/50 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-white/20"
-                >
-                  <ExternalLink className="h-3.5 w-3.5" />
-                  {t("Open in New Tab")}
-                </a>
-                <a
-                  href={`/admin/members/${previewMember.id}/id-card/pdf`}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-amber-500 px-4 py-1.5 text-xs font-bold text-stone-950 hover:bg-amber-400"
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  {t("Download PDF")}
-                </a>
-                <button
-                  type="button"
-                  onClick={() => setPreviewMember(null)}
-                  aria-label={t("Close preview")}
-                  className="rounded-full p-1.5 text-amber-200 hover:bg-white/10 cursor-pointer"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-            </div>
-
-            <div className="flex-1 bg-stone-100 min-h-[540px]">
-              <iframe
-                src={`/admin/members/${previewMember.id}/id-card/pdf?preview=1`}
-                title={`ID Card Preview ${previewMember.membership_number}`}
-                className="w-full h-[560px] border-0"
-              />
-            </div>
-          </div>
-        </div>
-      )}
+      <PdfViewerModal
+        document={
+          previewMember
+            ? {
+                title: `${t("ID Card Preview")} — ${previewMember.user?.name || ""}`,
+                subtitle: `${previewMember.membership_number} • ${previewMember.designation}`,
+                previewUrl: `/admin/members/${previewMember.id}/id-card/pdf?preview=1`,
+                downloadUrl: `/admin/members/${previewMember.id}/id-card/pdf`,
+              }
+            : null
+        }
+        onClose={() => setPreviewMember(null)}
+      />
     </PortalLayout>
   );
 }

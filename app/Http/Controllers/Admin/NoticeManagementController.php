@@ -21,16 +21,7 @@ class NoticeManagementController extends Controller
 
     public function store(Request $request, ActionMailService $mailService): RedirectResponse
     {
-        $validated = $request->validate([
-            'title' => ['required', 'string', 'max:200'],
-            'body' => ['required', 'string', 'max:5000'],
-            'category' => ['required', 'in:General,Meeting,Event,Urgent'],
-            'audience' => ['required', 'in:all_members,committee,public'],
-            'is_pinned' => ['nullable', 'boolean'],
-            'is_public' => ['nullable', 'boolean'],
-            'send_email' => ['nullable', 'boolean'],
-            'expires_at' => ['nullable', 'date'],
-        ]);
+        $validated = $this->validateNotice($request, includeSendEmail: true);
 
         $notice = Notice::create([
             'title' => $validated['title'],
@@ -57,6 +48,34 @@ class NoticeManagementController extends Controller
         );
     }
 
+    public function update(Request $request, Notice $notice): RedirectResponse
+    {
+        $validated = $this->validateNotice($request);
+
+        $notice->update([
+            'title' => $validated['title'],
+            'body' => $validated['body'],
+            'category' => $validated['category'],
+            'audience' => $validated['audience'],
+            'is_pinned' => (bool) ($validated['is_pinned'] ?? false),
+            'is_public' => (bool) ($validated['is_public'] ?? false),
+            'expires_at' => $validated['expires_at'] ?? null,
+        ]);
+
+        return back()->with('success', 'Notice updated.');
+    }
+
+    public function togglePin(Notice $notice): RedirectResponse
+    {
+        $nextPinned = ! $notice->is_pinned;
+        $notice->update(['is_pinned' => $nextPinned]);
+
+        return back()->with(
+            'success',
+            $nextPinned ? 'Notice pinned to top.' : 'Notice unpinned.'
+        );
+    }
+
     public function broadcast(Notice $notice, ActionMailService $mailService): RedirectResponse
     {
         $count = $mailService->sendNoticeBroadcast($notice);
@@ -69,5 +88,27 @@ class NoticeManagementController extends Controller
         $notice->delete();
 
         return back()->with('success', 'Notice deleted.');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function validateNotice(Request $request, bool $includeSendEmail = false): array
+    {
+        $rules = [
+            'title' => ['required', 'string', 'max:200'],
+            'body' => ['required', 'string', 'max:5000'],
+            'category' => ['required', 'in:General,Meeting,Event,Urgent'],
+            'audience' => ['required', 'in:all_members,committee,public'],
+            'is_pinned' => ['nullable', 'boolean'],
+            'is_public' => ['nullable', 'boolean'],
+            'expires_at' => ['nullable', 'date'],
+        ];
+
+        if ($includeSendEmail) {
+            $rules['send_email'] = ['nullable', 'boolean'];
+        }
+
+        return $request->validate($rules);
     }
 }

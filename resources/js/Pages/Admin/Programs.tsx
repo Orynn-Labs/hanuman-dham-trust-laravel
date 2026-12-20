@@ -2,6 +2,7 @@ import { FormEvent, useState } from "react";
 import { Head, router } from "@inertiajs/react";
 import { Flame, Pencil, Plus, Save, Trash2, Upload } from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
+import { IconActionButton } from "@/Components/IconActionButton";
 import { useTranslation } from "@/i18n/useTranslation";
 
 interface ProgramRow {
@@ -386,12 +387,12 @@ export default function AdminPrograms({ programs }: AdminProgramsProps) {
         {programs.map((p) => (
           <div
             key={p.id}
-            className="rounded-2xl border border-border bg-white overflow-hidden shadow-xs flex"
+            className="rounded-2xl border border-border bg-white overflow-visible shadow-xs flex"
           >
             <img
               src={p.image_path || "/images/program-nitya-pooja.jpg"}
               alt={p.title}
-              className="w-32 object-cover shrink-0 bg-surface"
+              className="w-32 rounded-l-2xl object-cover shrink-0 bg-surface"
             />
             <div className="p-4 flex-1 flex flex-col justify-between gap-3">
               <div>
@@ -406,22 +407,18 @@ export default function AdminPrograms({ programs }: AdminProgramsProps) {
                 </p>
               </div>
               <div className="flex items-center justify-end gap-2">
-                <button
-                  type="button"
+                <IconActionButton
+                  icon={Pencil}
+                  label={t("Edit")}
                   onClick={() => startEdit(p)}
-                  className="inline-flex items-center gap-1 rounded-full bg-surface border border-border px-3 py-1.5 text-xs font-semibold text-maroon hover:bg-surface-strong cursor-pointer"
-                >
-                  <Pencil className="h-3.5 w-3.5" />
-                  {t("Edit")}
-                </button>
-                <button
-                  type="button"
+                />
+                <IconActionButton
+                  icon={Trash2}
+                  label={t("Delete program")}
                   onClick={() => router.delete(`/admin/programs/${p.id}`)}
-                  className="rounded-full border border-red-200 p-1.5 text-red-600 hover:bg-red-50 cursor-pointer"
-                  aria-label={t("Delete program")}
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
+                  tooltipAlign="right"
+                  className="border border-red-200 text-red-600 hover:bg-red-50"
+                />
               </div>
             </div>
           </div>

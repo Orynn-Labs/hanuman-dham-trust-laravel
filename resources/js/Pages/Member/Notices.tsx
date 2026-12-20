@@ -1,6 +1,7 @@
 import { Head, router } from "@inertiajs/react";
 import { Bell, Check, Pin } from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
+import { getNoticeCategoryBadgeClass } from "@/data/noticeStyles";
 import { useTranslation } from "@/i18n/useTranslation";
 import type { NoticeItem } from "@/types/trust";
 
@@ -41,8 +42,10 @@ export default function MemberNotices({ notices }: MemberNoticesProps) {
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full bg-surface border border-border px-3 py-0.5 text-xs font-bold text-primary">
-                    {notice.category}
+                  <span
+                    className={`rounded-full px-3 py-0.5 text-xs font-bold ${getNoticeCategoryBadgeClass(notice.category)}`}
+                  >
+                    {t(notice.category)}
                   </span>
                   {notice.is_pinned && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-maroon px-2.5 py-0.5 text-[11px] font-semibold text-amber-200">

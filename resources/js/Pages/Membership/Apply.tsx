@@ -1,6 +1,6 @@
 import { FormEvent, useState } from "react";
 import { Head, router, usePage } from "@inertiajs/react";
-import { CheckCircle2, IdCard, Upload, UserPlus } from "lucide-react";
+import { IdCard, Upload, UserPlus } from "lucide-react";
 import { AppLayout } from "@/Layouts/AppLayout";
 import { PROGRAMS } from "@/data/programs";
 import { useTranslation } from "@/i18n/useTranslation";
@@ -10,7 +10,6 @@ export default function MembershipApply() {
   const { props } = usePage<SharedPageProps>();
   const { t } = useTranslation();
   const errors = (props.errors ?? {}) as Record<string, string>;
-  const flashSuccess = props.flash?.success;
   const copy = props.siteSettings?.pages_copy?.membership;
   const programList =
     props.programs && props.programs.length > 0 ? props.programs : PROGRAMS;
@@ -92,16 +91,6 @@ export default function MembershipApply() {
               t("Apply to become an official Member or Seva Volunteer. Once approved by Trust Administration, you receive Member Portal access, a ready-made QR-verified ID Card, and official Notices.")}
           </p>
         </div>
-
-        {flashSuccess && (
-          <div
-            role="status"
-            className="rounded-2xl border border-emerald-300 bg-emerald-50 p-5 flex items-start gap-3 text-emerald-950"
-          >
-            <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0 mt-0.5" />
-            <div className="text-sm font-medium">{flashSuccess}</div>
-          </div>
-        )}
 
         <form
           onSubmit={handleSubmit}

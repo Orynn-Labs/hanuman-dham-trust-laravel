@@ -222,6 +222,18 @@ class TrustPortalExpansionTest extends TestCase
             ->get("/member/appointment-letters/{$letter->id}/pdf")
             ->assertOk()
             ->assertHeader('content-type', 'application/pdf');
+
+        $memberLetterPreview = $this->actingAs($memberUser)
+            ->get("/member/appointment-letters/{$letter->id}/pdf?preview=1")
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+        $this->assertStringContainsString('inline', (string) $memberLetterPreview->headers->get('content-disposition'));
+
+        $adminLetterPreview = $this->actingAs($admin)
+            ->get("/admin/appointment-letters/{$letter->id}/pdf?preview=1")
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+        $this->assertStringContainsString('inline', (string) $adminLetterPreview->headers->get('content-disposition'));
     }
 
     public function test_online_and_cash_donations_receipts_and_donor_list(): void
@@ -279,11 +291,17 @@ class TrustPortalExpansionTest extends TestCase
         $cashDonation = Donation::where('payment_mode', 'cash')->firstOrFail();
         $this->assertStringStartsWith('HDT-CASH/', (string) $cashDonation->receipt_number);
 
-        // Download Cash Donation Receipt PDF
+        // Download & Preview Cash Donation Receipt PDF
         $this->actingAs($admin)
             ->get("/admin/donations/{$cashDonation->id}/receipt-pdf")
             ->assertOk()
             ->assertHeader('content-type', 'application/pdf');
+
+        $adminReceiptPreview = $this->actingAs($admin)
+            ->get("/admin/donations/{$cashDonation->id}/receipt-pdf?preview=1")
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+        $this->assertStringContainsString('inline', (string) $adminReceiptPreview->headers->get('content-disposition'));
 
         // Verify Receipt QR URL
         $this->get("/verify/receipt/{$cashDonation->receipt_number}")
@@ -617,5 +635,53 @@ class TrustPortalExpansionTest extends TestCase
             'email' => 'suresh@example.com',
             'interest' => 'File a Complaint / Grievance',
         ]);
+    }
+
+    public function test_admin_can_edit_and_unpin_notice(): void
+    {
+        $admin = User::create([
+            'name' => 'Admin Notice Manager',
+            'email' => 'admin-notice@example.com',
+            'password' => Hash::make('secret123'),
+            'role' => 'admin',
+            'is_active' => true,
+        ]);
+
+        $notice = Notice::create([
+            'title' => 'Initial Meeting Notice',
+            'body' => 'Original body text',
+            'category' => 'General',
+            'audience' => 'all_members',
+            'is_pinned' => true,
+            'is_public' => false,
+            'published_at' => now(),
+            'created_by' => $admin->id,
+        ]);
+
+        $this->actingAs($admin)
+            ->patch("/admin/notices/{$notice->id}/toggle-pin")
+            ->assertRedirect()
+            ->assertSessionHas('success', 'Notice unpinned.');
+
+        $notice->refresh();
+        $this->assertFalse($notice->is_pinned);
+
+        $this->actingAs($admin)
+            ->put("/admin/notices/{$notice->id}", [
+                'title' => 'Updated Urgent Meeting Notice',
+                'body' => 'Updated circular body details',
+                'category' => 'Urgent',
+                'audience' => 'all_members',
+                'is_pinned' => true,
+                'is_public' => true,
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success', 'Notice updated.');
+
+        $notice->refresh();
+        $this->assertSame('Updated Urgent Meeting Notice', $notice->title);
+        $this->assertSame('Urgent', $notice->category);
+        $this->assertTrue($notice->is_pinned);
+        $this->assertTrue($notice->is_public);
     }
 }

@@ -1,6 +1,10 @@
+import { useState } from "react";
 import { Head, Link, usePage } from "@inertiajs/react";
-import { Bell, Download, FileBadge2, HeartHandshake, IdCard } from "lucide-react";
+import { Bell, Download, Eye, FileBadge2, HeartHandshake, IdCard } from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
+import { PdfViewerModal } from "@/Components/PdfViewerModal";
+import { IconActionButton, IconActionLink } from "@/Components/IconActionButton";
+import { getNoticeCategoryBadgeClass } from "@/data/noticeStyles";
 import { useTranslation } from "@/i18n/useTranslation";
 import type { MemberProfileItem, NoticeItem, SharedPageProps } from "@/types/trust";
 
@@ -22,6 +26,7 @@ export default function MemberDashboard({
   const { props } = usePage<SharedPageProps>();
   const { t } = useTranslation();
   const user = props.auth?.user;
+  const [showIdPreview, setShowIdPreview] = useState(false);
 
   return (
     <PortalLayout portal="member" title="Member Dashboard">
@@ -44,13 +49,21 @@ export default function MemberDashboard({
           </p>
         </div>
         {profile?.id_card_status === "issued" && (
-          <a
-            href="/member/id-card/pdf"
-            className="inline-flex items-center gap-2 rounded-full bg-amber-500 px-5 py-2.5 text-xs font-bold text-stone-950 hover:bg-amber-400 shrink-0"
-          >
-            <Download className="h-4 w-4" />
-            {t("Download Ready-Made ID Card")}
-          </a>
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <IconActionButton
+              icon={Eye}
+              label={t("Preview Ready-Made ID Card")}
+              onClick={() => setShowIdPreview(true)}
+              className="border border-amber-300/60 bg-white/10 text-amber-50 hover:bg-white/20"
+            />
+            <IconActionLink
+              icon={Download}
+              label={t("Download Ready-Made ID Card")}
+              href="/member/id-card/pdf"
+              tooltipAlign="right"
+              className="bg-amber-500 text-stone-950 hover:bg-amber-400"
+            />
+          </div>
         )}
       </div>
 
@@ -136,8 +149,10 @@ export default function MemberDashboard({
               >
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="rounded-full bg-white border border-border px-2 py-0.5 text-[10px] font-bold uppercase text-primary">
-                      {n.category}
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${getNoticeCategoryBadgeClass(n.category)}`}
+                    >
+                      {t(n.category)}
                     </span>
                     {!n.is_read && (
                       <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold text-white">
@@ -157,6 +172,19 @@ export default function MemberDashboard({
           </div>
         )}
       </div>
+      <PdfViewerModal
+        document={
+          showIdPreview && profile
+            ? {
+                title: `${t("Official Identity Card")} (${profile.membership_number})`,
+                subtitle: `${user?.name || ""} • ${profile.designation}`,
+                previewUrl: "/member/id-card/pdf?preview=1",
+                downloadUrl: "/member/id-card/pdf",
+              }
+            : null
+        }
+        onClose={() => setShowIdPreview(false)}
+      />
     </PortalLayout>
   );
 }

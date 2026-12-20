@@ -1,6 +1,9 @@
+import { useState } from "react";
 import { Head } from "@inertiajs/react";
-import { Download, FileBadge2 } from "lucide-react";
+import { Download, Eye, FileBadge2 } from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
+import { PdfViewerModal, type PdfViewerDocument } from "@/Components/PdfViewerModal";
+import { IconActionButton, IconActionLink } from "@/Components/IconActionButton";
 import { useTranslation } from "@/i18n/useTranslation";
 import type { AppointmentLetterItem } from "@/types/trust";
 
@@ -13,6 +16,7 @@ export default function MemberAppointmentLetters({
 }: MemberAppointmentLettersProps) {
   const { t, locale } = useTranslation();
   const dateLocale = locale === "hi" ? "hi-IN" : "en-IN";
+  const [previewDoc, setPreviewDoc] = useState<PdfViewerDocument | null>(null);
   return (
     <PortalLayout portal="member" title="My Appointment Letters">
       <Head title={t("Appointment Letters")} />
@@ -68,17 +72,36 @@ export default function MemberAppointmentLetters({
                 </p>
               </div>
 
-              <a
-                href={`/member/appointment-letters/${letter.id}/pdf`}
-                className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-xs font-semibold text-white hover:bg-primary-hover shrink-0"
-              >
-                <Download className="h-4 w-4" />
-                {t("Download Letter PDF")}
-              </a>
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                <IconActionButton
+                  icon={Eye}
+                  label={t("Preview PDF")}
+                  onClick={() =>
+                    setPreviewDoc({
+                      title: `${t("Appointment Letters")} — ${letter.role_title}`,
+                      subtitle: letter.letter_number,
+                      previewUrl: `/member/appointment-letters/${letter.id}/pdf?preview=1`,
+                      downloadUrl: `/member/appointment-letters/${letter.id}/pdf`,
+                    })
+                  }
+                />
+                <IconActionLink
+                  icon={Download}
+                  label={t("Download Letter PDF")}
+                  href={`/member/appointment-letters/${letter.id}/pdf`}
+                  tooltipAlign="right"
+                  className="bg-primary text-white hover:bg-primary-hover"
+                />
+              </div>
             </div>
           ))}
         </div>
       )}
+
+      <PdfViewerModal
+        document={previewDoc}
+        onClose={() => setPreviewDoc(null)}
+      />
     </PortalLayout>
   );
 }

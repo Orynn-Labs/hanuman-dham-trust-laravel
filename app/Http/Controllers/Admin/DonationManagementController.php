@@ -118,13 +118,19 @@ class DonationManagementController extends Controller
         return back()->with('success', 'Donor list visibility updated.');
     }
 
-    public function downloadReceiptPdf(Donation $donation, DocumentService $documents): HttpResponse
-    {
+    public function downloadReceiptPdf(
+        Request $request,
+        Donation $donation,
+        DocumentService $documents,
+    ): HttpResponse {
         abort_unless($donation->status === 'receipt_issued' && $donation->receipt_number, 404);
 
         $safeFilename = str_replace('/', '-', (string) $donation->receipt_number);
+        $pdf = $documents->donationReceiptPdf($donation);
+        $filename = "Receipt-{$safeFilename}.pdf";
 
-        return $documents->donationReceiptPdf($donation)
-            ->download("Receipt-{$safeFilename}.pdf");
+        return $request->boolean('preview')
+            ? $pdf->stream($filename)
+            : $pdf->download($filename);
     }
 }

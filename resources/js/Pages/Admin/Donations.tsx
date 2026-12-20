@@ -2,6 +2,8 @@ import { FormEvent, useState } from "react";
 import { Head, router } from "@inertiajs/react";
 import { CheckCircle2, Download, Eye, EyeOff, PlusCircle } from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
+import { PdfViewerModal, type PdfViewerDocument } from "@/Components/PdfViewerModal";
+import { IconActionButton, IconActionLink } from "@/Components/IconActionButton";
 import { PROGRAMS } from "@/data/programs";
 import { useTranslation } from "@/i18n/useTranslation";
 import type { DonationRecord } from "@/types/trust";
@@ -22,6 +24,7 @@ export default function AdminDonations({
 }: AdminDonationsProps) {
   const { t } = useTranslation();
   const [showCashForm, setShowCashForm] = useState(false);
+  const [previewDoc, setPreviewDoc] = useState<PdfViewerDocument | null>(null);
   const [cashForm, setCashForm] = useState({
     donor_name: "",
     donor_email: "",
@@ -259,17 +262,17 @@ export default function AdminDonations({
         </form>
       )}
 
-      <div className="rounded-3xl border border-border bg-white overflow-hidden shadow-xs">
-        <div className="overflow-x-auto">
+      <div className="rounded-3xl border border-border bg-white shadow-xs">
+        <div className="overflow-x-auto lg:overflow-visible">
           <table className="w-full text-left text-sm">
             <thead className="bg-surface text-xs uppercase tracking-wider text-maroon border-b border-border">
               <tr>
-                <th className="px-5 py-3.5">{t("Receipt / Ref")}</th>
+                <th className="px-5 py-3.5 first:rounded-tl-3xl">{t("Receipt / Ref")}</th>
                 <th className="px-5 py-3.5">{t("Donor")}</th>
                 <th className="px-5 py-3.5">{t("Cause & Mode")}</th>
                 <th className="px-5 py-3.5">{t("Amount")}</th>
                 <th className="px-5 py-3.5">{t("Donor List")}</th>
-                <th className="px-5 py-3.5 text-right">{t("Actions")}</th>
+                <th className="px-5 py-3.5 text-right last:rounded-tr-3xl">{t("Actions")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border/70">
@@ -304,46 +307,57 @@ export default function AdminDonations({
                     ₹{d.amount.toLocaleString("en-IN")}
                   </td>
                   <td className="px-5 py-3.5">
-                    <button
-                      type="button"
+                    <IconActionButton
+                      icon={d.show_in_donor_list ? Eye : EyeOff}
+                      label={
+                        d.show_in_donor_list
+                          ? t("Visible on Donor Wall — Click to Hide")
+                          : t("Hidden from Donor Wall — Click to Show")
+                      }
                       onClick={() =>
                         router.patch(`/admin/donations/${d.id}/visibility`)
                       }
-                      className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-1 text-xs font-medium text-maroon hover:bg-surface cursor-pointer"
-                    >
-                      {d.show_in_donor_list ? (
-                        <>
-                          <Eye className="h-3.5 w-3.5 text-emerald-600" />
-                          {t("Visible")}
-                        </>
-                      ) : (
-                        <>
-                          <EyeOff className="h-3.5 w-3.5 text-muted" />
-                          {t("Hidden")}
-                        </>
-                      )}
-                    </button>
+                      className={
+                        d.show_in_donor_list
+                          ? "border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                          : "border border-border bg-surface text-muted hover:bg-surface-strong hover:text-maroon"
+                      }
+                    />
                   </td>
                   <td className="px-5 py-3.5 text-right">
                     {d.status === "receipt_issued" ? (
-                      <a
-                        href={`/admin/donations/${d.id}/receipt-pdf`}
-                        className="inline-flex items-center gap-1 rounded-full bg-maroon px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-primary"
-                      >
-                        <Download className="h-3.5 w-3.5" />
-                        {t("Receipt PDF")}
-                      </a>
+                      <div className="inline-flex items-center justify-end gap-2">
+                        <IconActionButton
+                          icon={Eye}
+                          label={t("Preview Receipt PDF")}
+                          onClick={() =>
+                            setPreviewDoc({
+                              title: `${t("Receipt PDF")} — ${d.donor_name}`,
+                              subtitle: `${d.receipt_number || ""} • ₹${d.amount.toLocaleString("en-IN")}`,
+                              previewUrl: `/admin/donations/${d.id}/receipt-pdf?preview=1`,
+                              downloadUrl: `/admin/donations/${d.id}/receipt-pdf`,
+                            })
+                          }
+                        />
+                        <IconActionLink
+                          icon={Download}
+                          label={t("Download Receipt PDF")}
+                          href={`/admin/donations/${d.id}/receipt-pdf`}
+                          tooltipAlign="right"
+                        />
+                      </div>
                     ) : (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          router.post(`/admin/donations/${d.id}/issue-receipt`)
-                        }
-                        className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 cursor-pointer"
-                      >
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                        {t("Verify & Issue Receipt")}
-                      </button>
+                      <div className="inline-flex items-center justify-end">
+                        <IconActionButton
+                          icon={CheckCircle2}
+                          label={t("Verify & Issue Receipt")}
+                          onClick={() =>
+                            router.post(`/admin/donations/${d.id}/issue-receipt`)
+                          }
+                          tooltipAlign="right"
+                          className="bg-emerald-600 text-white hover:bg-emerald-700"
+                        />
+                      </div>
                     )}
                   </td>
                 </tr>
@@ -352,6 +366,11 @@ export default function AdminDonations({
           </table>
         </div>
       </div>
+
+      <PdfViewerModal
+        document={previewDoc}
+        onClose={() => setPreviewDoc(null)}
+      />
     </PortalLayout>
   );
 }
