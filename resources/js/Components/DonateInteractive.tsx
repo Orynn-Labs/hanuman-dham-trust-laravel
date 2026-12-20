@@ -1,8 +1,10 @@
 import { useState } from "react";
-import { router, usePage } from "@inertiajs/react";
-import { Check, Copy, Heart, ShieldCheck } from "lucide-react";
+import { Link, router, usePage } from "@inertiajs/react";
+import { Check, Copy, FileCheck2, Heart, ShieldCheck } from "lucide-react";
 import { TRUST_INFO } from "@/data/trust";
 import { PROGRAMS } from "@/data/programs";
+import { useTranslation } from "@/i18n/useTranslation";
+import type { SharedPageProps } from "@/types/trust";
 
 const PRESET_AMOUNTS = [501, 1100, 2500, 5100, 11000];
 
@@ -27,18 +29,17 @@ interface DonateInteractiveProps {
   initialCause?: string;
 }
 
-interface PledgeFlash {
-  id: number;
-  amount: number;
-  frequency: string;
-  cause: string;
-}
-
 export function DonateInteractive({
   initialAmount = 1100,
   initialCause = "General Trust Fund (Seva & Welfare)",
 }: DonateInteractiveProps) {
-  const { props } = usePage<{ flash?: { pledge?: PledgeFlash } }>();
+  const { props } = usePage<SharedPageProps>();
+  const { t } = useTranslation();
+  const donationSettings = props.siteSettings?.donation_settings;
+  const programList =
+    props.programs && props.programs.length > 0 ? props.programs : PROGRAMS;
+  const user = props.auth?.user;
+
   const [amount, setAmount] = useState<number>(
     Number.isFinite(initialAmount) && initialAmount > 0 ? initialAmount : 1100
   );
@@ -47,6 +48,16 @@ export function DonateInteractive({
   );
   const [frequency, setFrequency] = useState<"One-Time" | "Monthly">("One-Time");
   const [cause, setCause] = useState<string>(initialCause);
+
+  const [donorName, setDonorName] = useState<string>(user?.name ?? "");
+  const [donorEmail, setDonorEmail] = useState<string>(user?.email ?? "");
+  const [donorPhone, setDonorPhone] = useState<string>(user?.phone ?? "");
+  const [donorCity, setDonorCity] = useState<string>("");
+  const [donorPan, setDonorPan] = useState<string>("");
+  const [transactionRef, setTransactionRef] = useState<string>("");
+  const [showInDonorList, setShowInDonorList] = useState<boolean>(true);
+  const [hideAmountPublicly, setHideAmountPublicly] = useState<boolean>(false);
+
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -75,6 +86,14 @@ export function DonateInteractive({
         amount: Math.round(effectiveAmount),
         frequency,
         cause,
+        donor_name: donorName,
+        donor_email: donorEmail,
+        donor_phone: donorPhone,
+        donor_city: donorCity,
+        donor_pan: donorPan,
+        transaction_ref: transactionRef,
+        show_in_donor_list: showInDonorList,
+        hide_amount_publicly: hideAmountPublicly,
       },
       {
         preserveScroll: true,
@@ -83,23 +102,33 @@ export function DonateInteractive({
     );
   };
 
+  const upiId = donationSettings?.upi_id || TRUST_INFO.donationDetails.upiId;
+  const accountName =
+    donationSettings?.account_name || TRUST_INFO.donationDetails.accountName;
+  const bankName =
+    donationSettings?.bank_name || TRUST_INFO.donationDetails.bankName;
+  const accountNumber =
+    donationSettings?.account_number || TRUST_INFO.donationDetails.accountNumber;
+  const ifscCode =
+    donationSettings?.ifsc_code || TRUST_INFO.donationDetails.ifscCode;
+
   return (
-    <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-      {/* Left: Seva Amount & Cause Selector */}
-      <div className="lg:col-span-7 rounded-3xl border border-border bg-white p-6 sm:p-8 shadow-sm">
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-stretch">
+      {/* Left: Seva Amount, Cause & Donor Info for Section 354(4) Receipt */}
+      <div className="lg:col-span-7 flex flex-col rounded-3xl border border-border bg-white p-6 sm:p-8 shadow-sm space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-border">
           <div>
             <h2 className="font-serif text-2xl font-bold text-maroon">
-              Choose Your Seva Contribution
+              {t("Choose Your Seva Contribution")}
             </h2>
             <p className="text-sm text-muted mt-1">
-              Select a preset offering or enter any custom INR amount.
+              {t("Select a preset offering or enter any custom INR amount.")}
             </p>
           </div>
 
           <div
             role="group"
-            aria-label="Contribution frequency"
+            aria-label={t("Contribution frequency")}
             className="inline-flex rounded-full bg-surface p-1 border border-border"
           >
             {(["One-Time", "Monthly"] as const).map((mode) => (
@@ -113,16 +142,16 @@ export function DonateInteractive({
                     : "text-maroon hover:text-primary"
                 }`}
               >
-                {mode}
+                {t(mode)}
               </button>
             ))}
           </div>
         </div>
 
         {/* Preset Amounts */}
-        <div className="mt-6">
+        <div>
           <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-3">
-            Select Amount (INR)
+            {t("Select Amount (INR)")}
           </label>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
             {PRESET_AMOUNTS.map((preset) => {
@@ -152,8 +181,8 @@ export function DonateInteractive({
               <input
                 type="number"
                 min={101}
-                placeholder="Custom"
-                aria-label="Custom contribution amount in INR"
+                placeholder={t("Custom")}
+                aria-label={t("Custom contribution amount in INR")}
                 value={customAmount}
                 onChange={(e) => setCustomAmount(e.target.value)}
                 className="w-full rounded-xl border border-border bg-white pl-8 pr-3 py-3 text-sm font-semibold text-foreground placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
@@ -163,12 +192,12 @@ export function DonateInteractive({
         </div>
 
         {/* Cause Selection */}
-        <div className="mt-6">
+        <div>
           <label
             htmlFor="seva-cause"
             className="block text-xs font-bold uppercase tracking-wider text-maroon mb-2"
           >
-            Dedicate Contribution Toward
+            {t("Dedicate Contribution Toward")}
           </label>
           <select
             id="seva-cause"
@@ -177,9 +206,9 @@ export function DonateInteractive({
             className="w-full rounded-xl border border-border bg-white px-4 py-3 text-sm font-medium text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           >
             <option value="General Trust Fund (Seva & Welfare)">
-              General Trust Fund (Seva &amp; Welfare)
+              {t("General Trust Fund (Seva & Welfare)")}
             </option>
-            {PROGRAMS.map((program) => (
+            {programList.map((program) => (
               <option key={program.slug} value={program.title}>
                 {program.title}
               </option>
@@ -187,99 +216,155 @@ export function DonateInteractive({
           </select>
         </div>
 
+        {/* Donor Details for Official Receipt & Email */}
+        <div className="rounded-2xl border border-border bg-surface/40 p-5 space-y-4">
+          <div>
+            <h3 className="font-serif text-base font-bold text-maroon">
+              {t("Donor Details (for Official Receipt & Email)")}
+            </h3>
+            <p className="text-xs text-muted">
+              {t("Provide your details & UPI/bank reference so we can email your verified Section 354(4) Donation Receipt.")}
+            </p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <input
+              type="text"
+              placeholder={t("Donor Full Name")}
+              value={donorName}
+              onChange={(e) => setDonorName(e.target.value)}
+              className="rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm focus:border-primary focus:outline-none"
+            />
+            <input
+              type="email"
+              placeholder={t("Email Address (for PDF receipt)")}
+              value={donorEmail}
+              onChange={(e) => setDonorEmail(e.target.value)}
+              className="rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm focus:border-primary focus:outline-none"
+            />
+            <input
+              type="text"
+              placeholder={t("Phone / WhatsApp")}
+              value={donorPhone}
+              onChange={(e) => setDonorPhone(e.target.value)}
+              className="rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm focus:border-primary focus:outline-none"
+            />
+            <input
+              type="text"
+              placeholder={t("City (e.g. Bareilly)")}
+              value={donorCity}
+              onChange={(e) => setDonorCity(e.target.value)}
+              className="rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm focus:border-primary focus:outline-none"
+            />
+            <input
+              type="text"
+              placeholder={t("PAN Number (optional for 354(4))")}
+              value={donorPan}
+              onChange={(e) => setDonorPan(e.target.value.toUpperCase())}
+              className="rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm uppercase focus:border-primary focus:outline-none"
+            />
+            <input
+              type="text"
+              placeholder={t("UPI / NEFT Transaction Ref (if paid)")}
+              value={transactionRef}
+              onChange={(e) => setTransactionRef(e.target.value)}
+              className="rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm focus:border-primary focus:outline-none"
+            />
+          </div>
+          <div className="flex flex-wrap gap-5 pt-1 text-xs text-maroon">
+            <label className="inline-flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={showInDonorList}
+                onChange={(e) => setShowInDonorList(e.target.checked)}
+                className="rounded border-border text-primary focus:ring-primary"
+              />
+              {t("Display my name in public List of Donors")}
+            </label>
+            {showInDonorList && (
+              <label className="inline-flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={hideAmountPublicly}
+                  onChange={(e) => setHideAmountPublicly(e.target.checked)}
+                  className="rounded border-border text-primary focus:ring-primary"
+                />
+                {t("Hide contribution amount publicly")}
+              </label>
+            )}
+          </div>
+        </div>
+
         {/* Live Impact Box */}
-        <div className="mt-6 rounded-2xl bg-surface border border-border/80 p-4">
+        <div className="rounded-2xl bg-surface border border-border/80 p-4">
           <p className="text-xs font-bold uppercase tracking-wider text-primary">
-            Estimated Impact • {frequency} ₹
-            {effectiveAmount.toLocaleString("en-IN")}
+            {t("Estimated Impact")} • {t(frequency)} ₹{effectiveAmount.toLocaleString("en-IN")}
           </p>
           <p className="mt-1 text-sm text-maroon font-medium">
-            {getImpactNote(effectiveAmount)}
+            {t(getImpactNote(effectiveAmount))}
           </p>
         </div>
 
         {/* Payment CTA */}
-        <div className="mt-6">
-          {TRUST_INFO.donationDetails.paymentGatewayUrl ? (
-            <a
-              href={TRUST_INFO.donationDetails.paymentGatewayUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-6 py-4 text-base font-bold text-white shadow-md hover:bg-primary-hover transition-colors"
-            >
-              <Heart className="h-5 w-5" aria-hidden="true" />
-              Proceed to Donate ₹{effectiveAmount.toLocaleString("en-IN")}
-            </a>
-          ) : (
-            <button
-              type="button"
-              disabled={submitting}
-              onClick={handleConfirmPledge}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-6 py-4 text-base font-bold text-white shadow-md hover:bg-primary-hover transition-colors disabled:opacity-60 cursor-pointer"
-            >
-              <Heart className="h-5 w-5" aria-hidden="true" />
-              {submitting
-                ? "Recording Sankalp..."
-                : `Confirm Seva Sankalp (₹${effectiveAmount.toLocaleString("en-IN")})`}
-            </button>
-          )}
+        <div>
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={handleConfirmPledge}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-6 py-4 text-base font-bold text-white shadow-md hover:bg-primary-hover transition-colors disabled:opacity-60 cursor-pointer"
+          >
+            <Heart className="h-5 w-5" aria-hidden="true" />
+            {submitting
+              ? t("Recording Sankalp...")
+              : t("Confirm Seva Sankalp (₹:amount)", {
+                  amount: effectiveAmount.toLocaleString("en-IN"),
+                })}
+          </button>
 
           {pledgeResult && (
             <div
               role="status"
               className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-maroon"
             >
-              <strong>Sankalp Noted (#{pledgeResult.id}):</strong> ₹
-              {pledgeResult.amount.toLocaleString("en-IN")} (
-              {pledgeResult.frequency}) for <em>{pledgeResult.cause}</em>.
-              Please complete the transfer using the UPI / Bank Transfer details
-              on the right and share your transaction ID with{" "}
-              <strong>{TRUST_INFO.contact.email}</strong> for your Section
-              354(4) receipt.
+              <strong>{t("Sankalp Noted (#:id):", { id: pledgeResult.id })}</strong> ₹
+              {pledgeResult.amount.toLocaleString("en-IN")} ({t(pledgeResult.frequency)}) —{" "}
+              <em>{pledgeResult.cause}</em>.{" "}
+              {t("Confirmation email has been dispatched. Once verified by our office, your official Section 354(4) PDF receipt will be emailed to you.")}
             </div>
           )}
         </div>
       </div>
 
-      {/* Right: Direct Transfer & Tax Exemption Info */}
-      <div className="lg:col-span-5 space-y-6">
+      {/* Right: Direct Transfer, Tax Exemption & Cash Receipt Info */}
+      <div className="lg:col-span-5 flex flex-col gap-6">
         <div className="rounded-3xl border border-border bg-surface/80 p-6 sm:p-8">
           <h2 className="font-serif text-xl font-bold text-maroon">
-            Direct UPI &amp; Bank Transfer
+            {t("Direct UPI & Bank Transfer")}
           </h2>
           <p className="mt-1.5 text-xs text-muted">
-            Configure your live UPI ID, QR code, and bank account in{" "}
-            <code className="rounded bg-white px-1.5 py-0.5 text-maroon">
-              resources/js/data/trust.ts
-            </code>
-            .
+            {t("Transfer via UPI or NEFT/IMPS and enter your transaction reference on the left for faster receipt issuance.")}
           </p>
 
           <dl className="mt-5 space-y-3 text-sm">
             <div className="flex items-center justify-between gap-3 rounded-xl bg-white p-3.5 border border-border">
               <div>
-                <dt className="text-xs text-muted">UPI ID</dt>
-                <dd className="font-mono font-semibold text-maroon">
-                  {TRUST_INFO.donationDetails.upiId}
-                </dd>
+                <dt className="text-xs text-muted">{t("UPI ID")}</dt>
+                <dd className="font-mono font-semibold text-maroon">{upiId}</dd>
               </div>
               <button
                 type="button"
-                onClick={() =>
-                  handleCopy("upi", TRUST_INFO.donationDetails.upiId)
-                }
-                aria-label="Copy UPI ID"
+                onClick={() => handleCopy("upi", upiId)}
+                aria-label={t("Copy UPI ID")}
                 className="inline-flex items-center gap-1 rounded-lg bg-surface px-3 py-1.5 text-xs font-semibold text-maroon hover:bg-surface-strong cursor-pointer"
               >
                 {copiedField === "upi" ? (
                   <>
                     <Check className="h-3.5 w-3.5 text-primary" />
-                    Copied
+                    {t("Copied")}
                   </>
                 ) : (
                   <>
                     <Copy className="h-3.5 w-3.5" />
-                    Copy
+                    {t("Copy")}
                   </>
                 )}
               </button>
@@ -287,28 +372,20 @@ export function DonateInteractive({
 
             <div className="rounded-xl bg-white p-4 border border-border space-y-2">
               <div className="flex justify-between gap-2">
-                <dt className="text-muted">Account Name</dt>
-                <dd className="font-semibold text-right text-foreground">
-                  {TRUST_INFO.donationDetails.accountName}
-                </dd>
+                <dt className="text-muted">{t("Account Name")}</dt>
+                <dd className="font-semibold text-right text-foreground">{accountName}</dd>
               </div>
               <div className="flex justify-between gap-2">
-                <dt className="text-muted">Bank</dt>
-                <dd className="font-medium text-foreground">
-                  {TRUST_INFO.donationDetails.bankName}
-                </dd>
+                <dt className="text-muted">{t("Bank")}</dt>
+                <dd className="font-medium text-foreground">{bankName}</dd>
               </div>
               <div className="flex justify-between gap-2">
-                <dt className="text-muted">Account No.</dt>
-                <dd className="font-mono font-medium text-foreground">
-                  {TRUST_INFO.donationDetails.accountNumber}
-                </dd>
+                <dt className="text-muted">{t("Account No.")}</dt>
+                <dd className="font-mono font-medium text-foreground">{accountNumber}</dd>
               </div>
               <div className="flex justify-between gap-2">
-                <dt className="text-muted">IFSC Code</dt>
-                <dd className="font-mono font-medium text-foreground">
-                  {TRUST_INFO.donationDetails.ifscCode}
-                </dd>
+                <dt className="text-muted">{t("IFSC Code")}</dt>
+                <dd className="font-mono font-medium text-foreground">{ifscCode}</dd>
               </div>
             </div>
           </dl>
@@ -316,25 +393,42 @@ export function DonateInteractive({
 
         <div className="rounded-3xl bg-maroon text-amber-50 p-6 sm:p-7">
           <div className="flex items-start gap-3">
-            <ShieldCheck
-              className="h-6 w-6 text-amber-400 shrink-0 mt-0.5"
-              aria-hidden="true"
-            />
+            <ShieldCheck className="h-6 w-6 text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
             <div>
               <h3 className="font-serif text-lg font-bold text-white">
-                Tax-Deduction Eligibility u/s 354(4)
+                {t("Tax-Deduction Eligibility u/s 354(4)")}
               </h3>
               <p className="mt-2 text-xs sm:text-sm text-amber-100/85 leading-relaxed">
-                {TRUST_INFO.name} holds provisional approval u/s{" "}
-                <strong>354(4)</strong> (URN:{" "}
+                {TRUST_INFO.name} {t("holds provisional approval u/s")} <strong>354(4)</strong> (URN:{" "}
                 <span className="font-mono text-amber-200">
                   {TRUST_INFO.legal.registrations[1].urn}
                 </span>
-                ) valid from <strong>{TRUST_INFO.legal.validityPeriod}</strong>.
-                Donors may share their PAN and transaction reference to receive
-                an official donation receipt.
+                ) {t("valid from")} <strong>{TRUST_INFO.legal.validityPeriod}</strong>.{" "}
+                {t("Both online and cash donations receive official serialized receipts.")}
               </p>
             </div>
+          </div>
+        </div>
+
+        <div className="flex-1 flex flex-col justify-between rounded-3xl border border-border bg-white p-6 sm:p-7 shadow-xs">
+          <div className="flex items-start gap-3">
+            <FileCheck2 className="h-6 w-6 text-primary shrink-0 mt-0.5" aria-hidden="true" />
+            <div>
+              <h3 className="font-serif text-lg font-bold text-maroon">
+                {t("Cash Offerings & Instant Receipts")}
+              </h3>
+              <p className="mt-2 text-xs sm:text-sm text-muted leading-relaxed">
+                {t("Visiting the Dham in person at 181, Madhinath, Bareilly? Cash and cheque offerings submitted at the Trust office receive an instant QR-verified Cash Donation Receipt and automated email copy.")}
+              </p>
+            </div>
+          </div>
+          <div className="mt-5 pt-4 border-t border-border flex flex-wrap items-center justify-between gap-3 text-xs">
+            <Link href="/donors" className="font-semibold text-primary hover:underline">
+              {t("View Public List of Donors →")}
+            </Link>
+            <Link href="/transparency" className="font-semibold text-maroon hover:underline">
+              {t("Compliance & 354(4) →")}
+            </Link>
           </div>
         </div>
       </div>

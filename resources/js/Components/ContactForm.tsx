@@ -2,16 +2,35 @@ import { FormEvent, useState } from "react";
 import { useForm, usePage } from "@inertiajs/react";
 import { CheckCircle2, Send } from "lucide-react";
 import { TRUST_INFO } from "@/data/trust";
+import { useTranslation } from "@/i18n/useTranslation";
 
-export function ContactForm() {
+const INTEREST_OPTIONS = [
+  "Volunteer for Seva / Bhandara",
+  "Sponsor a Pooja / Annadan",
+  "Donation Receipt Inquiry (u/s 354)",
+  "File a Complaint / Grievance",
+  "General Mandir Inquiry",
+];
+
+interface ContactFormProps {
+  initialInterest?: string;
+}
+
+export function ContactForm({ initialInterest }: ContactFormProps) {
   const { props } = usePage<{ flash?: { success?: string } }>();
+  const { t } = useTranslation();
   const [submittedVisible, setSubmittedVisible] = useState(false);
+
+  const defaultInterest =
+    initialInterest && INTEREST_OPTIONS.includes(initialInterest)
+      ? initialInterest
+      : "Volunteer for Seva / Bhandara";
 
   const { data, setData, post, processing, errors, reset } = useForm({
     name: "",
     phone: "",
     email: "",
-    interest: "Volunteer for Seva / Bhandara",
+    interest: defaultInterest,
     message: "",
   });
 
@@ -37,11 +56,10 @@ export function ContactForm() {
           aria-hidden="true"
         />
         <h3 className="font-serif text-2xl font-bold text-maroon">
-          Thank You for Reaching Out
+          {t("Thank You for Reaching Out")}
         </h3>
         <p className="text-sm text-muted max-w-md mx-auto leading-relaxed">
-          {props.flash.success} For urgent Mandir coordination, you can also
-          email{" "}
+          {props.flash.success} {t("For urgent Mandir coordination, you can also email")}{" "}
           <a
             href={`mailto:${TRUST_INFO.contact.email}`}
             className="font-semibold text-primary underline"
@@ -55,21 +73,22 @@ export function ContactForm() {
           onClick={() => setSubmittedVisible(false)}
           className="mt-2 inline-flex rounded-full border border-border bg-white px-5 py-2 text-xs font-semibold text-maroon hover:bg-surface-strong cursor-pointer"
         >
-          Send another message
+          {t("Send another message")}
         </button>
       </div>
     );
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <form onSubmit={handleSubmit} className="flex-1 flex flex-col justify-between gap-5">
+      <div className="flex-1 flex flex-col gap-5">
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <div>
           <label
             htmlFor="contact-name"
             className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5"
           >
-            Full Name *
+            {t("Full Name *")}
           </label>
           <input
             id="contact-name"
@@ -77,7 +96,7 @@ export function ContactForm() {
             required
             value={data.name}
             onChange={(e) => setData("name", e.target.value)}
-            placeholder="Your name"
+            placeholder={t("Your name")}
             className="w-full rounded-xl border border-border bg-white px-4 py-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           />
           {errors.name && (
@@ -89,7 +108,7 @@ export function ContactForm() {
             htmlFor="contact-phone"
             className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5"
           >
-            Phone / WhatsApp
+            {t("Phone / WhatsApp")}
           </label>
           <input
             id="contact-phone"
@@ -111,7 +130,7 @@ export function ContactForm() {
             htmlFor="contact-email"
             className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5"
           >
-            Email Address *
+            {t("Email Address *")}
           </label>
           <input
             id="contact-email"
@@ -131,7 +150,7 @@ export function ContactForm() {
             htmlFor="contact-interest"
             className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5"
           >
-            Purpose
+            {t("Purpose")}
           </label>
           <select
             id="contact-interest"
@@ -139,43 +158,47 @@ export function ContactForm() {
             onChange={(e) => setData("interest", e.target.value)}
             className="w-full rounded-xl border border-border bg-white px-4 py-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           >
-            <option>Volunteer for Seva / Bhandara</option>
-            <option>Sponsor a Pooja / Annadan</option>
-            <option>Donation Receipt Inquiry (u/s 354)</option>
-            <option>General Mandir Inquiry</option>
+            {INTEREST_OPTIONS.map((option) => (
+              <option key={option} value={option}>
+                {t(option)}
+              </option>
+            ))}
           </select>
         </div>
       </div>
 
-      <div>
+      <div className="flex-1 flex flex-col">
         <label
           htmlFor="contact-message"
           className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5"
         >
-          Message *
+          {t("Message *")}
         </label>
         <textarea
           id="contact-message"
-          rows={4}
+          rows={5}
           required
           value={data.message}
           onChange={(e) => setData("message", e.target.value)}
-          placeholder="How would you like to connect or volunteer with the Trust?"
-          className="w-full rounded-xl border border-border bg-white px-4 py-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+          placeholder={t("How would you like to connect or volunteer with the Trust?")}
+          className="w-full flex-1 min-h-[140px] rounded-xl border border-border bg-white px-4 py-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
         />
         {errors.message && (
           <p className="mt-1 text-xs text-red-700">{errors.message}</p>
         )}
       </div>
+      </div>
 
-      <button
-        type="submit"
-        disabled={processing}
-        className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-7 py-3.5 text-sm font-bold text-white shadow-sm hover:bg-primary-hover transition-colors disabled:opacity-60 cursor-pointer"
-      >
-        <Send className="h-4 w-4" aria-hidden="true" />
-        {processing ? "Sending..." : "Submit Inquiry"}
-      </button>
+      <div>
+        <button
+          type="submit"
+          disabled={processing}
+          className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-7 py-3.5 text-sm font-bold text-white shadow-sm hover:bg-primary-hover transition-colors disabled:opacity-60 cursor-pointer"
+        >
+          <Send className="h-4 w-4" aria-hidden="true" />
+          {processing ? t("Sending...") : t("Submit Inquiry")}
+        </button>
+      </div>
     </form>
   );
 }

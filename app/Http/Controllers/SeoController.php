@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Program;
 use App\Support\TrustCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -17,12 +18,24 @@ class SeoController extends Controller
             ['loc' => $baseUrl.'/', 'changefreq' => 'weekly', 'priority' => '1.0'],
             ['loc' => $baseUrl.'/about', 'changefreq' => 'monthly', 'priority' => '0.8'],
             ['loc' => $baseUrl.'/programs', 'changefreq' => 'monthly', 'priority' => '0.8'],
+            ['loc' => $baseUrl.'/activities', 'changefreq' => 'weekly', 'priority' => '0.8'],
+            ['loc' => $baseUrl.'/events', 'changefreq' => 'weekly', 'priority' => '0.8'],
+            ['loc' => $baseUrl.'/gallery', 'changefreq' => 'weekly', 'priority' => '0.7'],
+            ['loc' => $baseUrl.'/videos', 'changefreq' => 'weekly', 'priority' => '0.7'],
+            ['loc' => $baseUrl.'/donors', 'changefreq' => 'weekly', 'priority' => '0.7'],
+            ['loc' => $baseUrl.'/membership', 'changefreq' => 'monthly', 'priority' => '0.8'],
+            ['loc' => $baseUrl.'/member-verification', 'changefreq' => 'monthly', 'priority' => '0.7'],
             ['loc' => $baseUrl.'/transparency', 'changefreq' => 'monthly', 'priority' => '0.8'],
             ['loc' => $baseUrl.'/donate', 'changefreq' => 'monthly', 'priority' => '0.8'],
             ['loc' => $baseUrl.'/contact', 'changefreq' => 'monthly', 'priority' => '0.8'],
         ];
 
-        foreach (array_keys(TrustCatalog::programs()) as $slug) {
+        $slugs = Program::where('is_published', true)->pluck('slug');
+        if ($slugs->isEmpty()) {
+            $slugs = collect(array_keys(TrustCatalog::programs()));
+        }
+
+        foreach ($slugs as $slug) {
             $urls[] = [
                 'loc' => $baseUrl."/programs/{$slug}",
                 'changefreq' => 'monthly',

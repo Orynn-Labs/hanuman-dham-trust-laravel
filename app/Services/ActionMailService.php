@@ -1,0 +1,430 @@
+<?php
+
+namespace App\Services;
+
+use App\Mail\TrustActionMail;
+use App\Models\AppointmentLetter;
+use App\Models\Donation;
+use App\Models\EmailLog;
+use App\Models\Inquiry;
+use App\Models\MemberProfile;
+use App\Models\MembershipApplication;
+use App\Models\Notice;
+use App\Models\SiteSetting;
+use App\Models\User;
+use Illuminate\Support\Facades\Mail;
+use Throwable;
+
+class ActionMailService
+{
+    public function __construct(private readonly DocumentService $documents) {}
+
+    public function adminEmail(): string
+    {
+        $settings = SiteSetting::getJson('donation_settings');
+
+        return $settings['admin_notification_email'] ?? 'seva@hanumandhamtrust.org';
+    }
+
+    public function sendInquiryEmails(Inquiry $inquiry): void
+    {
+        $this->deliver(
+            actionName: 'inquiry_confirmation',
+            recipientEmail: $inquiry->email,
+            recipientName: $inquiry->name,
+            mail: new TrustActionMail(
+                actionName: 'inquiry_confirmation',
+                mailSubject: 'Seva & Inquiry Received — Hanuman Dham Trust',
+                heading: 'Thank You for Connecting With Hanuman Dham Trust',
+                greeting: "Namaste {$inquiry->name},",
+                lines: [
+                    'We have received your seva / inquiry submission. Our Madhinath, Bareilly coordinators will respond to you shortly.',
+                ],
+                details: [
+                    'Interest / Topic' => $inquiry->interest,
+                    'Phone' => $inquiry->phone ?: 'Not provided',
+                    'Message' => $inquiry->message,
+                ],
+                ctaLabel: 'Visit Our Website',
+                ctaUrl: url('/contact'),
+            ),
+            relatedType: Inquiry::class,
+            relatedId: $inquiry->id,
+        );
+
+        $this->deliver(
+            actionName: 'inquiry_admin_alert',
+            recipientEmail: $this->adminEmail(),
+            recipientName: 'Trust Admin',
+            mail: new TrustActionMail(
+                actionName: 'inquiry_admin_alert',
+                mailSubject: "New Inquiry from {$inquiry->name} ({$inquiry->interest})",
+                heading: 'New Website Inquiry Received',
+                greeting: 'Admin Team,',
+                lines: ['A visitor has submitted an inquiry on the website.'],
+                details: [
+                    'Name' => $inquiry->name,
+                    'Email' => $inquiry->email,
+                    'Phone' => $inquiry->phone ?: 'N/A',
+                    'Interest' => $inquiry->interest,
+                    'Message' => $inquiry->message,
+                ],
+                ctaLabel: 'Open Admin Inquiries',
+                ctaUrl: route('admin.inquiries.index'),
+            ),
+            relatedType: Inquiry::class,
+            relatedId: $inquiry->id,
+        );
+    }
+
+    public function sendDonationPledgeEmails(Donation $donation): void
+    {
+        if ($donation->donor_email) {
+            $this->deliver(
+                actionName: 'donation_pledge_received',
+                recipientEmail: $donation->donor_email,
+                recipientName: $donation->donor_name,
+                mail: new TrustActionMail(
+                    actionName: 'donation_pledge_received',
+                    mailSubject: "Seva Sankalp Noted (₹{$donation->amount}) — Hanuman Dham Trust",
+                    heading: 'Thank You for Your Seva Sankalp',
+                    greeting: "Jai Shri Ram {$donation->donor_name},",
+                    lines: [
+                        'Your donation pledge has been recorded. Once your UPI or bank transfer is verified by the Trust office, your official Section 354(4) Donation Receipt will be emailed to you.',
+                    ],
+                    details: [
+                        'Reference ID' => "#{$donation->id}",
+                        'Amount' => '₹'.number_format($donation->amount),
+                        'Frequency' => $donation->frequency,
+                        'Cause / Seva' => $donation->cause,
+                        'Transaction Ref' => $donation->transaction_ref ?: 'Pending confirmation',
+                    ],
+                    ctaLabel: 'View Donation Details',
+                    ctaUrl: url('/donate'),
+                ),
+                relatedType: Donation::class,
+                relatedId: $donation->id,
+            );
+        }
+
+        $this->deliver(
+            actionName: 'donation_pledge_admin_alert',
+            recipientEmail: $this->adminEmail(),
+            recipientName: 'Trust Admin',
+            mail: new TrustActionMail(
+                actionName: 'donation_pledge_admin_alert',
+                mailSubject: "New Donation Pledge: ₹{$donation->amount} by {$donation->donor_name}",
+                heading: 'New Seva Pledge Submitted',
+                greeting: 'Admin Team,',
+                lines: ['Please verify the transfer and issue the official donation receipt.'],
+                details: [
+                    'Donor' => $donation->donor_name,
+                    'Email' => $donation->donor_email ?: 'N/A',
+                    'Phone' => $donation->donor_phone ?: 'N/A',
+                    'Amount' => '₹'.number_format($donation->amount),
+                    'Cause' => $donation->cause,
+                    'Transaction Ref' => $donation->transaction_ref ?: 'Not entered',
+                ],
+                ctaLabel: 'Manage Donations',
+                ctaUrl: route('admin.donations.index'),
+            ),
+            relatedType: Donation::class,
+            relatedId: $donation->id,
+        );
+    }
+
+    public function sendDonationReceiptEmail(Donation $donation): void
+    {
+        if (! $donation->donor_email) {
+            return;
+        }
+
+        $pdfBinary = $this->documents->donationReceiptPdf($donation)->output();
+        $actionName = $donation->payment_mode === 'cash' ? 'cash_donation_receipt_issued' : 'donation_receipt_issued';
+        $safeFilename = str_replace('/', '-', (string) $donation->receipt_number).'.pdf';
+
+        $this->deliver(
+            actionName: $actionName,
+            recipientEmail: $donation->donor_email,
+            recipientName: $donation->donor_name,
+            mail: new TrustActionMail(
+                actionName: $actionName,
+                mailSubject: "Official Donation Receipt ({$donation->receipt_number}) — Hanuman Dham Trust",
+                heading: 'Official Section 354(4) Donation Receipt',
+                greeting: "Jai Shri Ram {$donation->donor_name},",
+                lines: [
+                    'With deep gratitude, please find attached your official Donation Receipt from Shri Rameshwar Hanuman Dham Mandir Trust.',
+                ],
+                details: [
+                    'Receipt No.' => (string) $donation->receipt_number,
+                    'Amount' => '₹'.number_format($donation->amount),
+                    'Payment Mode' => strtoupper(str_replace('_', ' ', $donation->payment_mode)),
+                    'Seva / Purpose' => $donation->cause,
+                    'Donation Date' => optional($donation->donated_at)->format('d M Y') ?? now()->format('d M Y'),
+                ],
+                ctaLabel: 'Verify Receipt Online',
+                ctaUrl: route('verify.receipt', ['receiptNumber' => $donation->receipt_number]),
+                pdfBinary: $pdfBinary,
+                pdfFilename: "Receipt-{$safeFilename}",
+            ),
+            relatedType: Donation::class,
+            relatedId: $donation->id,
+        );
+    }
+
+    public function sendMembershipApplicationEmails(MembershipApplication $application): void
+    {
+        $this->deliver(
+            actionName: 'membership_application_received',
+            recipientEmail: $application->email,
+            recipientName: $application->name,
+            mail: new TrustActionMail(
+                actionName: 'membership_application_received',
+                mailSubject: 'Membership Application Received — Hanuman Dham Trust',
+                heading: 'Membership Application Submitted',
+                greeting: "Namaste {$application->name},",
+                lines: [
+                    'Thank you for applying to become a member of Shri Rameshwar Hanuman Dham Mandir Trust.',
+                    'Our committee will review your application and notify you once your membership and ready-made ID card are approved.',
+                ],
+                details: [
+                    'Application ID' => "#{$application->id}",
+                    'Requested Tier' => $application->membership_tier,
+                    'City' => "{$application->city}, {$application->state}",
+                ],
+            ),
+            relatedType: MembershipApplication::class,
+            relatedId: $application->id,
+        );
+
+        $this->deliver(
+            actionName: 'membership_application_admin_alert',
+            recipientEmail: $this->adminEmail(),
+            recipientName: 'Trust Admin',
+            mail: new TrustActionMail(
+                actionName: 'membership_application_admin_alert',
+                mailSubject: "New Membership Application: {$application->name}",
+                heading: 'New Membership Application Pending Review',
+                greeting: 'Admin Team,',
+                lines: ['A new membership application has been submitted on the website.'],
+                details: [
+                    'Applicant' => $application->name,
+                    'Email' => $application->email,
+                    'Phone' => $application->phone,
+                    'Tier' => $application->membership_tier,
+                    'City' => $application->city,
+                ],
+                ctaLabel: 'Review Applications',
+                ctaUrl: route('admin.applications.index'),
+            ),
+            relatedType: MembershipApplication::class,
+            relatedId: $application->id,
+        );
+    }
+
+    public function sendMembershipApprovedEmail(User $member, MemberProfile $profile, ?string $temporaryPassword = null): void
+    {
+        $details = [
+            'Membership Number' => $profile->membership_number,
+            'Tier' => $profile->membership_tier,
+            'Designation' => $profile->designation,
+            'Portal Email' => $member->email,
+        ];
+
+        if ($temporaryPassword) {
+            $details['Temporary Password'] = $temporaryPassword;
+        }
+
+        $pdfBinary = $profile->id_card_status === 'issued'
+            ? $this->documents->idCardPdf($profile)->output()
+            : null;
+
+        $this->deliver(
+            actionName: 'membership_approved',
+            recipientEmail: $member->email,
+            recipientName: $member->name,
+            mail: new TrustActionMail(
+                actionName: 'membership_approved',
+                mailSubject: "Welcome! Membership Approved ({$profile->membership_number}) — Hanuman Dham Trust",
+                heading: 'Your Trust Membership Has Been Approved',
+                greeting: "Jai Shri Ram {$member->name},",
+                lines: [
+                    'Congratulations! Your membership with Shri Rameshwar Hanuman Dham Mandir Trust has been approved.',
+                    'You can sign in to the Member Portal anytime to view notices, download your ready-made ID Card, and access Appointment Letters.',
+                ],
+                details: $details,
+                ctaLabel: 'Open Member Login',
+                ctaUrl: route('member.login'),
+                pdfBinary: $pdfBinary,
+                pdfFilename: $pdfBinary ? "ID-Card-{$profile->membership_number}.pdf" : null,
+            ),
+            relatedType: MemberProfile::class,
+            relatedId: $profile->id,
+        );
+    }
+
+    public function sendIdCardIssuedEmail(MemberProfile $profile): void
+    {
+        $profile->loadMissing('user');
+        $member = $profile->user;
+        if (! $member) {
+            return;
+        }
+
+        $pdfBinary = $this->documents->idCardPdf($profile)->output();
+
+        $this->deliver(
+            actionName: 'id_card_issued',
+            recipientEmail: $member->email,
+            recipientName: $member->name,
+            mail: new TrustActionMail(
+                actionName: 'id_card_issued',
+                mailSubject: "Your Ready-Made Member ID Card ({$profile->membership_number}) — Hanuman Dham Trust",
+                heading: 'Official Member ID Card Issued',
+                greeting: "Namaste {$member->name},",
+                lines: [
+                    'Your ready-made digital & printable Member Identity Card is now issued and attached to this email.',
+                ],
+                details: [
+                    'Membership ID' => $profile->membership_number,
+                    'Designation' => $profile->designation,
+                    'Valid Until' => optional($profile->valid_until)->format('d M Y') ?? 'Active',
+                ],
+                ctaLabel: 'View ID Card in Member Portal',
+                ctaUrl: route('member.id-card'),
+                pdfBinary: $pdfBinary,
+                pdfFilename: "ID-Card-{$profile->membership_number}.pdf",
+            ),
+            relatedType: MemberProfile::class,
+            relatedId: $profile->id,
+        );
+    }
+
+    public function sendAppointmentLetterEmail(AppointmentLetter $letter): void
+    {
+        $letter->loadMissing('user');
+        $member = $letter->user;
+        if (! $member) {
+            return;
+        }
+
+        $pdfBinary = $this->documents->appointmentLetterPdf($letter)->output();
+
+        $this->deliver(
+            actionName: 'appointment_letter_issued',
+            recipientEmail: $member->email,
+            recipientName: $member->name,
+            mail: new TrustActionMail(
+                actionName: 'appointment_letter_issued',
+                mailSubject: "Official Appointment Letter ({$letter->letter_number}) — Hanuman Dham Trust",
+                heading: 'Official Letter of Appointment Issued',
+                greeting: "Jai Shri Ram {$member->name},",
+                lines: [
+                    "We are pleased to issue your official Appointment Letter as {$letter->role_title}.",
+                    'The signed PDF copy is attached and also available in your Member Portal.',
+                ],
+                details: [
+                    'Letter Number' => $letter->letter_number,
+                    'Role / Designation' => $letter->role_title,
+                    'Effective Date' => optional($letter->effective_date)->format('d M Y') ?? '',
+                ],
+                ctaLabel: 'View Appointment Letters',
+                ctaUrl: route('member.appointment-letters'),
+                pdfBinary: $pdfBinary,
+                pdfFilename: "Appointment-Letter-{$letter->letter_number}.pdf",
+            ),
+            relatedType: AppointmentLetter::class,
+            relatedId: $letter->id,
+        );
+    }
+
+    public function sendNoticeBroadcast(Notice $notice): int
+    {
+        $members = User::where('role', 'member')
+            ->where('is_active', true)
+            ->get();
+
+        $count = 0;
+        foreach ($members as $member) {
+            $this->deliver(
+                actionName: 'member_notice_published',
+                recipientEmail: $member->email,
+                recipientName: $member->name,
+                mail: new TrustActionMail(
+                    actionName: 'member_notice_published',
+                    mailSubject: "[{$notice->category}] {$notice->title} — Hanuman Dham Trust",
+                    heading: $notice->title,
+                    greeting: "Namaste {$member->name},",
+                    lines: [$notice->body],
+                    details: [
+                        'Category' => $notice->category,
+                        'Published' => optional($notice->published_at)->format('d M Y, h:i A') ?? now()->format('d M Y'),
+                    ],
+                    ctaLabel: 'Open Member Notice Board',
+                    ctaUrl: route('member.notices'),
+                ),
+                relatedType: Notice::class,
+                relatedId: $notice->id,
+            );
+            $count++;
+        }
+
+        $notice->update(['email_sent_at' => now()]);
+
+        return $count;
+    }
+
+    public function resendLog(EmailLog $log): EmailLog
+    {
+        $this->deliver(
+            actionName: $log->action_name,
+            recipientEmail: $log->recipient_email,
+            recipientName: $log->recipient_name,
+            mail: new TrustActionMail(
+                actionName: $log->action_name,
+                mailSubject: $log->subject,
+                heading: $log->subject,
+                greeting: $log->recipient_name ? "Namaste {$log->recipient_name}," : 'Namaste,',
+                lines: ['This is a resent notification from Shri Rameshwar Hanuman Dham Mandir Trust. Please sign in to the portal for full details.'],
+                ctaLabel: 'Open Website',
+                ctaUrl: url('/'),
+            ),
+            relatedType: $log->related_type,
+            relatedId: $log->related_id,
+        );
+
+        return $log;
+    }
+
+    private function deliver(
+        string $actionName,
+        string $recipientEmail,
+        ?string $recipientName,
+        TrustActionMail $mail,
+        ?string $relatedType = null,
+        ?int $relatedId = null,
+    ): void {
+        $status = 'sent';
+        $error = null;
+
+        try {
+            Mail::to($recipientEmail, $recipientName)->send($mail);
+        } catch (Throwable $e) {
+            $status = 'failed';
+            $error = $e->getMessage();
+        }
+
+        EmailLog::create([
+            'action_name' => $actionName,
+            'mailable_class' => TrustActionMail::class,
+            'recipient_email' => $recipientEmail,
+            'recipient_name' => $recipientName,
+            'subject' => $mail->mailSubject,
+            'status' => $status,
+            'error_message' => $error,
+            'related_type' => $relatedType,
+            'related_id' => $relatedId,
+            'sent_at' => $status === 'sent' ? now() : null,
+        ]);
+    }
+}

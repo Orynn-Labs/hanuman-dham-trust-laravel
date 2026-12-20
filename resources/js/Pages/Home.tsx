@@ -1,11 +1,18 @@
-import { Head, Link } from "@inertiajs/react";
+import { Head, Link, usePage } from "@inertiajs/react";
 import {
   ArrowRight,
+  Bell,
+  Calendar,
   CalendarClock,
   CheckCircle2,
   Heart,
+  Image as ImageIcon,
   MapPin,
+  Play,
+  Quote,
   ShieldCheck,
+  Sparkles,
+  Target,
   Users,
 } from "lucide-react";
 import { AppLayout } from "@/Layouts/AppLayout";
@@ -17,17 +24,76 @@ import { TrustEmblem } from "@/Components/TrustEmblem";
 import { ProgramIcon } from "@/Components/ProgramIcon";
 import { Reveal, StaggerCard, StaggerGrid } from "@/Components/motion/Reveal";
 import { CountUp } from "@/Components/motion/CountUp";
+import { useTranslation } from "@/i18n/useTranslation";
+import type {
+  ActivityItem,
+  DonorItem,
+  EventItem,
+  GalleryItem,
+  NoticeItem,
+  SharedPageProps,
+  SiteSettingsMap,
+  TestimonialItem,
+  VideoItem,
+} from "@/types/trust";
 
-export default function Home() {
+interface HomeProps {
+  aboutNgo: SiteSettingsMap["about_ngo"];
+  presidentMessage: SiteSettingsMap["president_message"];
+  objectives: SiteSettingsMap["objectives"];
+  latestActivity: ActivityItem | null;
+  recentActivities: ActivityItem[];
+  upcomingEvents: EventItem[];
+  featuredGallery: GalleryItem[];
+  featuredVideos: VideoItem[];
+  testimonials: TestimonialItem[];
+  recentDonors: DonorItem[];
+  publicNotices: NoticeItem[];
+}
+
+export default function Home({
+  aboutNgo,
+  presidentMessage,
+  objectives,
+  latestActivity,
+  recentActivities,
+  upcomingEvents,
+  featuredGallery,
+  featuredVideos,
+  testimonials,
+  recentDonors,
+  publicNotices,
+}: HomeProps) {
+  const { props } = usePage<SharedPageProps>();
+  const { t, locale } = useTranslation();
+  const dateLocale = locale === "hi" ? "hi-IN" : "en-IN";
+  const settings = props.siteSettings;
+  const branding = settings?.branding_media;
+  const identity = settings?.trust_identity;
+  const home = settings?.home_page;
+  const legal = settings?.transparency_legal;
+  const mapLocation = settings?.map_location;
+  const programList =
+    props.programs && props.programs.length > 0 ? props.programs : PROGRAMS;
+
+  const darshanSlots = identity?.darshan_timings || TRUST_INFO.darshanTimings;
+  const credibilityBadges = identity?.credibility_badges || [
+    "Public Religious & Charitable Trust",
+    "Reg. u/s 332(8) • Form No. 106",
+    "Donor Approval u/s 354(4)",
+    "100% Dedicated to Public Objects",
+  ];
+  const impactMetrics = home?.impact_metrics || TRUST_INFO.impactMetrics;
+
   return (
     <AppLayout>
-      <Head title="Madhinath, Bareilly" />
+      <Head title={`${identity?.address_locality || "Madhinath"}, ${identity?.address_state || "Bareilly"}`} />
 
       {/* Hero Banner Section */}
       <section className="relative overflow-hidden border-b border-border bg-hero-bg">
         <AppImage
-          src={APP_ASSETS.banners.hero.src}
-          alt={APP_ASSETS.banners.hero.alt}
+          src={branding?.hero_banner_path || APP_ASSETS.banners.hero.src}
+          alt={branding?.hero_banner_alt || APP_ASSETS.banners.hero.alt}
           width={APP_ASSETS.banners.hero.width}
           height={APP_ASSETS.banners.hero.height}
           priority
@@ -44,47 +110,57 @@ export default function Home() {
                     className="h-4 w-4 text-amber-400 shrink-0"
                     aria-hidden="true"
                   />
-                  <span>{TRUST_INFO.address.full}</span>
+                  <span>{identity?.address_full || TRUST_INFO.address.full}</span>
                 </div>
               </Reveal>
 
               <Reveal delay={0.1}>
                 <p className="font-devanagari text-lg sm:text-xl font-semibold text-amber-300">
-                  {TRUST_INFO.hindiName}
+                  {identity?.hindi_name || TRUST_INFO.hindiName}
                 </p>
                 <h1 className="mt-2 font-serif text-3xl sm:text-5xl lg:text-[3.35rem] font-bold tracking-tight text-white leading-[1.15]">
-                  Devotion in Action.{" "}
-                  <span className="text-amber-400">Service to Humanity.</span>
+                  {t(home?.hero_headline_prefix || "Devotion in Action.")}{" "}
+                  <span className="text-amber-400">
+                    {t(home?.hero_headline_highlight || "Service to Humanity.")}
+                  </span>
                 </h1>
               </Reveal>
 
               <Reveal delay={0.16}>
                 <p className="max-w-2xl text-base sm:text-lg text-amber-50/90 leading-relaxed">
-                  <strong className="text-white">{TRUST_INFO.name}</strong> is
-                  a registered{" "}
-                  <span className="text-amber-200 font-medium">
-                    Public Religious and Charitable Trust
-                  </span>{" "}
-                  in Madhinath, Bareilly—uniting daily Mandir Nityaseva with
-                  compassionate Annadan, Gau Seva, education, and community
-                  welfare.
+                  {aboutNgo?.intro || (
+                    <>
+                      <strong className="text-white">{TRUST_INFO.name}</strong> is a registered{" "}
+                      <span className="text-amber-200 font-medium">
+                        Public Religious and Charitable Trust
+                      </span>{" "}
+                      in Madhinath, Bareilly—uniting daily Mandir Nityaseva with compassionate Annadan, Gau Seva, education, and community welfare.
+                    </>
+                  )}
                 </p>
               </Reveal>
 
               <Reveal delay={0.22}>
-                <div className="flex flex-wrap items-center gap-4 pt-2">
+                <div className="flex flex-wrap items-center gap-3 pt-2">
                   <Link
                     href="/donate"
-                    className="inline-flex items-center gap-2 rounded-full bg-amber-500 px-7 py-3.5 text-sm sm:text-base font-bold text-stone-950 shadow-lg transition-all hover:bg-amber-400 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-hero-bg"
+                    className="inline-flex items-center gap-2 rounded-full bg-amber-500 px-6 py-3.5 text-sm sm:text-base font-bold text-stone-950 shadow-lg transition-all hover:bg-amber-400 hover:-translate-y-0.5"
                   >
                     <Heart className="h-4 w-4" aria-hidden="true" />
-                    Support a Seva
+                    {t(home?.hero_primary_cta || "Support a Seva")}
+                  </Link>
+                  <Link
+                    href="/membership"
+                    className="inline-flex items-center gap-2 rounded-full border border-amber-200/40 bg-white/10 backdrop-blur-sm px-6 py-3.5 text-sm sm:text-base font-semibold text-white transition-all hover:bg-white/20"
+                  >
+                    <Users className="h-4 w-4" aria-hidden="true" />
+                    {t(home?.hero_secondary_cta || "Apply for Membership")}
                   </Link>
                   <Link
                     href="/programs"
-                    className="inline-flex items-center gap-2 rounded-full border border-amber-200/40 bg-white/10 backdrop-blur-sm px-7 py-3.5 text-sm sm:text-base font-semibold text-white transition-all hover:bg-white/20"
+                    className="inline-flex items-center gap-2 rounded-full border border-amber-200/30 bg-black/25 px-5 py-3.5 text-sm font-semibold text-amber-100 transition-all hover:bg-white/15"
                   >
-                    Explore Programs
+                    {t(home?.hero_tertiary_cta || "Explore Programs")}
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
                 </div>
@@ -99,16 +175,16 @@ export default function Home() {
                     <TrustEmblem className="h-14 w-14 shrink-0" />
                     <div>
                       <span className="text-xs font-semibold uppercase tracking-wider text-primary">
-                        Mandir Timings (Bareilly)
+                        {t("Mandir Timings")} ({identity?.address_locality || "Bareilly"})
                       </span>
                       <h2 className="font-serif text-xl font-bold text-maroon">
-                        Daily Darshan &amp; Aarti
+                        {t("Daily Darshan & Aarti")}
                       </h2>
                     </div>
                   </div>
 
                   <ul className="mt-5 space-y-3">
-                    {TRUST_INFO.darshanTimings.map((slot) => (
+                    {darshanSlots.map((slot) => (
                       <li
                         key={slot.label}
                         className="flex items-center justify-between gap-4 rounded-xl bg-surface/80 px-4 py-2.5 text-sm"
@@ -118,7 +194,7 @@ export default function Home() {
                             className="h-4 w-4 text-primary shrink-0"
                             aria-hidden="true"
                           />
-                          {slot.label}
+                          {t(slot.label)}
                         </span>
                         <span className="text-xs sm:text-sm font-semibold text-maroon whitespace-nowrap">
                           {slot.time}
@@ -134,16 +210,15 @@ export default function Home() {
                     />
                     <div className="text-xs text-muted leading-relaxed">
                       <span className="block font-semibold text-maroon">
-                        Tax-Exempt Charitable Status
+                        {t("Tax-Exempt Charitable Status")}
                       </span>
-                      Registered u/s <strong>332(8)</strong> &amp; approved u/s{" "}
-                      <strong>354(4)</strong> (Form No. 106, valid{" "}
-                      {TRUST_INFO.legal.validityPeriod}).{" "}
+                      {t("Registered u/s 332(8) & approved u/s 354(4) (Form No. 106, valid")} {" "}
+                      {legal?.validity_period || TRUST_INFO.legal.validityPeriod}).{" "}
                       <Link
                         href="/transparency"
                         className="font-semibold text-primary underline underline-offset-2"
                       >
-                        View details
+                        {t("View details")}
                       </Link>
                     </div>
                   </div>
@@ -154,62 +229,162 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Public Notices Strip (if any) */}
+      {publicNotices.length > 0 && (
+        <section className="bg-amber-50 border-b border-amber-200">
+          <div className="mx-auto max-w-7xl px-4 py-3 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 text-xs sm:text-sm text-maroon">
+              <span className="inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-0.5 text-[11px] font-bold text-white uppercase">
+                <Bell className="h-3 w-3" />
+                {t("Notice")}
+              </span>
+              <span className="font-semibold">{publicNotices[0].title}</span>
+            </div>
+            <Link
+              href="/member/login"
+              className="text-xs font-semibold text-primary hover:underline"
+            >
+              {t("Members: View All Notices →")}
+            </Link>
+          </div>
+        </section>
+      )}
+
       {/* Credibility Strip */}
       <section className="bg-surface border-b border-border">
         <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 text-xs sm:text-sm text-maroon font-medium">
-            <div className="flex items-center gap-2.5">
-              <CheckCircle2
-                className="h-4 w-4 text-primary shrink-0"
-                aria-hidden="true"
-              />
-              <span>Public Religious &amp; Charitable Trust</span>
+            {credibilityBadges.map((badge) => (
+              <div key={badge} className="flex items-center gap-2.5">
+                <CheckCircle2 className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
+                <span>{t(badge)}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* About NGO + President's Message + Our Objectives */}
+      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 space-y-14">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-stretch">
+          <div className="lg:col-span-6 flex flex-col justify-between space-y-4">
+            <span className="text-xs font-bold uppercase tracking-widest text-primary">
+              {aboutNgo?.kicker || t("About Our NGO & Trust")}
+            </span>
+            <h2 className="font-serif text-3xl sm:text-4xl font-bold text-maroon leading-tight">
+              {aboutNgo?.headline}
+            </h2>
+            <p className="text-sm sm:text-base text-muted leading-relaxed">
+              {aboutNgo?.intro}
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+              <div className="rounded-2xl border border-border bg-surface/60 p-4">
+                <h3 className="font-serif text-base font-bold text-maroon">{t("Our Mission")}</h3>
+                <p className="mt-1 text-xs sm:text-sm text-muted leading-relaxed">
+                  {aboutNgo?.mission}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-border bg-surface/60 p-4">
+                <h3 className="font-serif text-base font-bold text-maroon">{t("Our Vision")}</h3>
+                <p className="mt-1 text-xs sm:text-sm text-muted leading-relaxed">
+                  {aboutNgo?.vision}
+                </p>
+              </div>
             </div>
-            <div className="flex items-center gap-2.5">
-              <CheckCircle2
-                className="h-4 w-4 text-primary shrink-0"
-                aria-hidden="true"
-              />
-              <span>Reg. u/s 332(8) • Form No. 106</span>
+            <div className="pt-2">
+              <Link
+                href="/about"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-primary-hover"
+              >
+                {t("Read full About Us, Objectives & Management Team")}
+                <ArrowRight className="h-4 w-4" />
+              </Link>
             </div>
-            <div className="flex items-center gap-2.5">
-              <CheckCircle2
-                className="h-4 w-4 text-primary shrink-0"
-                aria-hidden="true"
-              />
-              <span>Donor Approval u/s 354(4)</span>
+          </div>
+
+          {/* President's Message Card */}
+          <div className="lg:col-span-6 flex flex-col">
+            <div className="flex-1 flex flex-col justify-center rounded-3xl border border-amber-300/70 bg-surface/80 p-6 sm:p-8 shadow-sm">
+              <div className="flex items-center gap-4">
+                <img
+                  src={presidentMessage?.photo_path || "/images/trust-logo.jpg"}
+                  alt={presidentMessage?.name || "Trust President"}
+                  className="h-16 w-16 rounded-2xl object-cover border-2 border-primary shrink-0"
+                />
+                <div>
+                  <span className="text-xs font-bold uppercase tracking-widest text-primary">
+                    {t("President's Message")}
+                  </span>
+                  <h3 className="font-serif text-xl font-bold text-maroon">
+                    {presidentMessage?.name}
+                  </h3>
+                  <p className="text-xs text-muted">{presidentMessage?.title}</p>
+                </div>
+              </div>
+              <h4 className="mt-5 font-serif text-lg font-bold text-maroon">
+                “{presidentMessage?.headline}”
+              </h4>
+              <p className="mt-2 text-sm text-foreground/85 leading-relaxed">
+                {presidentMessage?.message}
+              </p>
             </div>
-            <div className="flex items-center gap-2.5">
-              <CheckCircle2
-                className="h-4 w-4 text-primary shrink-0"
-                aria-hidden="true"
-              />
-              <span>100% Dedicated to Public Objects</span>
+          </div>
+        </div>
+
+        {/* Our Objectives Preview */}
+        <div className="rounded-3xl border border-border bg-white p-6 sm:p-10 shadow-xs">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+            <div>
+              <span className="text-xs font-bold uppercase tracking-widest text-primary">
+                {t("Our Objectives")}
+              </span>
+              <h2 className="mt-1 font-serif text-2xl sm:text-3xl font-bold text-maroon">
+                {t("Core Commitments of the Trust")}
+              </h2>
             </div>
+            <Link
+              href="/about#objectives"
+              className="text-sm font-semibold text-primary hover:underline"
+            >
+              {t("View all objectives →")}
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {(objectives || []).slice(0, 6).map((obj, idx) => (
+              <div
+                key={idx}
+                className="rounded-2xl border border-border/80 bg-surface/40 p-4 flex items-start gap-3"
+              >
+                <Target className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+                <div>
+                  <h3 className="font-serif text-sm font-bold text-maroon">
+                    {obj.title}
+                  </h3>
+                  <p className="mt-1 text-xs text-muted leading-relaxed">
+                    {obj.description}
+                  </p>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </section>
 
       {/* Animated Impact Metrics */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+      <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
         <Reveal>
-          <div className="text-center max-w-2xl mx-auto mb-12">
+          <div className="text-center max-w-2xl mx-auto mb-10">
             <span className="text-xs font-bold uppercase tracking-widest text-primary">
-              Community Impact
+              {t(home?.impact_kicker || "Community Impact")}
             </span>
             <h2 className="mt-2 font-serif text-3xl sm:text-4xl font-bold text-maroon">
-              Serving Faith &amp; Society Every Day
+              {t(home?.impact_heading || "Serving Faith & Society Every Day")}
             </h2>
-            <p className="mt-3 text-muted text-sm sm:text-base">
-              Through transparent stewardship and community participation in
-              Madhinath, Bareilly, every offering nurtures both spiritual life
-              and human dignity.
-            </p>
           </div>
         </Reveal>
 
         <StaggerGrid className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {TRUST_INFO.impactMetrics.map((metric) => (
+          {impactMetrics.map((metric) => (
             <StaggerCard key={metric.label}>
               <div className="h-full rounded-2xl border border-border bg-white p-6 shadow-xs transition-all hover:border-primary/40 hover:shadow-md">
                 <div className="font-serif text-3xl sm:text-4xl font-bold text-primary">
@@ -227,35 +402,137 @@ export default function Home() {
         </StaggerGrid>
       </section>
 
+      {/* Latest Activity & Recent Activities */}
+      {(latestActivity || recentActivities.length > 0) && (
+        <section className="bg-surface/60 border-y border-border py-16">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+              <div>
+                <span className="text-xs font-bold uppercase tracking-widest text-primary">
+                  {t("Ground Impact Updates")}
+                </span>
+                <h2 className="mt-1 font-serif text-3xl font-bold text-maroon">
+                  {t("Latest & Recent Activities")}
+                </h2>
+              </div>
+              <Link
+                href="/activities"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
+              >
+                {t("Explore all activities")}
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
+              {latestActivity && (
+                <div className="lg:col-span-6 rounded-3xl border border-border bg-white overflow-hidden shadow-sm flex flex-col">
+                  <div className="relative h-60 sm:h-64 bg-surface">
+                    <img
+                      src={latestActivity.image_path || "/images/hero-mandir-banner.jpg"}
+                      alt={latestActivity.title}
+                      className="h-full w-full object-cover"
+                    />
+                    <span className="absolute top-4 left-4 inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1 text-xs font-bold text-white shadow">
+                      <Sparkles className="h-3.5 w-3.5" />
+                      {t("Latest Activity")}
+                    </span>
+                  </div>
+                  <div className="p-6 flex-1 flex flex-col justify-between">
+                    <div>
+                      <div className="text-xs font-semibold text-primary">
+                        {latestActivity.category} •{" "}
+                        {new Date(latestActivity.activity_date).toLocaleDateString(dateLocale, {
+                          day: "2-digit",
+                          month: "short",
+                          year: "numeric",
+                        })}
+                      </div>
+                      <h3 className="mt-2 font-serif text-2xl font-bold text-maroon">
+                        {latestActivity.title}
+                      </h3>
+                      <p className="mt-2 text-sm text-muted leading-relaxed">
+                        {latestActivity.summary}
+                      </p>
+                    </div>
+                    <div className="mt-5 pt-4 border-t border-border flex items-center justify-between">
+                      <span className="text-xs text-muted">
+                        {latestActivity.location || "Madhinath, Bareilly"}
+                      </span>
+                      <Link
+                        href={`/activities/${latestActivity.slug}`}
+                        className="text-sm font-semibold text-primary hover:underline"
+                      >
+                        {t("Read story →")}
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className="lg:col-span-6 space-y-4">
+                <h3 className="font-serif text-lg font-bold text-maroon">
+                  {t("Recent Activities")}
+                </h3>
+                {recentActivities.map((act) => (
+                  <Link
+                    key={act.id}
+                    href={`/activities/${act.slug}`}
+                    className="flex gap-4 rounded-2xl border border-border bg-white p-4 hover:border-primary/50 hover:shadow-sm transition-all"
+                  >
+                    <img
+                      src={act.image_path || "/images/hero-mandir-banner.jpg"}
+                      alt={act.title}
+                      className="h-20 w-24 rounded-xl object-cover shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-primary">
+                        {act.category} •{" "}
+                        {new Date(act.activity_date).toLocaleDateString(dateLocale, {
+                          day: "2-digit",
+                          month: "short",
+                        })}
+                      </span>
+                      <h4 className="font-serif text-base font-bold text-maroon truncate">
+                        {act.title}
+                      </h4>
+                      <p className="mt-1 text-xs text-muted line-clamp-2">
+                        {act.summary}
+                      </p>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Featured Programs with Visuals */}
-      <section className="bg-surface/60 border-y border-border py-16 sm:py-20">
+      <section className="py-16 sm:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <Reveal>
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12">
               <div className="max-w-2xl">
                 <span className="text-xs font-bold uppercase tracking-widest text-primary">
-                  Our Initiatives
+                  {t(home?.programs_kicker || "Our Initiatives")}
                 </span>
                 <h2 className="mt-2 font-serif text-3xl sm:text-4xl font-bold text-maroon">
-                  Religious Seva &amp; Charitable Welfare
+                  {t(home?.programs_heading || "Religious Seva & Charitable Welfare")}
                 </h2>
-                <p className="mt-3 text-muted text-sm sm:text-base">
-                  Explore how the Trust serves devotees and underserved families
-                  across Bareilly through daily worship and structured welfare.
-                </p>
               </div>
               <Link
                 href="/programs"
                 className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-primary-hover shrink-0"
               >
-                View all programs
+                {t("View all programs")}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>
           </Reveal>
 
           <StaggerGrid className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {PROGRAMS.map((program) => (
+            {programList.map((program) => (
               <StaggerCard key={program.slug}>
                 <article className="group flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-border bg-white shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg">
                   <div>
@@ -268,17 +545,14 @@ export default function Home() {
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />
                       <span className="absolute top-3 right-3 rounded-full bg-background/95 backdrop-blur-xs px-3 py-1 text-xs font-semibold text-maroon shadow-xs">
-                        {program.category}
+                        {t(program.category)}
                       </span>
                     </div>
 
                     <div className="p-6 pb-0">
                       <div className="flex items-center gap-3">
                         <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-surface text-primary shrink-0">
-                          <ProgramIcon
-                            name={program.iconName}
-                            className="w-5 h-5"
-                          />
+                          <ProgramIcon name={program.iconName} className="w-5 h-5" />
                         </div>
                         <div>
                           <h3 className="font-serif text-lg font-bold text-maroon group-hover:text-primary transition-colors leading-snug">
@@ -297,18 +571,14 @@ export default function Home() {
 
                   <div className="p-6 pt-4 mt-4 border-t border-border/70 flex items-center justify-between">
                     <span className="text-xs font-medium text-muted">
-                      Suggested Seva: ₹
-                      {program.suggestedSevaInr.toLocaleString("en-IN")}
+                      {t("Suggested Seva:")} ₹{program.suggestedSevaInr.toLocaleString("en-IN")}
                     </span>
                     <Link
                       href={`/programs/${program.slug}`}
                       className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:text-primary-hover"
                     >
-                      Learn more
-                      <ArrowRight
-                        className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
-                        aria-hidden="true"
-                      />
+                      {t("Learn more")}
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
                     </Link>
                   </div>
                 </article>
@@ -318,8 +588,296 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Transparency & Volunteer Callout */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+      {/* Upcoming Events */}
+      {upcomingEvents.length > 0 && (
+        <section className="bg-surface/60 border-y border-border py-16">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+              <div>
+                <span className="text-xs font-bold uppercase tracking-widest text-primary">
+                  {t("Mark Your Calendar")}
+                </span>
+                <h2 className="mt-1 font-serif text-3xl font-bold text-maroon">
+                  {t("Upcoming Mandir & Seva Events")}
+                </h2>
+              </div>
+              <Link
+                href="/events"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
+              >
+                {t("View all events")}
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+              {upcomingEvents.map((ev) => (
+                <div
+                  key={ev.id}
+                  className="rounded-2xl border border-border bg-white overflow-hidden shadow-xs flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="relative aspect-[16/9] bg-surface">
+                      <img
+                        src={ev.banner_path || "/images/program-mahotsav.jpg"}
+                        alt={ev.title}
+                        className="h-full w-full object-cover"
+                      />
+                      <span className="absolute top-3 left-3 rounded-full bg-maroon/90 px-3 py-1 text-xs font-semibold text-amber-200">
+                        {ev.category}
+                      </span>
+                    </div>
+                    <div className="p-5">
+                      <div className="flex items-center gap-2 text-xs font-bold text-primary">
+                        <Calendar className="h-4 w-4" />
+                        {new Date(ev.event_date).toLocaleDateString(dateLocale, {
+                          day: "2-digit",
+                          month: "short",
+                          year: "numeric",
+                        })}
+                        {ev.start_time ? ` • ${ev.start_time}` : ""}
+                      </div>
+                      <h3 className="mt-2 font-serif text-lg font-bold text-maroon">
+                        {ev.title}
+                      </h3>
+                      <p className="mt-2 text-sm text-muted leading-relaxed">
+                        {ev.summary}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="px-5 py-3 bg-surface/50 border-t border-border text-xs text-maroon font-medium flex items-center gap-1.5">
+                    <MapPin className="h-3.5 w-3.5 text-primary shrink-0" />
+                    <span className="truncate">{ev.venue}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Photo Gallery & YouTube Videos */}
+      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 space-y-14">
+        {featuredGallery.length > 0 && (
+          <div>
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+              <div>
+                <span className="text-xs font-bold uppercase tracking-widest text-primary">
+                  {t("Sacred Moments")}
+                </span>
+                <h2 className="mt-1 font-serif text-3xl font-bold text-maroon">
+                  {t("Photo Gallery")}
+                </h2>
+              </div>
+              <Link
+                href="/gallery"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
+              >
+                <ImageIcon className="h-4 w-4" />
+                {t("Open full gallery")}
+              </Link>
+            </div>
+            <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+              {featuredGallery.map((item) => (
+                <Link
+                  key={item.id}
+                  href="/gallery"
+                  className="group relative aspect-square overflow-hidden rounded-2xl border border-border bg-surface"
+                >
+                  <img
+                    src={item.image_path}
+                    alt={item.title}
+                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent p-3">
+                    <p className="text-xs font-semibold text-white truncate">
+                      {item.title}
+                    </p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {featuredVideos.length > 0 && (
+          <div>
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+              <div>
+                <span className="text-xs font-bold uppercase tracking-widest text-primary">
+                  {t("Darshan & Satsang")}
+                </span>
+                <h2 className="mt-1 font-serif text-3xl font-bold text-maroon">
+                  {t("YouTube Videos")}
+                </h2>
+              </div>
+              <Link
+                href="/videos"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
+              >
+                <Play className="h-4 w-4" />
+                {t("Watch all videos")}
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+              {featuredVideos.map((vid) => (
+                <div
+                  key={vid.id}
+                  className="rounded-2xl border border-border bg-white overflow-hidden shadow-xs"
+                >
+                  <div className="aspect-video bg-black">
+                    <iframe
+                      src={`https://www.youtube-nocookie.com/embed/${vid.youtube_id}`}
+                      title={vid.title}
+                      className="h-full w-full"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                    />
+                  </div>
+                  <div className="p-5">
+                    <span className="text-xs font-semibold text-primary">
+                      {vid.category}
+                    </span>
+                    <h3 className="mt-1 font-serif text-lg font-bold text-maroon">
+                      {vid.title}
+                    </h3>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* Testimonials & Recent Donors */}
+      <section className="bg-surface/60 border-y border-border py-16">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-14">
+          {testimonials.length > 0 && (
+            <div>
+              <div className="text-center max-w-2xl mx-auto mb-10">
+                <span className="text-xs font-bold uppercase tracking-widest text-primary">
+                  {t("Devotee Voices")}
+                </span>
+                <h2 className="mt-1 font-serif text-3xl font-bold text-maroon">
+                  {t("Testimonials from Community & Members")}
+                </h2>
+              </div>
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+                {testimonials.slice(0, 3).map((item) => (
+                  <div
+                    key={item.id}
+                    className="rounded-2xl border border-border bg-white p-6 shadow-xs flex flex-col justify-between"
+                  >
+                    <div>
+                      <Quote className="h-6 w-6 text-primary/60 mb-3" />
+                      <p className="text-sm text-foreground/85 leading-relaxed italic">
+                        “{item.quote}”
+                      </p>
+                    </div>
+                    <div className="mt-5 pt-4 border-t border-border">
+                      <div className="font-serif text-sm font-bold text-maroon">
+                        {item.author_name}
+                      </div>
+                      {item.role_or_city && (
+                        <div className="text-xs text-muted">{item.role_or_city}</div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {recentDonors.length > 0 && (
+            <div className="rounded-3xl border border-border bg-white p-6 sm:p-8">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                <div>
+                  <span className="text-xs font-bold uppercase tracking-widest text-primary">
+                    {t("With Gratitude")}
+                  </span>
+                  <h2 className="mt-1 font-serif text-2xl font-bold text-maroon">
+                    {t("Recent Verified Donors")}
+                  </h2>
+                </div>
+                <Link
+                  href="/donors"
+                  className="text-sm font-semibold text-primary hover:underline"
+                >
+                  {t("View full List of Donors →")}
+                </Link>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {recentDonors.map((d) => (
+                  <div
+                    key={d.id}
+                    className="rounded-xl border border-border/80 bg-surface/50 px-4 py-3 flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-semibold text-sm text-maroon truncate">
+                        {d.donor_name}
+                      </div>
+                      <div className="text-xs text-muted truncate">
+                        {d.cause}
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <div className="font-serif text-sm font-bold text-primary">
+                        {d.amount !== null ? `₹${d.amount.toLocaleString("en-IN")}` : "Seva"}
+                      </div>
+                      <div className="text-[11px] text-muted">{d.donated_at}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Google Map Location & Volunteer Callout */}
+      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 space-y-12">
+        {mapLocation?.embed_url && (
+          <div className="rounded-3xl border border-border bg-white overflow-hidden shadow-xs grid grid-cols-1 lg:grid-cols-12">
+            <div className="lg:col-span-5 p-6 sm:p-8 flex flex-col justify-center space-y-4">
+              <span className="text-xs font-bold uppercase tracking-widest text-primary">
+                {t("Visit the Mandir")}
+              </span>
+              <h2 className="font-serif text-2xl sm:text-3xl font-bold text-maroon">
+                {t("Find Us in")} {identity?.address_locality || "Madhinath, Bareilly"}
+              </h2>
+              <p className="text-sm text-muted leading-relaxed">
+                {mapLocation.label}. {mapLocation.landmark}
+              </p>
+              <div className="flex flex-wrap gap-3 pt-2">
+                <a
+                  href={mapLocation.directions_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-xs font-semibold text-white hover:bg-primary-hover"
+                >
+                  <MapPin className="h-4 w-4" />
+                  {t("Open Google Maps")}
+                </a>
+                <Link
+                  href="/contact"
+                  className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-5 py-2.5 text-xs font-semibold text-maroon hover:bg-surface-strong"
+                >
+                  {t("Contact & Inquiry")}
+                </Link>
+              </div>
+            </div>
+            <div className="lg:col-span-7 min-h-[280px] bg-surface">
+              <iframe
+                src={mapLocation.embed_url}
+                title="Shri Rameshwar Hanuman Dham Mandir Trust Google Map"
+                className="h-full w-full min-h-[280px] border-0"
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+              />
+            </div>
+          </div>
+        )}
+
         <Reveal>
           <div className="rounded-3xl bg-maroon text-amber-50 p-8 sm:p-12 lg:p-14 shadow-xl relative overflow-hidden">
             <div
@@ -329,20 +887,14 @@ export default function Home() {
             <div className="relative grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center">
               <div className="lg:col-span-8 space-y-4">
                 <div className="inline-flex items-center gap-2 rounded-full bg-amber-950/70 border border-amber-700/40 px-3.5 py-1 text-xs font-semibold text-amber-200">
-                  <ShieldCheck
-                    className="h-4 w-4 text-amber-400"
-                    aria-hidden="true"
-                  />
-                  Verified Statutory Compliance • Bareilly, U.P.
+                  <ShieldCheck className="h-4 w-4 text-amber-400" aria-hidden="true" />
+                  {t(home?.cta_badge || "Verified Statutory Compliance • Bareilly, U.P.")}
                 </div>
                 <h2 className="font-serif text-2xl sm:text-4xl font-bold text-white leading-tight">
-                  Join Our Mission of Faith, Food &amp; Community Care
+                  {t(home?.cta_heading || "Join Our Mission of Faith, Food & Community Care")}
                 </h2>
                 <p className="text-sm sm:text-base text-amber-100/85 max-w-2xl leading-relaxed">
-                  Every contribution and volunteer hour directly strengthens
-                  public religious worship and charitable outreach in Madhinath,
-                  Bareilly—backed by Form No. 106 registration and transparent
-                  accounting.
+                  {home?.cta_description}
                 </p>
               </div>
               <div className="lg:col-span-4 flex flex-col sm:flex-row lg:flex-col gap-3">
@@ -351,14 +903,14 @@ export default function Home() {
                   className="inline-flex items-center justify-center gap-2 rounded-full bg-amber-500 px-6 py-3.5 text-sm font-bold text-stone-950 shadow-md transition-all hover:bg-amber-400"
                 >
                   <Heart className="h-4 w-4" aria-hidden="true" />
-                  Make a Donation
+                  {t("Make a Donation")}
                 </Link>
                 <Link
-                  href="/contact"
+                  href="/membership"
                   className="inline-flex items-center justify-center gap-2 rounded-full border border-amber-400/40 bg-white/5 px-6 py-3.5 text-sm font-semibold text-white transition-all hover:bg-white/10"
                 >
                   <Users className="h-4 w-4" aria-hidden="true" />
-                  Volunteer With Us
+                  {t("Become a Member")}
                 </Link>
               </div>
             </div>

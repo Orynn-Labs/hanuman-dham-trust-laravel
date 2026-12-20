@@ -2,39 +2,110 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Notice;
+use App\Models\Program;
+use App\Models\SiteSetting;
+use App\Support\TrustCatalog;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
 {
-    /**
-     * The root template that's loaded on the first page visit.
-     *
-     * @var string
-     */
     protected $rootView = 'app';
 
-    /**
-     * Determines the current asset version.
-     */
     public function version(Request $request): ?string
     {
         return parent::version($request);
     }
 
     /**
-     * Define the props that are shared by default.
-     *
      * @return array<string, mixed>
      */
     public function share(Request $request): array
     {
+        $user = $request->user();
+
+        $unreadNoticesCount = 0;
+        if ($user && $user->isMember()) {
+            $unreadNoticesCount = Notice::whereNotNull('published_at')
+                ->where('published_at', '<=', now())
+                ->where(function ($q) {
+                    $q->whereNull('expires_at')->orWhere('expires_at', '>=', now());
+                })
+                ->whereDoesntHave('reads', fn ($q) => $q->where('user_id', $user->id))
+                ->count();
+        }
+
         return [
             ...parent::share($request),
+            'locale' => app()->getLocale(),
+            'auth' => [
+                'user' => $user ? [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'role' => $user->role,
+                    'phone' => $user->phone,
+                    'membership_number' => $user->memberProfile?->membership_number,
+                    'unread_notices_count' => $unreadNoticesCount,
+                ] : null,
+            ],
+            'siteSettings' => fn () => SiteSetting::allGrouped(),
+            'programs' => fn () => $this->resolvePrograms(),
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
+                'error' => fn () => $request->session()->get('error'),
+                'warning' => fn () => $request->session()->get('warning'),
+                'info' => fn () => $request->session()->get('info'),
                 'pledge' => fn () => $request->session()->get('pledge'),
+                'issued_profile_id' => fn () => $request->session()->get('issued_profile_id'),
             ],
         ];
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function resolvePrograms(): array
+    {
+        $dbPrograms = Program::where('is_published', true)
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+
+        if ($dbPrograms->isNotEmpty()) {
+            return $dbPrograms->map(fn (Program $p) => [
+                'id' => $p->id,
+                'slug' => $p->slug,
+                'title' => $p->title,
+                'hindiTitle' => $p->hindi_title ?? '',
+                'category' => $p->category,
+                'shortDescription' => $p->short_description,
+                'overview' => $p->overview ?: $p->short_description,
+                'schedule' => $p->schedule ?? '',
+                'beneficiaries' => $p->beneficiaries ?? '',
+                'suggestedSevaInr' => $p->suggested_seva_inr,
+                'highlights' => $p->highlights ?? [],
+                'iconName' => $p->icon_name,
+                'image' => $p->image_path ?: '/images/program-nitya-pooja.jpg',
+                'imageAlt' => $p->image_alt ?: $p->title,
+            ])->all();
+        }
+
+        return collect(TrustCatalog::programs())->map(fn (array $item, string $slug) => [
+            'slug' => $slug,
+            'title' => $item['title'],
+            'hindiTitle' => '',
+            'category' => 'Religious Seva',
+            'shortDescription' => $item['description'],
+            'overview' => $item['description'],
+            'schedule' => '',
+            'beneficiaries' => '',
+            'suggestedSevaInr' => 1100,
+            'highlights' => [],
+            'iconName' => 'flame',
+            'image' => $item['image'],
+            'imageAlt' => $item['title'],
+        ])->values()->all();
     }
 }

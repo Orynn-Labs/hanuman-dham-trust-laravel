@@ -1,35 +1,68 @@
-import { Head, Link } from "@inertiajs/react";
-import { ArrowRight, Landmark, ShieldCheck, Users } from "lucide-react";
+import { Head, Link, usePage } from "@inertiajs/react";
+import { ArrowRight, Landmark, ShieldCheck, Target, Users } from "lucide-react";
 import { AppLayout } from "@/Layouts/AppLayout";
 import { TRUST_INFO } from "@/data/trust";
 import { APP_ASSETS } from "@/config/assets";
 import { AppImage } from "@/Components/AppImage";
 import { Reveal, StaggerCard, StaggerGrid } from "@/Components/motion/Reveal";
+import { useTranslation } from "@/i18n/useTranslation";
+import type { SharedPageProps, SiteSettingsMap, TeamMemberItem } from "@/types/trust";
 
-export default function About() {
+interface AboutProps {
+  aboutNgo: SiteSettingsMap["about_ngo"];
+  presidentMessage: SiteSettingsMap["president_message"];
+  objectives: SiteSettingsMap["objectives"];
+  teamMembers: TeamMemberItem[];
+}
+
+const PILLAR_ICONS = [Landmark, Users, ShieldCheck];
+
+export default function About({
+  aboutNgo,
+  presidentMessage,
+  objectives,
+  teamMembers,
+}: AboutProps) {
+  const { props } = usePage<SharedPageProps>();
+  const { t } = useTranslation();
+  const branding = props.siteSettings?.branding_media;
+  const identity = props.siteSettings?.trust_identity;
+  const pillars = aboutNgo?.pillars || [
+    {
+      title: "Public Spiritual Sanctuary",
+      description:
+        "Maintaining daily Aarti, Sundarkand recitations, and sacred festivals open to all devotees without private exclusivity.",
+    },
+    {
+      title: "Inclusive Social Upliftment",
+      description:
+        "Serving food, educational kits, winter garments, and health support across communities—including marginalized sections, women, and children.",
+    },
+    {
+      title: "Accountable Stewardship",
+      description:
+        "Operating in strict accordance with Income Tax statutory conditions u/s 332(8) and 354(4), ensuring 100% alignment with charitable objectives.",
+    },
+  ];
+
   return (
     <AppLayout>
-      <Head title="About the Trust & Governance" />
+      <Head title={t("About Us, Objectives & Management Team")} />
 
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
         <Reveal>
           <div className="max-w-3xl">
             <span className="text-xs font-bold uppercase tracking-widest text-primary">
-              About the Trust
+              {aboutNgo?.kicker || t("About Us & About NGO")}
             </span>
             <h1 className="mt-2 font-serif text-3xl sm:text-5xl font-bold text-maroon leading-tight">
-              Rooted in Bhakti, Dedicated to Public Welfare
+              {aboutNgo?.headline || t("Rooted in Bhakti, Dedicated to Public Welfare")}
             </h1>
             <p className="font-devanagari mt-2 text-lg font-semibold text-primary">
-              {TRUST_INFO.hindiName}
+              {identity?.hindi_name || TRUST_INFO.hindiName}
             </p>
             <p className="mt-5 text-base sm:text-lg text-muted leading-relaxed">
-              Situated at <strong>{TRUST_INFO.address.full}</strong>,{" "}
-              {TRUST_INFO.name} was established as a{" "}
-              <strong>{TRUST_INFO.legal.natureOfActivities}</strong>{" "}
-              organization. Our purpose unites sacred temple worship of Lord
-              Shri Hanuman and Lord Shri Ram with inclusive, grass-roots
-              charitable service for the people of Bareilly.
+              {aboutNgo?.intro}
             </p>
           </div>
         </Reveal>
@@ -39,8 +72,8 @@ export default function About() {
           <figure className="mt-10 overflow-hidden rounded-3xl border border-border bg-surface shadow-sm">
             <div className="relative aspect-[16/9] max-h-[440px] w-full">
               <AppImage
-                src={APP_ASSETS.banners.about.src}
-                alt={APP_ASSETS.banners.about.alt}
+                src={branding?.about_banner_path || APP_ASSETS.banners.about.src}
+                alt={branding?.about_banner_alt || APP_ASSETS.banners.about.alt}
                 width={APP_ASSETS.banners.about.width}
                 height={APP_ASSETS.banners.about.height}
                 priority
@@ -48,114 +81,177 @@ export default function About() {
               />
             </div>
             <figcaption className="px-6 py-3.5 text-xs sm:text-sm font-medium text-maroon bg-surface/90 border-t border-border">
-              Sanctuary &amp; Courtyard Spirit • {TRUST_INFO.name}, Madhinath,
-              Bareilly
+              {aboutNgo?.banner_caption ||
+                `Sanctuary & Courtyard Spirit • ${identity?.name || TRUST_INFO.name}, Madhinath, Bareilly`}
             </figcaption>
           </figure>
         </Reveal>
+
+        {/* Mission & Vision */}
+        <section className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2">
+          <div className="rounded-3xl border border-border bg-white p-7 shadow-xs">
+            <span className="text-xs font-bold uppercase tracking-widest text-primary">
+              {t("Mission")}
+            </span>
+            <h2 className="mt-2 font-serif text-2xl font-bold text-maroon">
+              {t("Our Sacred Mission")}
+            </h2>
+            <p className="mt-3 text-sm sm:text-base text-muted leading-relaxed">
+              {aboutNgo?.mission}
+            </p>
+          </div>
+          <div className="rounded-3xl border border-border bg-surface/70 p-7 shadow-xs">
+            <span className="text-xs font-bold uppercase tracking-widest text-primary">
+              {t("Vision")}
+            </span>
+            <h2 className="mt-2 font-serif text-2xl font-bold text-maroon">
+              {t("Our Long-Term Vision")}
+            </h2>
+            <p className="mt-3 text-sm sm:text-base text-muted leading-relaxed">
+              {aboutNgo?.vision}
+            </p>
+          </div>
+        </section>
+
+        {/* President's Message */}
+        <section
+          id="president-message"
+          className="mt-14 scroll-mt-24 rounded-3xl border border-amber-300/70 bg-white p-7 sm:p-10 shadow-sm"
+        >
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center">
+            <div className="lg:col-span-4 flex flex-col items-center text-center">
+              <img
+                src={presidentMessage?.photo_path || "/images/trust-logo.jpg"}
+                alt={presidentMessage?.name}
+                className="h-44 w-44 rounded-3xl object-cover border-4 border-amber-200 shadow-md"
+              />
+              <h3 className="mt-4 font-serif text-xl font-bold text-maroon">
+                {presidentMessage?.name}
+              </h3>
+              <p className="text-xs font-semibold uppercase tracking-wider text-primary mt-1">
+                {presidentMessage?.title}
+              </p>
+            </div>
+            <div className="lg:col-span-8 space-y-4">
+              <span className="text-xs font-bold uppercase tracking-widest text-primary">
+                {t("President's Message")}
+              </span>
+              <h2 className="font-serif text-2xl sm:text-3xl font-bold text-maroon">
+                “{presidentMessage?.headline}”
+              </h2>
+              <p className="text-sm sm:text-base text-foreground/85 leading-relaxed whitespace-pre-line">
+                {presidentMessage?.message}
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Our Objectives */}
+        <section id="objectives" className="mt-16 scroll-mt-24">
+          <Reveal>
+            <div className="max-w-2xl mb-8">
+              <span className="text-xs font-bold uppercase tracking-widest text-primary">
+                {t("Our Objectives")}
+              </span>
+              <h2 className="mt-1 font-serif text-2xl sm:text-3xl font-bold text-maroon">
+                {t("Charitable & Religious Objectives")}
+              </h2>
+            </div>
+          </Reveal>
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {(objectives || []).map((obj, idx) => (
+              <div
+                key={idx}
+                className="rounded-2xl border border-border bg-white p-6 shadow-xs flex items-start gap-3.5"
+              >
+                <div className="h-10 w-10 rounded-xl bg-surface text-primary flex items-center justify-center shrink-0">
+                  <Target className="h-5 w-5" aria-hidden="true" />
+                </div>
+                <div>
+                  <h3 className="font-serif text-lg font-bold text-maroon">
+                    {obj.title}
+                  </h3>
+                  <p className="mt-1.5 text-sm text-muted leading-relaxed">
+                    {obj.description}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
 
         {/* Core Pillars */}
         <section className="mt-14">
           <Reveal>
             <h2 className="font-serif text-2xl sm:text-3xl font-bold text-maroon mb-6">
-              Our Guiding Pillars
+              {t("Our Guiding Pillars")}
             </h2>
           </Reveal>
           <StaggerGrid className="grid grid-cols-1 gap-6 md:grid-cols-3">
-            <StaggerCard>
-              <div className="h-full rounded-2xl border border-border bg-white p-6 shadow-xs">
-                <Landmark
-                  className="h-8 w-8 text-primary mb-4"
-                  aria-hidden="true"
-                />
-                <h3 className="font-serif text-xl font-bold text-maroon">
-                  Public Spiritual Sanctuary
-                </h3>
-                <p className="mt-2 text-sm text-muted leading-relaxed">
-                  Maintaining daily Aarti, Sundarkand recitations, and sacred
-                  festivals open to all devotees without private exclusivity.
-                </p>
-              </div>
-            </StaggerCard>
-
-            <StaggerCard>
-              <div className="h-full rounded-2xl border border-border bg-white p-6 shadow-xs">
-                <Users
-                  className="h-8 w-8 text-primary mb-4"
-                  aria-hidden="true"
-                />
-                <h3 className="font-serif text-xl font-bold text-maroon">
-                  Inclusive Social Upliftment
-                </h3>
-                <p className="mt-2 text-sm text-muted leading-relaxed">
-                  Serving food, educational kits, winter garments, and health
-                  support across communities—including marginalized sections,
-                  women, and children.
-                </p>
-              </div>
-            </StaggerCard>
-
-            <StaggerCard>
-              <div className="h-full rounded-2xl border border-border bg-white p-6 shadow-xs">
-                <ShieldCheck
-                  className="h-8 w-8 text-primary mb-4"
-                  aria-hidden="true"
-                />
-                <h3 className="font-serif text-xl font-bold text-maroon">
-                  Accountable Stewardship
-                </h3>
-                <p className="mt-2 text-sm text-muted leading-relaxed">
-                  Operating in strict accordance with Income Tax statutory
-                  conditions u/s 332(8) and 354(4), ensuring 100% alignment with
-                  charitable objectives.
-                </p>
-              </div>
-            </StaggerCard>
+            {pillars.map((pillar, idx) => {
+              const Icon = PILLAR_ICONS[idx % PILLAR_ICONS.length];
+              return (
+                <StaggerCard key={pillar.title + idx}>
+                  <div className="h-full rounded-2xl border border-border bg-white p-6 shadow-xs">
+                    <Icon className="h-8 w-8 text-primary mb-4" aria-hidden="true" />
+                    <h3 className="font-serif text-xl font-bold text-maroon">
+                      {pillar.title}
+                    </h3>
+                    <p className="mt-2 text-sm text-muted leading-relaxed">
+                      {pillar.description}
+                    </p>
+                  </div>
+                </StaggerCard>
+              );
+            })}
           </StaggerGrid>
         </section>
 
-        {/* Trustees / Leadership */}
-        <section className="mt-16">
+        {/* Management Team */}
+        <section id="management-team" className="mt-16 scroll-mt-24">
           <Reveal>
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
               <div>
-                <h2 className="font-serif text-2xl sm:text-3xl font-bold text-maroon">
-                  Trust Governance &amp; Seva Leadership
+                <span className="text-xs font-bold uppercase tracking-widest text-primary">
+                  {t("Governance & Office Bearers")}
+                </span>
+                <h2 className="mt-1 font-serif text-2xl sm:text-3xl font-bold text-maroon">
+                  {t("Management Team & Board of Trustees")}
                 </h2>
-                <p className="mt-2 text-sm text-muted">
-                  Update these structured committee roles in{" "}
-                  <code className="rounded bg-surface px-1.5 py-0.5 text-xs text-maroon">
-                    resources/js/data/trust.ts
-                  </code>{" "}
-                  with official Trustee names and portraits.
-                </p>
               </div>
               <Link
                 href="/transparency"
                 className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-primary-hover"
               >
-                Statutory Compliance
+                {t("Statutory Compliance")}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>
           </Reveal>
 
-          <StaggerGrid className="grid grid-cols-1 gap-6 md:grid-cols-3">
-            {TRUST_INFO.trustees.map((person) => (
-              <StaggerCard key={person.name}>
-                <div className="h-full rounded-2xl border border-border bg-surface/60 p-6">
-                  <div className="h-12 w-12 rounded-full bg-maroon text-amber-100 flex items-center justify-center font-serif text-lg font-bold">
-                    {person.name.charAt(0)}
-                  </div>
+          <StaggerGrid className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {teamMembers.map((person) => (
+              <StaggerCard key={person.id}>
+                <div className="h-full rounded-2xl border border-border bg-surface/60 p-6 flex flex-col">
+                  <img
+                    src={person.photo_path || "/images/trust-logo.jpg"}
+                    alt={person.name}
+                    className="h-20 w-20 rounded-2xl object-cover border-2 border-primary/40"
+                  />
                   <h3 className="mt-4 font-serif text-lg font-bold text-maroon">
                     {person.name}
                   </h3>
                   <p className="text-xs font-semibold uppercase tracking-wider text-primary mt-0.5">
-                    {person.role}
+                    {person.designation}
                   </p>
-                  <p className="mt-3 text-sm text-muted leading-relaxed">
-                    {person.bio}
-                  </p>
+                  <span className="mt-1 inline-block w-fit rounded-full bg-white border border-border px-2.5 py-0.5 text-[11px] font-medium text-muted">
+                    {person.role_group}
+                  </span>
+                  {person.bio && (
+                    <p className="mt-3 text-sm text-muted leading-relaxed">
+                      {person.bio}
+                    </p>
+                  )}
                 </div>
               </StaggerCard>
             ))}

@@ -1,4 +1,4 @@
-import { Head, Link } from "@inertiajs/react";
+import { Head, Link, usePage } from "@inertiajs/react";
 import { ArrowLeft, Calendar, CheckCircle2, Heart, Users } from "lucide-react";
 import { AppLayout } from "@/Layouts/AppLayout";
 import { getProgramBySlug } from "@/data/programs";
@@ -6,28 +6,39 @@ import { TRUST_INFO } from "@/data/trust";
 import { AppImage } from "@/Components/AppImage";
 import { ProgramIcon } from "@/Components/ProgramIcon";
 import { Reveal } from "@/Components/motion/Reveal";
+import { useTranslation } from "@/i18n/useTranslation";
+import type { ProgramItem, SharedPageProps } from "@/types/trust";
 
 interface ProgramShowProps {
   slug: string;
+  programData?: ProgramItem | null;
 }
 
-export default function ProgramShow({ slug }: ProgramShowProps) {
-  const program = getProgramBySlug(slug);
+export default function ProgramShow({ slug, programData }: ProgramShowProps) {
+  const { props } = usePage<SharedPageProps>();
+  const { t } = useTranslation();
+  const validity =
+    props.siteSettings?.transparency_legal?.validity_period ||
+    TRUST_INFO.legal.validityPeriod;
+  const program =
+    programData ||
+    props.programs?.find((p) => p.slug === slug) ||
+    getProgramBySlug(slug);
 
   if (!program) {
     return (
       <AppLayout>
-        <Head title="Program Not Found" />
+        <Head title={t("Program Not Found")} />
         <div className="mx-auto max-w-3xl px-4 py-20 text-center">
           <h1 className="font-serif text-3xl font-bold text-maroon">
-            Program Not Found
+            {t("Program Not Found")}
           </h1>
           <Link
             href="/programs"
             className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline"
           >
             <ArrowLeft className="h-4 w-4" />
-            Back to all Programs &amp; Seva
+            {t("Back to all Programs & Seva")}
           </Link>
         </div>
       </AppLayout>
@@ -44,7 +55,7 @@ export default function ProgramShow({ slug }: ProgramShowProps) {
           className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:text-primary-hover mb-8"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          Back to all Programs &amp; Seva
+          {t("Back to all Programs & Seva")}
         </Link>
 
         <Reveal>
@@ -67,7 +78,7 @@ export default function ProgramShow({ slug }: ProgramShowProps) {
                 </div>
                 <div>
                   <span className="inline-block rounded-full bg-surface px-3 py-1 text-xs font-semibold text-maroon">
-                    {program.category}
+                    {t(program.category)}
                   </span>
                   <p className="font-devanagari text-sm font-semibold text-primary mt-1">
                     {program.hindiTitle}
@@ -85,38 +96,28 @@ export default function ProgramShow({ slug }: ProgramShowProps) {
 
               <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 rounded-2xl bg-surface/70 p-5 border border-border/70">
                 <div className="flex items-start gap-3">
-                  <Calendar
-                    className="h-5 w-5 text-primary shrink-0 mt-0.5"
-                    aria-hidden="true"
-                  />
+                  <Calendar className="h-5 w-5 text-primary shrink-0 mt-0.5" aria-hidden="true" />
                   <div>
                     <h2 className="text-xs font-bold uppercase tracking-wider text-maroon">
-                      Schedule
+                      {t("Schedule")}
                     </h2>
-                    <p className="mt-1 text-sm text-foreground">
-                      {program.schedule}
-                    </p>
+                    <p className="mt-1 text-sm text-foreground">{program.schedule}</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
-                  <Users
-                    className="h-5 w-5 text-primary shrink-0 mt-0.5"
-                    aria-hidden="true"
-                  />
+                  <Users className="h-5 w-5 text-primary shrink-0 mt-0.5" aria-hidden="true" />
                   <div>
                     <h2 className="text-xs font-bold uppercase tracking-wider text-maroon">
-                      Who It Serves
+                      {t("Who It Serves")}
                     </h2>
-                    <p className="mt-1 text-sm text-foreground">
-                      {program.beneficiaries}
-                    </p>
+                    <p className="mt-1 text-sm text-foreground">{program.beneficiaries}</p>
                   </div>
                 </div>
               </div>
 
               <div className="mt-8">
                 <h2 className="font-serif text-xl font-bold text-maroon mb-4">
-                  Key Highlights
+                  {t("Key Highlights")}
                 </h2>
                 <ul className="space-y-3">
                   {program.highlights.map((point) => (
@@ -137,14 +138,13 @@ export default function ProgramShow({ slug }: ProgramShowProps) {
               <div className="mt-10 rounded-2xl bg-maroon text-amber-50 p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
                 <div>
                   <span className="text-xs font-semibold uppercase tracking-wider text-amber-300">
-                    Suggested Seva Contribution
+                    {t("Suggested Seva Contribution")}
                   </span>
                   <p className="font-serif text-2xl sm:text-3xl font-bold text-white mt-1">
                     ₹{program.suggestedSevaInr.toLocaleString("en-IN")}
                   </p>
                   <p className="text-xs text-amber-100/80 mt-1">
-                    Eligible under Trust approval u/s 354(4) (
-                    {TRUST_INFO.legal.validityPeriod})
+                    {t("Eligible under Trust approval u/s 354(4)")} ({validity})
                   </p>
                 </div>
 
@@ -154,13 +154,13 @@ export default function ProgramShow({ slug }: ProgramShowProps) {
                     className="inline-flex items-center gap-2 rounded-full bg-amber-500 px-6 py-3 text-sm font-bold text-stone-950 hover:bg-amber-400 transition-colors"
                   >
                     <Heart className="h-4 w-4" aria-hidden="true" />
-                    Sponsor This Seva
+                    {t("Sponsor This Seva")}
                   </Link>
                   <Link
                     href="/contact"
                     className="inline-flex items-center gap-2 rounded-full border border-amber-400/40 px-5 py-3 text-sm font-semibold text-white hover:bg-white/10 transition-colors"
                   >
-                    Volunteer
+                    {t("Volunteer")}
                   </Link>
                 </div>
               </div>

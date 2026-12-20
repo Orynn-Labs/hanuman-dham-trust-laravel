@@ -1,11 +1,24 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminDashboardController;
+use App\Http\Controllers\Admin\CmsManagementController;
+use App\Http\Controllers\Admin\DonationManagementController;
+use App\Http\Controllers\Admin\MemberManagementController;
+use App\Http\Controllers\Admin\NoticeManagementController;
+use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\DonationPledgeController;
 use App\Http\Controllers\InquiryController;
+use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\Member\MemberPortalController;
+use App\Http\Controllers\MembershipController;
+use App\Http\Controllers\PublicContentController;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\TrustPageController;
+use App\Http\Controllers\VerifyDocumentController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
+// Public Trust Pages
 Route::get('/', [TrustPageController::class, 'home'])->name('home');
 Route::get('/about', [TrustPageController::class, 'about'])->name('about');
 Route::get('/programs', [TrustPageController::class, 'programs'])->name('programs.index');
@@ -13,9 +26,130 @@ Route::get('/programs/{slug}', [TrustPageController::class, 'programDetail'])->n
 Route::get('/transparency', [TrustPageController::class, 'transparency'])->name('transparency');
 Route::get('/donate', [TrustPageController::class, 'donate'])->name('donate');
 Route::get('/contact', [TrustPageController::class, 'contact'])->name('contact');
+Route::post('/locale', [LocaleController::class, 'update'])->name('locale.update');
 
+// Public Content Modules
+Route::get('/activities', [PublicContentController::class, 'activities'])->name('activities.index');
+Route::get('/activities/{slug}', [PublicContentController::class, 'activityDetail'])->name('activities.show');
+Route::get('/events', [PublicContentController::class, 'events'])->name('events.index');
+Route::get('/gallery', [PublicContentController::class, 'gallery'])->name('gallery.index');
+Route::get('/videos', [PublicContentController::class, 'videos'])->name('videos.index');
+Route::get('/donors', [PublicContentController::class, 'donors'])->name('donors.index');
+Route::get('/membership', [MembershipController::class, 'create'])->name('membership.apply');
+
+// Public Submissions
 Route::post('/contact', [InquiryController::class, 'store'])->name('contact.store');
 Route::post('/donate/pledge', [DonationPledgeController::class, 'store'])->name('donate.pledge');
+Route::post('/membership', [MembershipController::class, 'store'])->name('membership.store');
 
+// Public Member & Document Verification
+Route::get('/member-verification', [VerifyDocumentController::class, 'showMemberVerification'])->name('member.verify.form');
+Route::post('/member-verification', [VerifyDocumentController::class, 'checkMemberVerification'])->name('member.verify.check');
+Route::get('/verify/member/{membershipNumber}', [VerifyDocumentController::class, 'verifyMember'])->name('verify.member');
+Route::get('/verify/receipt/{receiptNumber}', [VerifyDocumentController::class, 'verifyReceipt'])
+    ->where('receiptNumber', '.*')
+    ->name('verify.receipt');
+
+// Authentication (Separate Admin & Member Login Portals)
+Route::get('/admin/login', [AuthController::class, 'showAdminLogin'])->name('admin.login');
+Route::post('/admin/login', fn (Request $r) => app(AuthController::class)->login($r, 'admin'))->name('admin.login.post');
+
+Route::get('/member/login', [AuthController::class, 'showMemberLogin'])->name('member.login');
+Route::post('/member/login', fn (Request $r) => app(AuthController::class)->login($r, 'member'))->name('member.login.post');
+
+Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
+
+// Member Portal
+Route::prefix('member')->name('member.')->middleware(['auth', 'role:member'])->group(function () {
+    Route::get('/', [MemberPortalController::class, 'dashboard'])->name('dashboard');
+    Route::get('/id-card', [MemberPortalController::class, 'idCard'])->name('id-card');
+    Route::get('/id-card/pdf', [MemberPortalController::class, 'downloadIdCardPdf'])->name('id-card.pdf');
+    Route::get('/appointment-letters', [MemberPortalController::class, 'appointmentLetters'])->name('appointment-letters');
+    Route::get('/appointment-letters/{letter}/pdf', [MemberPortalController::class, 'downloadAppointmentLetterPdf'])->name('appointment-letters.pdf');
+    Route::get('/notices', [MemberPortalController::class, 'notices'])->name('notices');
+    Route::post('/notices/{notice}/read', [MemberPortalController::class, 'markNoticeRead'])->name('notices.read');
+    Route::get('/donations', [MemberPortalController::class, 'donations'])->name('donations');
+    Route::get('/donations/{donation}/receipt-pdf', [MemberPortalController::class, 'downloadDonationReceiptPdf'])->name('donations.receipt-pdf');
+    Route::get('/profile', [MemberPortalController::class, 'profile'])->name('profile');
+    Route::put('/profile', [MemberPortalController::class, 'updateProfile'])->name('profile.update');
+});
+
+// Admin Console
+Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->group(function () {
+    Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
+
+    // Membership Applications & Member ID Cards
+    Route::get('/membership-applications', [MemberManagementController::class, 'applications'])->name('applications.index');
+    Route::post('/membership-applications/{application}/approve', [MemberManagementController::class, 'approveApplication'])->name('applications.approve');
+    Route::post('/membership-applications/{application}/reject', [MemberManagementController::class, 'rejectApplication'])->name('applications.reject');
+
+    Route::get('/members', [MemberManagementController::class, 'members'])->name('members.index');
+    Route::post('/members', [MemberManagementController::class, 'storeMember'])->name('members.store');
+    Route::post('/members/{profile}/issue-id-card', [MemberManagementController::class, 'issueIdCard'])->name('members.issue-id-card');
+    Route::patch('/members/{profile}/status', [MemberManagementController::class, 'toggleMemberStatus'])->name('members.toggle-status');
+    Route::get('/members/{profile}/id-card/pdf', [MemberManagementController::class, 'downloadIdCardPdf'])->name('members.id-card.pdf');
+
+    // Appointment Letters
+    Route::get('/appointment-letters', [MemberManagementController::class, 'appointmentLetters'])->name('appointment-letters.index');
+    Route::post('/appointment-letters', [MemberManagementController::class, 'storeAppointmentLetter'])->name('appointment-letters.store');
+    Route::patch('/appointment-letters/{letter}/toggle', [MemberManagementController::class, 'toggleAppointmentLetter'])->name('appointment-letters.toggle');
+    Route::get('/appointment-letters/{letter}/pdf', [MemberManagementController::class, 'downloadAppointmentLetterPdf'])->name('appointment-letters.pdf');
+
+    // Donations & Cash Donation Receipts
+    Route::get('/donations', [DonationManagementController::class, 'index'])->name('donations.index');
+    Route::post('/donations/cash', [DonationManagementController::class, 'storeCashDonation'])->name('donations.cash');
+    Route::post('/donations/{donation}/issue-receipt', [DonationManagementController::class, 'issueReceipt'])->name('donations.issue-receipt');
+    Route::patch('/donations/{donation}/visibility', [DonationManagementController::class, 'toggleDonorListVisibility'])->name('donations.visibility');
+    Route::get('/donations/{donation}/receipt-pdf', [DonationManagementController::class, 'downloadReceiptPdf'])->name('donations.receipt-pdf');
+
+    // Notices
+    Route::get('/notices', [NoticeManagementController::class, 'index'])->name('notices.index');
+    Route::post('/notices', [NoticeManagementController::class, 'store'])->name('notices.store');
+    Route::put('/notices/{notice}', [NoticeManagementController::class, 'update'])->name('notices.update');
+    Route::patch('/notices/{notice}/toggle-pin', [NoticeManagementController::class, 'togglePin'])->name('notices.toggle-pin');
+    Route::post('/notices/{notice}/broadcast', [NoticeManagementController::class, 'broadcast'])->name('notices.broadcast');
+    Route::delete('/notices/{notice}', [NoticeManagementController::class, 'destroy'])->name('notices.destroy');
+
+    // CMS Modules
+    Route::get('/events', [CmsManagementController::class, 'events'])->name('events.index');
+    Route::post('/events', [CmsManagementController::class, 'storeEvent'])->name('events.store');
+    Route::patch('/events/{event}/status', [CmsManagementController::class, 'updateEventStatus'])->name('events.status');
+    Route::delete('/events/{event}', [CmsManagementController::class, 'destroyEvent'])->name('events.destroy');
+
+    Route::get('/activities', [CmsManagementController::class, 'activities'])->name('activities.index');
+    Route::post('/activities', [CmsManagementController::class, 'storeActivity'])->name('activities.store');
+    Route::delete('/activities/{activity}', [CmsManagementController::class, 'destroyActivity'])->name('activities.destroy');
+
+    Route::get('/gallery', [CmsManagementController::class, 'gallery'])->name('gallery.index');
+    Route::post('/gallery', [CmsManagementController::class, 'storeGallery'])->name('gallery.store');
+    Route::delete('/gallery/{item}', [CmsManagementController::class, 'destroyGallery'])->name('gallery.destroy');
+
+    Route::get('/videos', [CmsManagementController::class, 'videos'])->name('videos.index');
+    Route::post('/videos', [CmsManagementController::class, 'storeVideo'])->name('videos.store');
+    Route::delete('/videos/{video}', [CmsManagementController::class, 'destroyVideo'])->name('videos.destroy');
+
+    Route::get('/team', [CmsManagementController::class, 'team'])->name('team.index');
+    Route::post('/team', [CmsManagementController::class, 'storeTeam'])->name('team.store');
+    Route::delete('/team/{member}', [CmsManagementController::class, 'destroyTeam'])->name('team.destroy');
+
+    Route::get('/testimonials', [CmsManagementController::class, 'testimonials'])->name('testimonials.index');
+    Route::post('/testimonials', [CmsManagementController::class, 'storeTestimonial'])->name('testimonials.store');
+    Route::delete('/testimonials/{testimonial}', [CmsManagementController::class, 'destroyTestimonial'])->name('testimonials.destroy');
+
+    Route::get('/content', [CmsManagementController::class, 'contentSettings'])->name('content.index');
+    Route::post('/content', [CmsManagementController::class, 'updateContentSettings'])->name('content.update');
+
+    Route::get('/programs', [CmsManagementController::class, 'programs'])->name('programs.index');
+    Route::post('/programs', [CmsManagementController::class, 'storeProgram'])->name('programs.store');
+    Route::post('/programs/{program}', [CmsManagementController::class, 'updateProgram'])->name('programs.update');
+    Route::delete('/programs/{program}', [CmsManagementController::class, 'destroyProgram'])->name('programs.destroy');
+
+    // Inquiries & Email Audit Logs
+    Route::get('/inquiries', [AdminDashboardController::class, 'inquiries'])->name('inquiries.index');
+    Route::get('/email-logs', [AdminDashboardController::class, 'emailLogs'])->name('email-logs.index');
+    Route::post('/email-logs/{log}/resend', [AdminDashboardController::class, 'resendEmail'])->name('email-logs.resend');
+});
+
+// SEO
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
 Route::get('/robots.txt', [SeoController::class, 'robots'])->name('robots');
