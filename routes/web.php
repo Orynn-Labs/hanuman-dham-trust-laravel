@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminDashboardController;
+use App\Http\Controllers\Admin\CertificateManagementController;
 use App\Http\Controllers\Admin\CmsManagementController;
 use App\Http\Controllers\Admin\DonationManagementController;
 use App\Http\Controllers\Admin\GrievanceManagementController;
@@ -59,6 +60,9 @@ Route::get('/verify/member/{membershipNumber}', [VerifyDocumentController::class
 Route::get('/verify/receipt/{receiptNumber}', [VerifyDocumentController::class, 'verifyReceipt'])
     ->where('receiptNumber', '.*')
     ->name('verify.receipt');
+Route::get('/certificate-verification', [VerifyDocumentController::class, 'showCertificateVerification'])->name('certificate.verify.form');
+Route::post('/certificate-verification', [VerifyDocumentController::class, 'checkCertificateVerification'])->name('certificate.verify.check');
+Route::get('/verify/certificate/{certificateNumber}', [VerifyDocumentController::class, 'verifyCertificate'])->name('verify.certificate');
 
 // Authentication (Separate Admin & Member Login Portals)
 Route::get('/admin/login', [AuthController::class, 'showAdminLogin'])->name('admin.login');
@@ -82,6 +86,8 @@ Route::prefix('member')->name('member.')->middleware(['auth', 'role:member'])->g
     Route::get('/donations/{donation}/receipt-pdf', [MemberPortalController::class, 'downloadDonationReceiptPdf'])->name('donations.receipt-pdf');
     Route::get('/profile', [MemberPortalController::class, 'profile'])->name('profile');
     Route::put('/profile', [MemberPortalController::class, 'updateProfile'])->name('profile.update');
+    Route::get('/certificates', [MemberPortalController::class, 'certificates'])->name('certificates');
+    Route::get('/certificates/{certificate}/pdf', [MemberPortalController::class, 'downloadCertificatePdf'])->name('certificates.pdf');
 });
 
 // Admin Console
@@ -104,6 +110,12 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::post('/appointment-letters', [MemberManagementController::class, 'storeAppointmentLetter'])->name('appointment-letters.store');
     Route::patch('/appointment-letters/{letter}/toggle', [MemberManagementController::class, 'toggleAppointmentLetter'])->name('appointment-letters.toggle');
     Route::get('/appointment-letters/{letter}/pdf', [MemberManagementController::class, 'downloadAppointmentLetterPdf'])->name('appointment-letters.pdf');
+
+    // Award & Appreciation Certificates
+    Route::get('/certificates', [CertificateManagementController::class, 'index'])->name('certificates.index');
+    Route::post('/certificates', [CertificateManagementController::class, 'store'])->name('certificates.store');
+    Route::patch('/certificates/{certificate}/toggle', [CertificateManagementController::class, 'toggle'])->name('certificates.toggle');
+    Route::get('/certificates/{certificate}/pdf', [CertificateManagementController::class, 'downloadPdf'])->name('certificates.pdf');
 
     // Donations & Cash Donation Receipts
     Route::get('/donations', [DonationManagementController::class, 'index'])->name('donations.index');

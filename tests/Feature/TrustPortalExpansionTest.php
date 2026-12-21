@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Mail\TrustActionMail;
 use App\Models\Activity;
 use App\Models\AppointmentLetter;
+use App\Models\Certificate;
 use App\Models\Donation;
 use App\Models\EmailLog;
 use App\Models\Event;
