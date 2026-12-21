@@ -4,6 +4,7 @@ import { AppLayout } from "@/Layouts/AppLayout";
 import { getProgramBySlug } from "@/data/programs";
 import { TRUST_INFO } from "@/data/trust";
 import { AppImage } from "@/Components/AppImage";
+import { CampaignProgressBar } from "@/Components/CampaignProgressBar";
 import { ProgramIcon } from "@/Components/ProgramIcon";
 import { Reveal } from "@/Components/motion/Reveal";
 import { useTranslation } from "@/i18n/useTranslation";
@@ -134,6 +135,16 @@ export default function ProgramShow({ slug, programData }: ProgramShowProps) {
                   ))}
                 </ul>
               </div>
+
+              {program.goalAmount && program.goalAmount > 0 && (
+                <div className="mt-6">
+                  <CampaignProgressBar
+                    goalAmount={program.goalAmount}
+                    raisedAmount={program.raisedAmount}
+                    donorCount={program.donorCount}
+                  />
+                </div>
+              )}
 
               <div className="mt-10 rounded-2xl bg-maroon text-amber-50 p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
                 <div>

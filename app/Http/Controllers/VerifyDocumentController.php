@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Certificate;
 use App\Models\Donation;
 use App\Models\MemberProfile;
 use Illuminate\Http\Request;
@@ -85,6 +86,67 @@ class VerifyDocumentController extends Controller
                 'receipt_issued_at' => optional($donation->receipt_issued_at)->format('d M Y'),
             ] : null,
         ]);
+    }
+
+    public function showCertificateVerification(Request $request): Response
+    {
+        $certificateNumber = strtoupper(trim($request->string('certificate_number')->toString()));
+        $searched = $certificateNumber !== '';
+        $certificate = $searched
+            ? Certificate::whereRaw('UPPER(certificate_number) = ?', [$certificateNumber])->first()
+            : null;
+
+        return Inertia::render('Verify/CertificateSearch', [
+            'searched' => $searched,
+            'found' => (bool) $certificate,
+            'certificateNumber' => $certificateNumber,
+            'certificate' => $certificate ? $this->serializeCertificate($certificate) : null,
+        ]);
+    }
+
+    public function checkCertificateVerification(Request $request): Response
+    {
+        $validated = $request->validate([
+            'certificate_number' => ['required', 'string', 'max:40'],
+        ]);
+
+        $certificateNumber = strtoupper(trim($validated['certificate_number']));
+        $certificate = Certificate::whereRaw('UPPER(certificate_number) = ?', [$certificateNumber])->first();
+
+        return Inertia::render('Verify/CertificateSearch', [
+            'searched' => true,
+            'found' => (bool) $certificate,
+            'certificateNumber' => $certificateNumber,
+            'certificate' => $certificate ? $this->serializeCertificate($certificate) : null,
+        ]);
+    }
+
+    public function verifyCertificate(string $certificateNumber): Response
+    {
+        $normalized = strtoupper(trim($certificateNumber));
+        $certificate = Certificate::whereRaw('UPPER(certificate_number) = ?', [$normalized])->first();
+
+        return Inertia::render('Verify/Certificate', [
+            'certificateNumber' => $normalized,
+            'found' => (bool) $certificate,
+            'certificate' => $certificate ? $this->serializeCertificate($certificate) : null,
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function serializeCertificate(Certificate $certificate): array
+    {
+        return [
+            'certificate_number' => $certificate->certificate_number,
+            'recipient_name' => $certificate->recipient_name,
+            'title' => $certificate->title,
+            'category' => $certificate->category,
+            'citation' => $certificate->citation,
+            'issued_date' => optional($certificate->issued_date)->format('d M Y'),
+            'status' => $certificate->status,
+        ];
     }
 
     /**

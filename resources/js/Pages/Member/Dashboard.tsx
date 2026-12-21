@@ -1,15 +1,41 @@
 import { useState } from "react";
-import { Head, Link, usePage } from "@inertiajs/react";
-import { Bell, Download, Eye, FileBadge2, HeartHandshake, IdCard } from "lucide-react";
+import { Head, Link, router, usePage } from "@inertiajs/react";
+import {
+  AlertTriangle,
+  Bell,
+  Clock,
+  Download,
+  Eye,
+  FileBadge2,
+  HeartHandshake,
+  IdCard,
+  RefreshCw,
+} from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
+import { BaseForm, FormField } from "@/Components/BaseForm";
 import { PdfViewerModal } from "@/Components/PdfViewerModal";
 import { IconActionButton, IconActionLink } from "@/Components/IconActionButton";
 import { getNoticeCategoryBadgeClass } from "@/data/noticeStyles";
+import { useValidatedForm, validators } from "@/hooks/useValidatedForm";
 import { useTranslation } from "@/i18n/useTranslation";
-import type { MemberProfileItem, NoticeItem, SharedPageProps } from "@/types/trust";
+import type {
+  MemberProfileItem,
+  MembershipRenewalItem,
+  NoticeItem,
+  SharedPageProps,
+} from "@/types/trust";
 
 interface MemberDashboardProps {
   profile: MemberProfileItem | null;
+  renewalInfo?: {
+    window_days: number;
+    days_remaining: number | null;
+    is_expired: boolean;
+    is_expiring_soon: boolean;
+    needs_warning: boolean;
+    has_pending: boolean;
+    latest_renewal: MembershipRenewalItem | null;
+  };
   notices: NoticeItem[];
   stats: {
     letters_count: number;
@@ -20,13 +46,53 @@ interface MemberDashboardProps {
 
 export default function MemberDashboard({
   profile,
+  renewalInfo,
   notices,
   stats,
 }: MemberDashboardProps) {
   const { props } = usePage<SharedPageProps>();
   const { t } = useTranslation();
   const user = props.auth?.user;
+  const serverErrors = (props.errors ?? {}) as Record<string, string>;
   const [showIdPreview, setShowIdPreview] = useState(false);
+  const [showRenewForm, setShowRenewForm] = useState(false);
+  const [submittingRenewal, setSubmittingRenewal] = useState(false);
+
+  const renewCtrl = useValidatedForm({
+    initialValues: {
+      requested_years: "",
+      transaction_ref: "",
+      notes: "",
+    },
+    rules: {
+      requested_years: validators.compose(
+        validators.required(),
+        validators.minNumber(1),
+        validators.maxNumber(10)
+      ),
+    },
+    serverErrors,
+  });
+
+  const handleRenewalSubmit = renewCtrl.handleSubmit((vals) => {
+    setSubmittingRenewal(true);
+    router.post(
+      "/member/renewal",
+      {
+        requested_years: Number(vals.requested_years),
+        transaction_ref: vals.transaction_ref,
+        notes: vals.notes,
+      },
+      {
+        preserveScroll: true,
+        onSuccess: () => {
+          renewCtrl.reset();
+          setShowRenewForm(false);
+        },
+        onFinish: () => setSubmittingRenewal(false),
+      }
+    );
+  });
 
   return (
     <PortalLayout portal="member" title="Member Dashboard">
@@ -66,6 +132,117 @@ export default function MemberDashboard({
           </div>
         )}
       </div>
+
+      {/* Renewal Warning & Self-Service Renewal */}
+      {renewalInfo?.needs_warning && profile && (
+        <div
+          className={`rounded-3xl border p-6 space-y-4 ${
+            renewalInfo.is_expired
+              ? "border-red-300 bg-red-50/70"
+              : "border-amber-300 bg-amber-50/80"
+          }`}
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <AlertTriangle
+                className={`h-5 w-5 shrink-0 mt-0.5 ${
+                  renewalInfo.is_expired ? "text-red-600" : "text-amber-700"
+                }`}
+              />
+              <div>
+                <h3 className="font-serif text-base font-bold text-maroon">
+                  {renewalInfo.is_expired
+                    ? t("Membership Expired")
+                    : t("Membership Expiring Soon")}
+                </h3>
+                <p className="mt-1 text-xs sm:text-sm text-muted">
+                  {renewalInfo.is_expired
+                    ? t("Your membership expired on :date. Submit a renewal request below to extend validity.", {
+                        date: profile.valid_until?.slice(0, 10) || "",
+                      })
+                    : t("Your membership expires in :days day(s) (:date). Request renewal now for uninterrupted ID card validity.", {
+                        days: renewalInfo.days_remaining ?? 0,
+                        date: profile.valid_until?.slice(0, 10) || "",
+                      })}
+                </p>
+              </div>
+            </div>
+
+            {renewalInfo.has_pending ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 border border-amber-300 px-3.5 py-1.5 text-xs font-bold text-amber-900 shrink-0">
+                <Clock className="h-3.5 w-3.5" />
+                {t("Renewal Request Pending Review")}
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setShowRenewForm((v) => !v)}
+                className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-white hover:bg-primary-hover cursor-pointer shrink-0"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                {t("Renew Membership")}
+              </button>
+            )}
+          </div>
+
+          {showRenewForm && !renewalInfo.has_pending && (
+            <BaseForm
+              title={t("Request Membership Renewal")}
+              icon={RefreshCw}
+              onSubmit={handleRenewalSubmit}
+              isDirty={renewCtrl.isDirty}
+              isSubmitting={submittingRenewal}
+              submitLabel={t("Submit Renewal Request")}
+              validationBanner={renewCtrl.validationBanner}
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <FormField
+                  label={t("Renewal Duration (Years)")}
+                  error={renewCtrl.error("requested_years")}
+                >
+                  <select
+                    value={renewCtrl.values.requested_years}
+                    onChange={(e) =>
+                      renewCtrl.setValue("requested_years", e.target.value)
+                    }
+                    onBlur={() => renewCtrl.touch("requested_years")}
+                    className={renewCtrl.fieldClass("requested_years")}
+                  >
+                    <option value="">{t("Select Renewal Duration *")}</option>
+                    <option value="1">1 {t("Year")}</option>
+                    <option value="2">2 {t("Year(s)")}</option>
+                    <option value="5">5 {t("Year(s)")}</option>
+                  </select>
+                </FormField>
+
+                <FormField
+                  label={t("Contribution / UPI Reference (Optional)")}
+                  error={renewCtrl.error("transaction_ref")}
+                >
+                  <input
+                    type="text"
+                    placeholder={t("UTR / Receipt Ref")}
+                    value={renewCtrl.values.transaction_ref}
+                    onChange={(e) =>
+                      renewCtrl.setValue("transaction_ref", e.target.value)
+                    }
+                    className={renewCtrl.fieldClass("transaction_ref")}
+                  />
+                </FormField>
+              </div>
+              <FormField error={renewCtrl.error("notes")}>
+                <textarea
+                  rows={2}
+                  placeholder={t("Additional notes (Optional)")}
+                  value={renewCtrl.values.notes}
+                  onChange={(e) => renewCtrl.setValue("notes", e.target.value)}
+                  className={renewCtrl.fieldClass("notes")}
+                />
+              </FormField>
+            </BaseForm>
+          )}
+        </div>
+      )}
 
       {/* Stat Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">

@@ -207,6 +207,23 @@ export const validators = {
       return null;
     };
   },
+
+  clippingFile(maxMb = 6, required = false): FileValidator {
+    return (file, t) => {
+      if (!file) {
+        return required ? t("Please select an image or PDF file.") : null;
+      }
+      const isAllowed =
+        file.type.startsWith("image/") || file.type === "application/pdf";
+      if (!isAllowed) {
+        return t("Only image or PDF files are allowed.");
+      }
+      if (file.size > maxMb * 1024 * 1024) {
+        return t("File size must not exceed :max MB.", { max: maxMb });
+      }
+      return null;
+    };
+  },
 };
 
 export interface UseValidatedFormOptions<TValues extends Record<string, unknown>> {

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Donation;
 use App\Models\Notice;
 use App\Models\Program;
 use App\Models\SiteSetting;
@@ -74,22 +75,36 @@ class HandleInertiaRequests extends Middleware
             ->get();
 
         if ($dbPrograms->isNotEmpty()) {
-            return $dbPrograms->map(fn (Program $p) => [
-                'id' => $p->id,
-                'slug' => $p->slug,
-                'title' => $p->title,
-                'hindiTitle' => $p->hindi_title ?? '',
-                'category' => $p->category,
-                'shortDescription' => $p->short_description,
-                'overview' => $p->overview ?: $p->short_description,
-                'schedule' => $p->schedule ?? '',
-                'beneficiaries' => $p->beneficiaries ?? '',
-                'suggestedSevaInr' => $p->suggested_seva_inr,
-                'highlights' => $p->highlights ?? [],
-                'iconName' => $p->icon_name,
-                'image' => $p->image_path ?: '/images/program-nitya-pooja.jpg',
-                'imageAlt' => $p->image_alt ?: $p->title,
-            ])->all();
+            $donationStats = Donation::where('status', 'receipt_issued')
+                ->selectRaw('cause, COUNT(*) as donor_count, SUM(amount) as total_amount')
+                ->groupBy('cause')
+                ->get()
+                ->keyBy('cause');
+
+            return $dbPrograms->map(function (Program $p) use ($donationStats) {
+                $stat = $donationStats->get($p->title);
+                $confirmedSum = (int) ($stat?->total_amount ?? 0);
+
+                return [
+                    'id' => $p->id,
+                    'slug' => $p->slug,
+                    'title' => $p->title,
+                    'hindiTitle' => $p->hindi_title ?? '',
+                    'category' => $p->category,
+                    'shortDescription' => $p->short_description,
+                    'overview' => $p->overview ?: $p->short_description,
+                    'schedule' => $p->schedule ?? '',
+                    'beneficiaries' => $p->beneficiaries ?? '',
+                    'suggestedSevaInr' => $p->suggested_seva_inr,
+                    'goalAmount' => $p->goal_amount,
+                    'raisedAmount' => max((int) $p->raised_amount, $confirmedSum),
+                    'donorCount' => (int) ($stat?->donor_count ?? 0),
+                    'highlights' => $p->highlights ?? [],
+                    'iconName' => $p->icon_name,
+                    'image' => $p->image_path ?: '/images/program-nitya-pooja.jpg',
+                    'imageAlt' => $p->image_alt ?: $p->title,
+                ];
+            })->all();
         }
 
         return collect(TrustCatalog::programs())->map(fn (array $item, string $slug) => [
