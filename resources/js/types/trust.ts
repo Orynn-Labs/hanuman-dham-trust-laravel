@@ -336,3 +336,26 @@ export interface DonationRecord {
   donated_at: string;
   receipt_issued_at?: string | null;
 }
+
+export type GrievanceStatus = "Pending" | "In Review" | "Resolved" | "Closed";
+
+export interface PublicGrievanceItem {
+  ticket_number: string;
+  masked_complainant: string;
+  city?: string | null;
+  category: string;
+  subject: string;
+  status: GrievanceStatus;
+  resolution_remarks?: string | null;
+  submitted_at?: string | null;
+  resolved_at?: string | null;
+}
+
+export interface GrievanceItem extends PublicGrievanceItem {
+  id: number;
+  complainant_name: string;
+  email: string;
+  phone?: string | null;
+  description: string;
+  created_at?: string;
+}

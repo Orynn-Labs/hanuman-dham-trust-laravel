@@ -6,6 +6,7 @@ use App\Mail\TrustActionMail;
 use App\Models\AppointmentLetter;
 use App\Models\Donation;
 use App\Models\EmailLog;
+use App\Models\Grievance;
 use App\Models\Inquiry;
 use App\Models\MemberProfile;
 use App\Models\MembershipApplication;
@@ -372,6 +373,86 @@ class ActionMailService
         $notice->update(['email_sent_at' => now()]);
 
         return $count;
+    }
+
+    public function sendGrievanceSubmittedEmails(Grievance $grievance): void
+    {
+        $this->deliver(
+            actionName: 'grievance_submitted',
+            recipientEmail: $grievance->email,
+            recipientName: $grievance->complainant_name,
+            mail: new TrustActionMail(
+                actionName: 'grievance_submitted',
+                mailSubject: "Grievance Registered ({$grievance->ticket_number}) — Hanuman Dham Trust",
+                heading: 'Complaint / Grievance Ticket Registered',
+                greeting: "Namaste {$grievance->complainant_name},",
+                lines: [
+                    'Your concern has been formally logged by Shri Rameshwar Hanuman Dham Mandir Trust Administration. Please save your ticket number below to track status updates online.',
+                ],
+                details: [
+                    'Ticket Number' => $grievance->ticket_number,
+                    'Category' => $grievance->category,
+                    'Subject' => $grievance->subject,
+                    'Status' => $grievance->status,
+                ],
+                ctaLabel: 'Track Complaint Status',
+                ctaUrl: route('grievances.status', ['ticket' => $grievance->ticket_number]),
+            ),
+            relatedType: Grievance::class,
+            relatedId: $grievance->id,
+        );
+
+        $this->deliver(
+            actionName: 'grievance_admin_alert',
+            recipientEmail: $this->adminEmail(),
+            recipientName: 'Trust Admin',
+            mail: new TrustActionMail(
+                actionName: 'grievance_admin_alert',
+                mailSubject: "New Grievance Ticket {$grievance->ticket_number}: {$grievance->subject}",
+                heading: 'New Complaint / Grievance Submitted',
+                greeting: 'Admin Team,',
+                lines: [$grievance->description],
+                details: [
+                    'Ticket Number' => $grievance->ticket_number,
+                    'Complainant' => $grievance->complainant_name,
+                    'Email' => $grievance->email,
+                    'Phone' => $grievance->phone ?: 'N/A',
+                    'Category' => $grievance->category,
+                ],
+                ctaLabel: 'Review in Admin Console',
+                ctaUrl: route('admin.grievances.index'),
+            ),
+            relatedType: Grievance::class,
+            relatedId: $grievance->id,
+        );
+    }
+
+    public function sendGrievanceStatusUpdatedEmail(Grievance $grievance): void
+    {
+        $this->deliver(
+            actionName: 'grievance_status_updated',
+            recipientEmail: $grievance->email,
+            recipientName: $grievance->complainant_name,
+            mail: new TrustActionMail(
+                actionName: 'grievance_status_updated',
+                mailSubject: "Ticket {$grievance->ticket_number} Status Update ({$grievance->status})",
+                heading: "Grievance Status Updated: {$grievance->status}",
+                greeting: "Namaste {$grievance->complainant_name},",
+                lines: [
+                    'The Trust Administration has updated the status of your grievance ticket.',
+                ],
+                details: [
+                    'Ticket Number' => $grievance->ticket_number,
+                    'Subject' => $grievance->subject,
+                    'New Status' => $grievance->status,
+                    'Resolution Remarks' => $grievance->resolution_remarks ?: 'Reviewed by Trust Administration.',
+                ],
+                ctaLabel: 'View Ticket Status',
+                ctaUrl: route('grievances.status', ['ticket' => $grievance->ticket_number]),
+            ),
+            relatedType: Grievance::class,
+            relatedId: $grievance->id,
+        );
     }
 
     public function resendLog(EmailLog $log): EmailLog
