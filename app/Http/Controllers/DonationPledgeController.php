@@ -21,10 +21,14 @@ class DonationPledgeController extends Controller
             'donor_phone' => ['nullable', 'string', 'max:40'],
             'donor_address' => ['nullable', 'string', 'max:300'],
             'donor_city' => ['nullable', 'string', 'max:80'],
-            'donor_pan' => ['nullable', 'string', 'max:20'],
+            'donor_pan' => ['nullable', 'string', 'regex:/^[A-Za-z]{5}[0-9]{4}[A-Za-z]$/'],
             'transaction_ref' => ['nullable', 'string', 'max:120'],
             'show_in_donor_list' => ['nullable', 'boolean'],
             'hide_amount_publicly' => ['nullable', 'boolean'],
+        ], [
+            'amount.min' => 'Please enter a donation amount of at least ₹101.',
+            'amount.max' => 'Maximum single online contribution is ₹1,00,00,000.',
+            'donor_pan.regex' => 'Please enter a valid 10-character PAN (e.g. ABCDE1234F).',
         ]);
 
         $pledge = DonationPledge::create([
@@ -55,12 +59,14 @@ class DonationPledgeController extends Controller
 
         $mailService->sendDonationPledgeEmails($donation);
 
-        return back()->with('pledge', [
-            'id' => $pledge->id,
-            'donation_id' => $donation->id,
-            'amount' => $pledge->amount,
-            'frequency' => $pledge->frequency,
-            'cause' => $pledge->cause,
-        ]);
+        return back()
+            ->with('success', "Seva Sankalp #{$pledge->id} recorded for ₹".number_format($pledge->amount).'. Confirmation details have been emailed.')
+            ->with('pledge', [
+                'id' => $pledge->id,
+                'donation_id' => $donation->id,
+                'amount' => $pledge->amount,
+                'frequency' => $pledge->frequency,
+                'cause' => $pledge->cause,
+            ]);
     }
 }
