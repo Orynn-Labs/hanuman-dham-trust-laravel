@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\GrievanceManagementController;
 use App\Http\Controllers\Admin\MemberManagementController;
 use App\Http\Controllers\Admin\NoticeManagementController;
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\DonationPaymentController;
 use App\Http\Controllers\DonationPledgeController;
 use App\Http\Controllers\GrievanceController;
 use App\Http\Controllers\InquiryController;
@@ -56,6 +57,18 @@ Route::get('/complain-list', [GrievanceController::class, 'statusLookup'])->name
 // Public Submissions
 Route::post('/contact', [InquiryController::class, 'store'])->name('contact.store');
 Route::post('/donate/pledge', [DonationPledgeController::class, 'store'])->name('donate.pledge');
+Route::get('/donate/upi-qr', [DonationPaymentController::class, 'upiQr'])->name('donate.upi-qr');
+Route::post('/donate/razorpay/order', [DonationPaymentController::class, 'createOrder'])
+    ->middleware('throttle:30,1')
+    ->name('donate.razorpay.order');
+Route::post('/donate/razorpay/verify', [DonationPaymentController::class, 'verifyPayment'])
+    ->middleware('throttle:30,1')
+    ->name('donate.razorpay.verify');
+Route::post('/donate/razorpay/failed', [DonationPaymentController::class, 'recordFailure'])
+    ->middleware('throttle:30,1')
+    ->name('donate.razorpay.failed');
+Route::post('/webhooks/razorpay', [DonationPaymentController::class, 'handleWebhook'])
+    ->name('webhooks.razorpay');
 Route::post('/membership', [MembershipController::class, 'store'])->name('membership.store');
 Route::post('/user-renewal', [MembershipController::class, 'handlePublicRenewal'])->name('membership.renewal.submit');
 Route::post('/complain', [GrievanceController::class, 'store'])->name('grievances.store');

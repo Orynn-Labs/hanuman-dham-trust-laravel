@@ -19,6 +19,9 @@ export interface ProgramItem {
   schedule: string;
   beneficiaries: string;
   suggestedSevaInr: number;
+  goalAmount?: number | null;
+  raisedAmount?: number;
+  donorCount?: number;
   highlights: string[];
   iconName: "flame" | "utensils" | "heart" | "book" | "stethoscope" | "sparkles";
   image: string;
@@ -374,13 +377,19 @@ export interface DonationRecord {
   frequency: string;
   cause: string;
   payment_mode: string;
+  gateway?: string | null;
+  gateway_order_id?: string | null;
+  gateway_payment_id?: string | null;
+  gateway_method?: string | null;
+  gateway_status?: string | null;
   transaction_ref?: string | null;
   cash_book_ref?: string | null;
   collected_by?: string | null;
-  status: "pledged" | "receipt_issued" | "cancelled";
+  status: "pledged" | "payment_pending" | "payment_failed" | "receipt_issued" | "cancelled";
   show_in_donor_list: boolean;
   hide_amount_publicly: boolean;
   donated_at: string;
+  payment_verified_at?: string | null;
   receipt_issued_at?: string | null;
 }
 

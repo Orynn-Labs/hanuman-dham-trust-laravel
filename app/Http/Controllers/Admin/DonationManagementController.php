@@ -7,6 +7,7 @@ use App\Models\Donation;
 use App\Models\Program;
 use App\Services\ActionMailService;
 use App\Services\DocumentService;
+use App\Services\RazorpayService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -15,7 +16,7 @@ use Inertia\Response;
 
 class DonationManagementController extends Controller
 {
-    public function index(): Response
+    public function index(RazorpayService $razorpay): Response
     {
         $donations = Donation::with('issuer')->orderByDesc('id')->get();
 
@@ -23,9 +24,17 @@ class DonationManagementController extends Controller
             'donations' => $donations,
             'summary' => [
                 'total_verified' => (int) Donation::where('status', 'receipt_issued')->sum('amount'),
+                'total_online' => (int) Donation::where('status', 'receipt_issued')
+                    ->whereNotIn('payment_mode', ['cash', 'cheque'])
+                    ->sum('amount'),
                 'total_cash' => (int) Donation::where('status', 'receipt_issued')->where('payment_mode', 'cash')->sum('amount'),
-                'pending_count' => Donation::where('status', 'pledged')->count(),
+                'pending_count' => Donation::whereIn('status', ['pledged', 'payment_pending'])->count(),
                 'receipt_count' => Donation::where('status', 'receipt_issued')->count(),
+            ],
+            'gateway' => [
+                'configured' => $razorpay->isConfigured(),
+                'mode' => $razorpay->mode(),
+                'webhook_configured' => $razorpay->webhookSecret() !== null,
             ],
         ]);
     }
