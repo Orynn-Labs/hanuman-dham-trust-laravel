@@ -1173,4 +1173,14 @@ export const HI_TRANSLATIONS: Record<string, string> = {
   "Hindi Mission": "हिन्दी ध्येय",
   "Hindi Vision": "हिन्दी दृष्टिकोण",
   "Hindi Message": "हिन्दी संदेश",
+
+  // Portal Sidebar Navigation
+  "Overview": "अवलोकन",
+  "Ready-Made ID Card": "रेडी-मेड पहचान पत्र",
+  "My Profile": "मेरी प्रोफ़ाइल",
+  "Dashboard": "डैशबोर्ड",
+  "Membership Forms": "सदस्यता आवेदन",
+  "Financial Reports": "वित्तीय रिपोर्ट",
+  "Content Studio (CMS)": "सामग्री स्टूडियो (CMS)",
+  "Contact Inquiries": "संपर्क पूछताछ",
 };
