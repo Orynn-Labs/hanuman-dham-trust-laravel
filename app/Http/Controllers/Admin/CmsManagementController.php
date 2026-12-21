@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Activity;
 use App\Models\Event;
 use App\Models\GalleryItem;
+use App\Models\PressNote;
 use App\Models\Program;
 use App\Models\SiteSetting;
 use App\Models\TeamMember;
@@ -176,6 +177,97 @@ class CmsManagementController extends Controller
         $item->delete();
 
         return back()->with('success', 'Gallery photo removed.');
+    }
+
+    public function pressNotes(): Response
+    {
+        return Inertia::render('Admin/PressNotes', [
+            'pressNotes' => PressNote::orderByDesc('published_date')
+                ->orderByDesc('id')
+                ->get(),
+        ]);
+    }
+
+    public function storePressNote(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:200'],
+            'type' => ['required', 'in:news_room,press_note'],
+            'source' => ['nullable', 'string', 'max:160'],
+            'published_date' => ['nullable', 'date'],
+            'summary' => ['nullable', 'string', 'max:2000'],
+            'external_url' => ['nullable', 'url', 'max:500'],
+            'is_published' => ['nullable', 'boolean'],
+            'attachment' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:6144'],
+        ]);
+
+        $attachmentPath = null;
+        $attachmentType = null;
+        if ($request->hasFile('attachment')) {
+            $file = $request->file('attachment');
+            $attachmentPath = '/storage/'.$file->store('press-notes', 'public');
+            $ext = strtolower($file->getClientOriginalExtension());
+            $attachmentType = $ext === 'pdf' ? 'pdf' : 'image';
+        }
+
+        PressNote::create([
+            'title' => $validated['title'],
+            'type' => $validated['type'],
+            'source' => $validated['source'] ?? null,
+            'published_date' => $validated['published_date'] ?? now()->toDateString(),
+            'summary' => $validated['summary'] ?? null,
+            'attachment_path' => $attachmentPath,
+            'attachment_type' => $attachmentType,
+            'external_url' => $validated['external_url'] ?? null,
+            'is_published' => $request->boolean('is_published', true),
+        ]);
+
+        return back()->with('success', 'News / Press item published.');
+    }
+
+    public function updatePressNote(Request $request, PressNote $pressNote): RedirectResponse
+    {
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:200'],
+            'type' => ['required', 'in:news_room,press_note'],
+            'source' => ['nullable', 'string', 'max:160'],
+            'published_date' => ['nullable', 'date'],
+            'summary' => ['nullable', 'string', 'max:2000'],
+            'external_url' => ['nullable', 'url', 'max:500'],
+            'is_published' => ['nullable', 'boolean'],
+            'attachment' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:6144'],
+        ]);
+
+        $attachmentPath = $pressNote->attachment_path;
+        $attachmentType = $pressNote->attachment_type;
+
+        if ($request->hasFile('attachment')) {
+            $file = $request->file('attachment');
+            $attachmentPath = '/storage/'.$file->store('press-notes', 'public');
+            $ext = strtolower($file->getClientOriginalExtension());
+            $attachmentType = $ext === 'pdf' ? 'pdf' : 'image';
+        }
+
+        $pressNote->update([
+            'title' => $validated['title'],
+            'type' => $validated['type'],
+            'source' => $validated['source'] ?? null,
+            'published_date' => $validated['published_date'] ?? $pressNote->published_date,
+            'summary' => $validated['summary'] ?? null,
+            'attachment_path' => $attachmentPath,
+            'attachment_type' => $attachmentType,
+            'external_url' => $validated['external_url'] ?? null,
+            'is_published' => $request->boolean('is_published', $pressNote->is_published),
+        ]);
+
+        return back()->with('success', 'News / Press item updated.');
+    }
+
+    public function destroyPressNote(PressNote $pressNote): RedirectResponse
+    {
+        $pressNote->delete();
+
+        return back()->with('success', 'News / Press item removed.');
     }
 
     public function videos(): Response

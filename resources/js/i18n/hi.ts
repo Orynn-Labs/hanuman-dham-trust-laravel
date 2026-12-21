@@ -765,6 +765,36 @@ export const HI_TRANSLATIONS: Record<string, string> = {
   "Valid Until must be on or after the Effective Date.": "वैधता तिथि प्रभावी तिथि के बराबर या उसके बाद की होनी चाहिए।",
   "Passwords do not match.": "पासवर्ड मेल नहीं खाते।",
 
+<<<<<<< HEAD
+  // News Room & Press Notes (#8)
+  "News Room & Press Notes": "समाचार कक्ष और प्रेस विज्ञप्तियाँ",
+  "Media & Official Statements": "मीडिया कवरेज एवं आधिकारिक विज्ञप्तियाँ",
+  "Newspaper clippings, media coverage, and official press releases issued by Shri Hanuman Dham Trust (Reg.).": "श्री हनुमान धाम ट्रस्ट (पंजीकृत) द्वारा जारी समाचार पत्र की कतरनें, मीडिया कवरेज और आधिकारिक प्रेस विज्ञप्तियाँ।",
+  "All Media": "सभी मीडिया",
+  "News Room": "समाचार कक्ष",
+  "Press Notes": "प्रेस विज्ञप्तियाँ",
+  "Press Note": "प्रेस विज्ञप्ति",
+  "No news coverage or press notes have been published yet.": "अभी तक कोई समाचार कवरेज या प्रेस विज्ञप्ति प्रकाशित नहीं की गई है।",
+  "View Clipping": "कतरन देखें",
+  "Read Coverage": "कवरेज पढ़ें",
+  "Publish News Coverage or Press Note": "समाचार कवरेज या प्रेस विज्ञप्ति प्रकाशित करें",
+  "Published on public website": "सार्वजनिक वेबसाइट पर प्रकाशित",
+  "Publish Item": "प्रकाशित करें",
+  "Headline / Press Note Title *": "शीर्षक / प्रेस विज्ञप्ति का नाम *",
+  "Section": "अनुभाग",
+  "Publication Date": "प्रकाशन तिथि",
+  "Publication / Source (e.g. Amar Ujala)": "प्रकाशन / स्रोत (जैसे अमर उजाला)",
+  "External Coverage URL (Optional)": "बाहरी कवरेज यूआरएल (वैकल्पिक)",
+  "Image or PDF Clipping": "चित्र या पीडीएफ कतरन",
+  "Summary / Excerpt (Optional)": "सारांश / अंश (वैकल्पिक)",
+  "Edit Press / News Item": "प्रेस / समाचार प्रविष्टि संपादित करें",
+  "Publication / Source": "प्रकाशन / स्रोत",
+  "Draft": "ड्राफ्ट",
+  "Please select an image or PDF file.": "कृपया एक चित्र या पीडीएफ फ़ाइल चुनें।",
+  "Only image or PDF files are allowed.": "केवल चित्र या पीडीएफ फ़ाइलें ही अनुमत हैं।",
+  "File size must not exceed :max MB.": "फ़ाइल का आकार :max MB से अधिक नहीं होना चाहिए।",
+  "Delete": "हटाएं",
+=======
   // Self-Service Member Renewal (#7)
   "Member Renewals": "सदस्यता नवीनीकरण",
   "Expiry Warning Window Setting": "समाप्ति चेतावनी अवधि सेटिंग",
@@ -858,4 +888,5 @@ export const HI_TRANSLATIONS: Record<string, string> = {
   "In Review": "समीक्षाधीन",
   "Resolved": "सुलझा हुआ",
   "Closed": "बंद",
+>>>>>>> main
 };
