@@ -557,6 +557,7 @@ class ActionMailService
                 ),
                 relatedType: Notice::class,
                 relatedId: $notice->id,
+                queue: true,
             );
             $count++;
         }
@@ -816,12 +817,17 @@ class ActionMailService
         TrustActionMail $mail,
         ?string $relatedType = null,
         ?int $relatedId = null,
+        bool $queue = false,
     ): void {
-        $status = 'sent';
+        $status = $queue ? 'queued' : 'sent';
         $error = null;
 
         try {
-            Mail::to($recipientEmail, $recipientName)->send($mail);
+            if ($queue) {
+                Mail::to($recipientEmail, $recipientName)->queue($mail);
+            } else {
+                Mail::to($recipientEmail, $recipientName)->send($mail);
+            }
         } catch (Throwable $e) {
             $status = 'failed';
             $error = $e->getMessage();
@@ -837,7 +843,7 @@ class ActionMailService
             'error_message' => $error,
             'related_type' => $relatedType,
             'related_id' => $relatedId,
-            'sent_at' => $status === 'sent' ? now() : null,
+            'sent_at' => $status === 'failed' ? null : now(),
         ]);
     }
 }

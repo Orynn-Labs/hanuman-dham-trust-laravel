@@ -75,6 +75,9 @@ Route::post('/donate/razorpay/verify', [DonationPaymentController::class, 'verif
 Route::post('/donate/razorpay/failed', [DonationPaymentController::class, 'recordFailure'])
     ->middleware('throttle:30,1')
     ->name('donate.razorpay.failed');
+Route::get('/donate/receipt/{donation}/pdf', [DonationPaymentController::class, 'downloadSignedReceiptPdf'])
+    ->middleware(['signed', 'throttle:30,1'])
+    ->name('donate.receipt-pdf');
 Route::post('/webhooks/razorpay', [DonationPaymentController::class, 'handleWebhook'])
     ->middleware('throttle:webhook')
     ->name('webhooks.razorpay');

@@ -147,6 +147,11 @@ class RazorpayDonationTest extends TestCase
 
         $receiptNumber = $verifyResponse->json('receipt_number');
         $this->assertNotEmpty($receiptNumber);
+        $pdfUrl = $verifyResponse->json('receipt_pdf_url');
+        $this->assertNotEmpty($pdfUrl);
+        $this->get($pdfUrl)
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
 
         $donation = Donation::findOrFail($donationId);
         $this->assertSame('receipt_issued', $donation->status);

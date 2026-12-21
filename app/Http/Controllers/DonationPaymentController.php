@@ -8,11 +8,14 @@ use App\Models\Program;
 use App\Models\SiteSetting;
 use App\Models\WebhookEvent;
 use App\Services\AuditLogService;
+use App\Services\DocumentService;
 use App\Services\RazorpayService;
 use App\Support\TrustCatalog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\URL;
 use RuntimeException;
 use Throwable;
 
@@ -221,7 +224,21 @@ class DonationPaymentController extends Controller
             'payment_id' => $finalized->gateway_payment_id,
             'transaction_ref' => $finalized->transaction_ref,
             'verify_url' => route('verify.receipt', ['receiptNumber' => $finalized->receipt_number]),
+            'receipt_pdf_url' => URL::temporarySignedRoute(
+                'donate.receipt-pdf',
+                now()->addDays(7),
+                ['donation' => $finalized->id]
+            ),
         ]);
+    }
+
+    public function downloadSignedReceiptPdf(Donation $donation, DocumentService $documents): Response
+    {
+        abort_unless($donation->status === 'receipt_issued' && $donation->receipt_number, 404);
+
+        $safeFilename = str_replace('/', '-', (string) $donation->receipt_number);
+
+        return $documents->donationReceiptPdf($donation)->download("Receipt-{$safeFilename}.pdf");
     }
 
     public function recordFailure(Request $request, RazorpayService $razorpay): JsonResponse

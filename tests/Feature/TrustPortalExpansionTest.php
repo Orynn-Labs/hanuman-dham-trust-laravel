@@ -357,7 +357,7 @@ class TrustPortalExpansionTest extends TestCase
             ->assertSessionHas('success');
 
         $notice = Notice::firstOrFail();
-        Mail::assertSent(TrustActionMail::class, fn (TrustActionMail $mail) => $mail->hasTo('member@example.com'));
+        Mail::assertQueued(TrustActionMail::class, fn (TrustActionMail $mail) => $mail->hasTo('member@example.com'));
         $this->assertGreaterThan(0, EmailLog::where('action_name', 'member_notice_published')->count());
 
         $this->actingAs($member)

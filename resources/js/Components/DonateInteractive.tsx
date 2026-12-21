@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Copy,
   CreditCard,
+  Download,
   ExternalLink,
   FileCheck2,
   Heart,
@@ -63,6 +64,7 @@ interface VerifiedPaymentResult {
   payment_id: string;
   transaction_ref?: string | null;
   verify_url: string;
+  receipt_pdf_url?: string;
 }
 
 interface DonateInteractiveProps {
@@ -723,20 +725,31 @@ export function DonateInteractive({
             aria-label={t("Contribution frequency")}
             className="inline-flex rounded-full bg-surface p-1 border border-border"
           >
-            {(["One-Time", "Monthly"] as const).map((mode) => (
-              <button
-                key={mode}
-                type="button"
-                onClick={() => setFrequency(mode)}
-                className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
-                  frequency === mode
-                    ? "bg-primary text-white shadow-xs"
-                    : "text-maroon hover:text-primary"
-                }`}
-              >
-                {t(mode)}
-              </button>
-            ))}
+            {(["One-Time", "Monthly"] as const).map((mode) => {
+              const disabledForGateway = mode === "Monthly" && isOnlineTab;
+              return (
+                <button
+                  key={mode}
+                  type="button"
+                  disabled={disabledForGateway}
+                  title={
+                    disabledForGateway
+                      ? t("Monthly pledges are recorded via Direct UPI / Bank Transfer")
+                      : undefined
+                  }
+                  onClick={() => setFrequency(mode)}
+                  className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-all ${
+                    disabledForGateway
+                      ? "text-muted/50 cursor-not-allowed"
+                      : frequency === mode
+                      ? "bg-primary text-white shadow-xs cursor-pointer"
+                      : "text-maroon hover:text-primary cursor-pointer"
+                  }`}
+                >
+                  {t(mode)}
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -756,6 +769,7 @@ export function DonateInteractive({
               aria-selected={isOnlineTab}
               onClick={() => {
                 setPaymentTab("online");
+                setFrequency("One-Time");
                 setClearedServerFields({});
                 setLocalServerErrors({});
                 dispatchToast({
@@ -1300,6 +1314,15 @@ export function DonateInteractive({
                 </div>
               </dl>
               <div className="flex flex-wrap items-center gap-3">
+                {verifiedReceipt.receipt_pdf_url && (
+                  <a
+                    href={verifiedReceipt.receipt_pdf_url}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-white hover:bg-primary-hover"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    {t("Download PDF Receipt")}
+                  </a>
+                )}
                 <Link
                   href={verifiedReceipt.verify_url}
                   className="inline-flex items-center gap-1.5 rounded-full bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800"

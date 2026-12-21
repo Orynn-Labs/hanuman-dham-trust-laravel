@@ -8,6 +8,7 @@ use App\Models\Program;
 use App\Models\SiteSetting;
 use App\Support\TrustCatalog;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -70,58 +71,60 @@ class HandleInertiaRequests extends Middleware
      */
     private function resolvePrograms(): array
     {
-        $dbPrograms = Program::where('is_published', true)
-            ->orderBy('sort_order')
-            ->orderBy('id')
-            ->get();
+        return Cache::remember(Program::CACHE_KEY, now()->addMinutes(10), function (): array {
+            $dbPrograms = Program::where('is_published', true)
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->get();
 
-        if ($dbPrograms->isNotEmpty()) {
-            $donationStats = Donation::where('status', 'receipt_issued')
-                ->selectRaw('cause, COUNT(*) as donor_count, SUM(amount) as total_amount')
-                ->groupBy('cause')
-                ->get()
-                ->keyBy('cause');
+            if ($dbPrograms->isNotEmpty()) {
+                $donationStats = Donation::where('status', 'receipt_issued')
+                    ->selectRaw('cause, COUNT(*) as donor_count, SUM(amount) as total_amount')
+                    ->groupBy('cause')
+                    ->get()
+                    ->keyBy('cause');
 
-            return $dbPrograms->map(function (Program $p) use ($donationStats) {
-                $stat = $donationStats->get($p->title);
-                $confirmedSum = (int) ($stat?->total_amount ?? 0);
+                return $dbPrograms->map(function (Program $p) use ($donationStats) {
+                    $stat = $donationStats->get($p->title);
+                    $confirmedSum = (int) ($stat?->total_amount ?? 0);
 
-                return [
-                    'id' => $p->id,
-                    'slug' => $p->slug,
-                    'title' => $p->title,
-                    'hindiTitle' => $p->hindi_title ?? '',
-                    'category' => $p->category,
-                    'shortDescription' => $p->short_description,
-                    'overview' => $p->overview ?: $p->short_description,
-                    'schedule' => $p->schedule ?? '',
-                    'beneficiaries' => $p->beneficiaries ?? '',
-                    'suggestedSevaInr' => $p->suggested_seva_inr,
-                    'goalAmount' => $p->goal_amount,
-                    'raisedAmount' => max((int) $p->raised_amount, $confirmedSum),
-                    'donorCount' => (int) ($stat?->donor_count ?? 0),
-                    'highlights' => $p->highlights ?? [],
-                    'iconName' => $p->icon_name,
-                    'image' => $p->image_path ?: '/images/program-nitya-pooja.jpg',
-                    'imageAlt' => $p->image_alt ?: $p->title,
-                ];
-            })->all();
-        }
+                    return [
+                        'id' => $p->id,
+                        'slug' => $p->slug,
+                        'title' => $p->title,
+                        'hindiTitle' => $p->hindi_title ?? '',
+                        'category' => $p->category,
+                        'shortDescription' => $p->short_description,
+                        'overview' => $p->overview ?: $p->short_description,
+                        'schedule' => $p->schedule ?? '',
+                        'beneficiaries' => $p->beneficiaries ?? '',
+                        'suggestedSevaInr' => $p->suggested_seva_inr,
+                        'goalAmount' => $p->goal_amount,
+                        'raisedAmount' => max((int) $p->raised_amount, $confirmedSum),
+                        'donorCount' => (int) ($stat?->donor_count ?? 0),
+                        'highlights' => $p->highlights ?? [],
+                        'iconName' => $p->icon_name,
+                        'image' => $p->image_path ?: '/images/program-nitya-pooja.jpg',
+                        'imageAlt' => $p->image_alt ?: $p->title,
+                    ];
+                })->all();
+            }
 
-        return collect(TrustCatalog::programs())->map(fn (array $item, string $slug) => [
-            'slug' => $slug,
-            'title' => $item['title'],
-            'hindiTitle' => '',
-            'category' => 'Religious Seva',
-            'shortDescription' => $item['description'],
-            'overview' => $item['description'],
-            'schedule' => '',
-            'beneficiaries' => '',
-            'suggestedSevaInr' => 1100,
-            'highlights' => [],
-            'iconName' => 'flame',
-            'image' => $item['image'],
-            'imageAlt' => $item['title'],
-        ])->values()->all();
+            return collect(TrustCatalog::programs())->map(fn (array $item, string $slug) => [
+                'slug' => $slug,
+                'title' => $item['title'],
+                'hindiTitle' => '',
+                'category' => 'Religious Seva',
+                'shortDescription' => $item['description'],
+                'overview' => $item['description'],
+                'schedule' => '',
+                'beneficiaries' => '',
+                'suggestedSevaInr' => 1100,
+                'highlights' => [],
+                'iconName' => 'flame',
+                'image' => $item['image'],
+                'imageAlt' => $item['title'],
+            ])->values()->all();
+        });
     }
 }

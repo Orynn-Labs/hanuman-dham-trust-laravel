@@ -3,9 +3,17 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 
 class Program extends Model
 {
+    public const CACHE_KEY = 'public_programs_shared_v1';
+
+    protected static function booted(): void
+    {
+        static::saved(fn () => Cache::forget(self::CACHE_KEY));
+        static::deleted(fn () => Cache::forget(self::CACHE_KEY));
+    }
     protected $fillable = [
         'slug',
         'title',
@@ -53,5 +61,6 @@ class Program extends Model
             ->sum('amount');
 
         $program->update(['raised_amount' => $confirmedSum]);
+        Cache::forget(self::CACHE_KEY);
     }
 }
