@@ -1,112 +1,127 @@
-import { FormEvent, useState } from "react";
-import { Head, router } from "@inertiajs/react";
+import { useState } from "react";
+import { Head, router, usePage } from "@inertiajs/react";
 import { Trash2, Users } from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
+import { BaseForm, FormField } from "@/Components/BaseForm";
+import { useValidatedForm, validators } from "@/hooks/useValidatedForm";
 import { useTranslation } from "@/i18n/useTranslation";
-import type { TeamMemberItem } from "@/types/trust";
+import type { SharedPageProps, TeamMemberItem } from "@/types/trust";
 
 interface AdminTeamProps {
   teamMembers: TeamMemberItem[];
 }
 
 export default function AdminTeam({ teamMembers }: AdminTeamProps) {
+  const { props } = usePage<SharedPageProps>();
   const { t } = useTranslation();
-  const [form, setForm] = useState({
-    name: "",
-    designation: "",
-    role_group: "Trustee",
-    bio: "",
-    sort_order: "0",
-  });
-  const [photo, setPhoto] = useState<File | null>(null);
+  const serverErrors = (props.errors ?? {}) as Record<string, string>;
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
+  const formCtrl = useValidatedForm({
+    initialValues: {
+      name: "",
+      designation: "",
+      role_group: "Trustee",
+      bio: "",
+      sort_order: "0",
+    },
+    rules: {
+      name: validators.compose(validators.required(), validators.minLength(2)),
+      designation: validators.required(),
+      role_group: validators.required(),
+    },
+    fileRules: {
+      photo: validators.imageFile(2, false),
+    },
+    serverErrors,
+  });
+
+  const handleSubmit = formCtrl.handleSubmit((vals, files) => {
+    setSubmitting(true);
     const payload = new FormData();
-    Object.entries(form).forEach(([k, v]) => payload.append(k, v));
-    if (photo) payload.append("photo", photo);
+    Object.entries(vals).forEach(([k, v]) => payload.append(k, String(v)));
+    if (files.photo) payload.append("photo", files.photo);
 
     router.post("/admin/team", payload, {
       forceFormData: true,
-      onSuccess: () => {
-        setForm({
-          name: "",
-          designation: "",
-          role_group: "Trustee",
-          bio: "",
-          sort_order: "0",
-        });
-        setPhoto(null);
-      },
+      onSuccess: () => formCtrl.reset(),
+      onFinish: () => setSubmitting(false),
     });
-  };
+  });
 
   return (
     <PortalLayout portal="admin" title="Management Team">
       <Head title={t("Management Team")} />
 
-      <form
+      <BaseForm
+        title={t("Add Management Team Member / Trustee")}
+        icon={Users}
         onSubmit={handleSubmit}
-        className="rounded-3xl border border-border bg-white p-6 space-y-4 shadow-xs"
+        isDirty={formCtrl.isDirty}
+        isSubmitting={submitting}
+        submitLabel={t("Add to Management Team")}
+        validationBanner={formCtrl.validationBanner}
       >
-        <div className="flex items-center gap-2">
-          <Users className="h-5 w-5 text-primary" />
-          <h2 className="font-serif text-lg font-bold text-maroon">
-            {t("Add Management Team Member / Trustee")}
-          </h2>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <FormField error={formCtrl.error("name")}>
+            <input
+              type="text"
+              placeholder={t("Full Name *")}
+              value={formCtrl.values.name}
+              onChange={(e) => formCtrl.setValue("name", e.target.value)}
+              onBlur={() => formCtrl.touch("name")}
+              className={formCtrl.fieldClass("name")}
+            />
+          </FormField>
+          <FormField error={formCtrl.error("designation")}>
+            <input
+              type="text"
+              placeholder={t("Designation (e.g. Secretary) *")}
+              value={formCtrl.values.designation}
+              onChange={(e) => formCtrl.setValue("designation", e.target.value)}
+              onBlur={() => formCtrl.touch("designation")}
+              className={formCtrl.fieldClass("designation")}
+            />
+          </FormField>
+          <FormField error={formCtrl.error("role_group")}>
+            <select
+              value={formCtrl.values.role_group}
+              onChange={(e) => formCtrl.setValue("role_group", e.target.value)}
+              className={formCtrl.fieldClass("role_group")}
+            >
+              <option value="Executive">{t("Executive")}</option>
+              <option value="Trustee">{t("Trustee")}</option>
+              <option value="Committee">{t("Committee")}</option>
+            </select>
+          </FormField>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <input
-            type="text"
-            required
-            placeholder={t("Full Name *")}
-            value={form.name}
-            onChange={(e) => setForm({ ...form, name: e.target.value })}
-            className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-          />
-          <input
-            type="text"
-            required
-            placeholder={t("Designation (e.g. Secretary) *")}
-            value={form.designation}
-            onChange={(e) => setForm({ ...form, designation: e.target.value })}
-            className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-          />
-          <select
-            value={form.role_group}
-            onChange={(e) => setForm({ ...form, role_group: e.target.value })}
-            className="rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm"
-          >
-            <option value="Executive">{t("Executive")}</option>
-            <option value="Trustee">{t("Trustee")}</option>
-            <option value="Committee">{t("Committee")}</option>
-          </select>
+          <FormField className="sm:col-span-2" error={formCtrl.error("bio")}>
+            <textarea
+              rows={2}
+              placeholder={t("Short Bio")}
+              value={formCtrl.values.bio}
+              onChange={(e) => formCtrl.setValue("bio", e.target.value)}
+              className={formCtrl.fieldClass("bio")}
+            />
+          </FormField>
+          <FormField error={formCtrl.error("photo")}>
+            <input
+              key={formCtrl.resetKey}
+              type="file"
+              accept="image/*"
+              onChange={(e) =>
+                formCtrl.setFile("photo", e.target.files?.[0] ?? null)
+              }
+              className={formCtrl.fieldClass(
+                "photo",
+                "w-full rounded-xl border bg-white px-3 py-2 text-xs text-foreground self-start focus:outline-none"
+              )}
+            />
+          </FormField>
         </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <textarea
-            rows={2}
-            placeholder={t("Short Bio")}
-            value={form.bio}
-            onChange={(e) => setForm({ ...form, bio: e.target.value })}
-            className="sm:col-span-2 rounded-xl border border-border px-3.5 py-2.5 text-sm"
-          />
-          <input
-            type="file"
-            accept="image/*"
-            onChange={(e) => setPhoto(e.target.files?.[0] ?? null)}
-            className="rounded-xl border border-border px-3 py-2 text-xs self-start"
-          />
-        </div>
-
-        <button
-          type="submit"
-          className="rounded-full bg-primary px-6 py-2.5 text-xs font-semibold text-white hover:bg-primary-hover cursor-pointer"
-        >
-          {t("Add to Management Team")}
-        </button>
-      </form>
+      </BaseForm>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {teamMembers.map((m) => (

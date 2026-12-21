@@ -1,78 +1,78 @@
-import { FormEvent, useState } from "react";
+import { useState } from "react";
 import { Head, router, usePage } from "@inertiajs/react";
 import { IdCard, Upload, UserPlus } from "lucide-react";
 import { AppLayout } from "@/Layouts/AppLayout";
+import { BaseForm, FormField } from "@/Components/BaseForm";
 import { PROGRAMS } from "@/data/programs";
+import { useValidatedForm, validators } from "@/hooks/useValidatedForm";
 import { useTranslation } from "@/i18n/useTranslation";
 import type { SharedPageProps } from "@/types/trust";
+
+const INITIAL_APPLICATION = {
+  name: "",
+  father_or_spouse_name: "",
+  email: "",
+  phone: "",
+  date_of_birth: "",
+  gender: "Male",
+  blood_group: "",
+  occupation: "",
+  address: "",
+  city: "Bareilly",
+  state: "Uttar Pradesh",
+  pincode: "243001",
+  membership_tier: "Seva Volunteer",
+  seva_interest: "Annadan & Mangalwar Bhandara Seva",
+  id_proof_ref: "",
+  notes: "",
+};
 
 export default function MembershipApply() {
   const { props } = usePage<SharedPageProps>();
   const { t } = useTranslation();
-  const errors = (props.errors ?? {}) as Record<string, string>;
+  const serverErrors = (props.errors ?? {}) as Record<string, string>;
   const copy = props.siteSettings?.pages_copy?.membership;
   const programList =
     props.programs && props.programs.length > 0 ? props.programs : PROGRAMS;
 
-  const [form, setForm] = useState({
-    name: "",
-    father_or_spouse_name: "",
-    email: "",
-    phone: "",
-    date_of_birth: "",
-    gender: "Male",
-    blood_group: "",
-    occupation: "",
-    address: "",
-    city: "Bareilly",
-    state: "Uttar Pradesh",
-    pincode: "243001",
-    membership_tier: "Seva Volunteer",
-    seva_interest: "Annadan & Mangalwar Bhandara Seva",
-    id_proof_ref: "",
-    notes: "",
-  });
-  const [photo, setPhoto] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
+  const formCtrl = useValidatedForm({
+    initialValues: INITIAL_APPLICATION,
+    rules: {
+      name: validators.compose(validators.required(), validators.minLength(2)),
+      email: validators.compose(validators.required(), validators.email()),
+      phone: validators.compose(validators.required(), validators.phone()),
+      address: validators.compose(validators.required(), validators.minLength(5)),
+      city: validators.required(),
+      state: validators.required(),
+      pincode: validators.compose(validators.required(), validators.pincode()),
+    },
+    fileRules: {
+      photo: validators.imageFile(2, false),
+    },
+    serverErrors,
+  });
+
+  const handleSubmit = formCtrl.handleSubmit((vals, files) => {
     setSubmitting(true);
 
     const payload = new FormData();
-    Object.entries(form).forEach(([k, v]) => payload.append(k, v));
-    if (photo) {
-      payload.append("photo", photo);
+    Object.entries(vals).forEach(([k, v]) => payload.append(k, String(v)));
+    if (files.photo) {
+      payload.append("photo", files.photo);
     }
 
     router.post("/membership", payload, {
       forceFormData: true,
       onSuccess: () => {
-        setForm({
-          name: "",
-          father_or_spouse_name: "",
-          email: "",
-          phone: "",
-          date_of_birth: "",
-          gender: "Male",
-          blood_group: "",
-          occupation: "",
-          address: "",
-          city: "Bareilly",
-          state: "Uttar Pradesh",
-          pincode: "243001",
-          membership_tier: "Seva Volunteer",
-          seva_interest: "Annadan & Mangalwar Bhandara Seva",
-          id_proof_ref: "",
-          notes: "",
-        });
-        setPhoto(null);
+        formCtrl.reset(INITIAL_APPLICATION);
         setPreviewUrl(null);
       },
       onFinish: () => setSubmitting(false),
     });
-  };
+  });
 
   return (
     <AppLayout>
@@ -92,9 +92,16 @@ export default function MembershipApply() {
           </p>
         </div>
 
-        <form
+        <BaseForm
+          className="p-6 sm:p-10 shadow-sm space-y-8"
           onSubmit={handleSubmit}
-          className="rounded-3xl border border-border bg-white p-6 sm:p-10 shadow-sm space-y-8"
+          isDirty={formCtrl.isDirty}
+          isSubmitting={submitting}
+          submitLabel={t("Submit Membership Application")}
+          submittingLabel={t("Submitting Application...")}
+          submitIcon={UserPlus}
+          submitClassName="px-8 py-4 text-sm sm:text-base font-bold shadow-md"
+          validationBanner={formCtrl.validationBanner}
         >
           {/* Passport Photo + Tier */}
           <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center pb-6 border-b border-border">
@@ -115,12 +122,13 @@ export default function MembershipApply() {
                   <Upload className="h-3.5 w-3.5" />
                   {t("Upload ID Photo")}
                   <input
+                    key={formCtrl.resetKey}
                     type="file"
                     accept="image/*"
                     className="hidden"
                     onChange={(e) => {
                       const file = e.target.files?.[0] ?? null;
-                      setPhoto(file);
+                      formCtrl.setFile("photo", file);
                       setPreviewUrl(file ? URL.createObjectURL(file) : null);
                     }}
                   />
@@ -128,39 +136,35 @@ export default function MembershipApply() {
                 <p className="mt-1.5 text-[11px] text-muted">
                   {t("Used on your Ready-Made Member ID Card (max 2MB).")}
                 </p>
-                {errors.photo && (
-                  <p className="text-xs text-red-600 mt-1">{errors.photo}</p>
+                {formCtrl.error("photo") && (
+                  <p role="alert" className="text-xs font-medium text-red-600 mt-1">
+                    {formCtrl.error("photo")}
+                  </p>
                 )}
               </div>
             </div>
 
             <div className="md:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                  {t("Membership Category *")}
-                </label>
+              <FormField label={t("Membership Category *")} error={formCtrl.error("membership_tier")}>
                 <select
-                  value={form.membership_tier}
+                  value={formCtrl.values.membership_tier}
                   onChange={(e) =>
-                    setForm({ ...form, membership_tier: e.target.value })
+                    formCtrl.setValue("membership_tier", e.target.value)
                   }
-                  className="w-full rounded-xl border border-border bg-white px-4 py-2.5 text-sm focus:border-primary focus:outline-none"
+                  className={formCtrl.fieldClass("membership_tier", "w-full rounded-xl border bg-white px-4 py-2.5 text-sm focus:outline-none")}
                 >
                   <option value="Seva Volunteer">{t("Seva Volunteer")}</option>
                   <option value="Annual Member">{t("Annual Member")}</option>
                   <option value="Life Member">{t("Life Member")}</option>
                 </select>
-              </div>
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                  {t("Primary Seva Interest")}
-                </label>
+              </FormField>
+              <FormField label={t("Primary Seva Interest")} error={formCtrl.error("seva_interest")}>
                 <select
-                  value={form.seva_interest}
+                  value={formCtrl.values.seva_interest}
                   onChange={(e) =>
-                    setForm({ ...form, seva_interest: e.target.value })
+                    formCtrl.setValue("seva_interest", e.target.value)
                   }
-                  className="w-full rounded-xl border border-border bg-white px-4 py-2.5 text-sm focus:border-primary focus:outline-none"
+                  className={formCtrl.fieldClass("seva_interest", "w-full rounded-xl border bg-white px-4 py-2.5 text-sm focus:outline-none")}
                 >
                   {programList.map((p) => (
                     <option key={p.slug} value={p.title}>
@@ -171,221 +175,165 @@ export default function MembershipApply() {
                     {t("Trust Administration & Events")}
                   </option>
                 </select>
-              </div>
+              </FormField>
             </div>
           </div>
 
           {/* Personal Info */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                {t("Full Name *")}
-              </label>
+            <FormField label={t("Full Name *")} error={formCtrl.error("name")}>
               <input
                 type="text"
-                required
-                value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
-                className="w-full rounded-xl border border-border px-4 py-2.5 text-sm focus:border-primary focus:outline-none"
+                value={formCtrl.values.name}
+                onChange={(e) => formCtrl.setValue("name", e.target.value)}
+                onBlur={() => formCtrl.touch("name")}
+                className={formCtrl.fieldClass("name", "w-full rounded-xl border bg-white px-4 py-2.5 text-sm focus:outline-none")}
               />
-              {errors.name && <p className="text-xs text-red-600 mt-1">{errors.name}</p>}
-            </div>
+            </FormField>
 
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                {t("Father's / Spouse's Name")}
-              </label>
+            <FormField label={t("Father's / Spouse's Name")} error={formCtrl.error("father_or_spouse_name")}>
               <input
                 type="text"
-                value={form.father_or_spouse_name}
+                value={formCtrl.values.father_or_spouse_name}
                 onChange={(e) =>
-                  setForm({ ...form, father_or_spouse_name: e.target.value })
+                  formCtrl.setValue("father_or_spouse_name", e.target.value)
                 }
-                className="w-full rounded-xl border border-border px-4 py-2.5 text-sm focus:border-primary focus:outline-none"
+                className={formCtrl.fieldClass("father_or_spouse_name", "w-full rounded-xl border bg-white px-4 py-2.5 text-sm focus:outline-none")}
               />
-            </div>
+            </FormField>
 
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                {t("Email Address *")}
-              </label>
+            <FormField label={t("Email Address *")} error={formCtrl.error("email")}>
               <input
                 type="email"
-                required
-                value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })}
-                className="w-full rounded-xl border border-border px-4 py-2.5 text-sm focus:border-primary focus:outline-none"
+                value={formCtrl.values.email}
+                onChange={(e) => formCtrl.setValue("email", e.target.value)}
+                onBlur={() => formCtrl.touch("email")}
+                className={formCtrl.fieldClass("email", "w-full rounded-xl border bg-white px-4 py-2.5 text-sm focus:outline-none")}
               />
-              {errors.email && <p className="text-xs text-red-600 mt-1">{errors.email}</p>}
-            </div>
+            </FormField>
 
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                {t("Phone / WhatsApp *")}
-              </label>
+            <FormField label={t("Phone / WhatsApp *")} error={formCtrl.error("phone")}>
               <input
                 type="text"
-                required
-                value={form.phone}
-                onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                className="w-full rounded-xl border border-border px-4 py-2.5 text-sm focus:border-primary focus:outline-none"
+                value={formCtrl.values.phone}
+                onChange={(e) => formCtrl.setValue("phone", e.target.value)}
+                onBlur={() => formCtrl.touch("phone")}
+                className={formCtrl.fieldClass("phone", "w-full rounded-xl border bg-white px-4 py-2.5 text-sm focus:outline-none")}
               />
-              {errors.phone && <p className="text-xs text-red-600 mt-1">{errors.phone}</p>}
-            </div>
+            </FormField>
 
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                {t("Date of Birth")}
-              </label>
+            <FormField label={t("Date of Birth")} error={formCtrl.error("date_of_birth")}>
               <input
                 type="date"
-                value={form.date_of_birth}
+                value={formCtrl.values.date_of_birth}
                 onChange={(e) =>
-                  setForm({ ...form, date_of_birth: e.target.value })
+                  formCtrl.setValue("date_of_birth", e.target.value)
                 }
-                className="w-full rounded-xl border border-border px-4 py-2.5 text-sm focus:border-primary focus:outline-none"
+                className={formCtrl.fieldClass("date_of_birth", "w-full rounded-xl border bg-white px-4 py-2.5 text-sm focus:outline-none")}
               />
-            </div>
+            </FormField>
 
             <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                  {t("Gender")}
-                </label>
+              <FormField label={t("Gender")} error={formCtrl.error("gender")}>
                 <select
-                  value={form.gender}
-                  onChange={(e) => setForm({ ...form, gender: e.target.value })}
-                  className="w-full rounded-xl border border-border bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none"
+                  value={formCtrl.values.gender}
+                  onChange={(e) => formCtrl.setValue("gender", e.target.value)}
+                  className={formCtrl.fieldClass("gender", "w-full rounded-xl border bg-white px-3 py-2.5 text-sm focus:outline-none")}
                 >
                   <option value="Male">{t("Male")}</option>
                   <option value="Female">{t("Female")}</option>
                   <option value="Other">{t("Other")}</option>
                 </select>
-              </div>
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                  {t("Blood Group")}
-                </label>
+              </FormField>
+              <FormField label={t("Blood Group")} error={formCtrl.error("blood_group")}>
                 <input
                   type="text"
                   placeholder={t("e.g. B+")}
-                  value={form.blood_group}
+                  value={formCtrl.values.blood_group}
                   onChange={(e) =>
-                    setForm({ ...form, blood_group: e.target.value })
+                    formCtrl.setValue("blood_group", e.target.value)
                   }
-                  className="w-full rounded-xl border border-border px-3 py-2.5 text-sm focus:border-primary focus:outline-none"
+                  className={formCtrl.fieldClass("blood_group", "w-full rounded-xl border bg-white px-3 py-2.5 text-sm focus:outline-none")}
                 />
-              </div>
+              </FormField>
             </div>
 
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                {t("Occupation")}
-              </label>
+            <FormField label={t("Occupation")} error={formCtrl.error("occupation")}>
               <input
                 type="text"
-                value={form.occupation}
+                value={formCtrl.values.occupation}
                 onChange={(e) =>
-                  setForm({ ...form, occupation: e.target.value })
+                  formCtrl.setValue("occupation", e.target.value)
                 }
-                className="w-full rounded-xl border border-border px-4 py-2.5 text-sm focus:border-primary focus:outline-none"
+                className={formCtrl.fieldClass("occupation", "w-full rounded-xl border bg-white px-4 py-2.5 text-sm focus:outline-none")}
               />
-            </div>
+            </FormField>
 
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                {t("ID Reference (Aadhaar Last 4 / PAN, Optional)")}
-              </label>
+            <FormField label={t("ID Reference (Aadhaar Last 4 / PAN, Optional)")} error={formCtrl.error("id_proof_ref")}>
               <input
                 type="text"
-                value={form.id_proof_ref}
+                value={formCtrl.values.id_proof_ref}
                 onChange={(e) =>
-                  setForm({ ...form, id_proof_ref: e.target.value })
+                  formCtrl.setValue("id_proof_ref", e.target.value)
                 }
-                className="w-full rounded-xl border border-border px-4 py-2.5 text-sm focus:border-primary focus:outline-none"
+                className={formCtrl.fieldClass("id_proof_ref", "w-full rounded-xl border bg-white px-4 py-2.5 text-sm focus:outline-none")}
               />
-            </div>
+            </FormField>
           </div>
 
           {/* Address */}
           <div className="space-y-4">
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                {t("Residential Address *")}
-              </label>
+            <FormField label={t("Residential Address *")} error={formCtrl.error("address")}>
               <textarea
-                required
                 rows={2}
-                value={form.address}
-                onChange={(e) => setForm({ ...form, address: e.target.value })}
-                className="w-full rounded-xl border border-border px-4 py-2.5 text-sm focus:border-primary focus:outline-none"
+                value={formCtrl.values.address}
+                onChange={(e) => formCtrl.setValue("address", e.target.value)}
+                onBlur={() => formCtrl.touch("address")}
+                className={formCtrl.fieldClass("address", "w-full rounded-xl border bg-white px-4 py-2.5 text-sm focus:outline-none")}
               />
-            </div>
+            </FormField>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                  {t("City *")}
-                </label>
+              <FormField label={t("City *")} error={formCtrl.error("city")}>
                 <input
                   type="text"
-                  required
-                  value={form.city}
-                  onChange={(e) => setForm({ ...form, city: e.target.value })}
-                  className="w-full rounded-xl border border-border px-4 py-2.5 text-sm focus:border-primary focus:outline-none"
+                  value={formCtrl.values.city}
+                  onChange={(e) => formCtrl.setValue("city", e.target.value)}
+                  onBlur={() => formCtrl.touch("city")}
+                  className={formCtrl.fieldClass("city", "w-full rounded-xl border bg-white px-4 py-2.5 text-sm focus:outline-none")}
                 />
-              </div>
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                  {t("State *")}
-                </label>
+              </FormField>
+              <FormField label={t("State *")} error={formCtrl.error("state")}>
                 <input
                   type="text"
-                  required
-                  value={form.state}
-                  onChange={(e) => setForm({ ...form, state: e.target.value })}
-                  className="w-full rounded-xl border border-border px-4 py-2.5 text-sm focus:border-primary focus:outline-none"
+                  value={formCtrl.values.state}
+                  onChange={(e) => formCtrl.setValue("state", e.target.value)}
+                  onBlur={() => formCtrl.touch("state")}
+                  className={formCtrl.fieldClass("state", "w-full rounded-xl border bg-white px-4 py-2.5 text-sm focus:outline-none")}
                 />
-              </div>
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                  {t("Pincode *")}
-                </label>
+              </FormField>
+              <FormField label={t("Pincode *")} error={formCtrl.error("pincode")}>
                 <input
                   type="text"
-                  required
-                  value={form.pincode}
-                  onChange={(e) => setForm({ ...form, pincode: e.target.value })}
-                  className="w-full rounded-xl border border-border px-4 py-2.5 text-sm focus:border-primary focus:outline-none"
+                  value={formCtrl.values.pincode}
+                  onChange={(e) => formCtrl.setValue("pincode", e.target.value)}
+                  onBlur={() => formCtrl.touch("pincode")}
+                  className={formCtrl.fieldClass("pincode", "w-full rounded-xl border bg-white px-4 py-2.5 text-sm focus:outline-none")}
                 />
-              </div>
+              </FormField>
             </div>
 
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                {t("How would you like to contribute? (Notes)")}
-              </label>
+            <FormField label={t("How would you like to contribute? (Notes)")} error={formCtrl.error("notes")}>
               <textarea
                 rows={3}
-                value={form.notes}
-                onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                value={formCtrl.values.notes}
+                onChange={(e) => formCtrl.setValue("notes", e.target.value)}
                 placeholder={t("Share your availability or seva skills...")}
-                className="w-full rounded-xl border border-border px-4 py-2.5 text-sm focus:border-primary focus:outline-none"
+                className={formCtrl.fieldClass("notes", "w-full rounded-xl border bg-white px-4 py-2.5 text-sm focus:outline-none")}
               />
-            </div>
+            </FormField>
           </div>
-
-          <button
-            type="submit"
-            disabled={submitting}
-            className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-8 py-4 text-sm sm:text-base font-bold text-white shadow-md hover:bg-primary-hover transition-colors disabled:opacity-60 cursor-pointer"
-          >
-            <UserPlus className="h-5 w-5" />
-            {submitting
-              ? t("Submitting Application...")
-              : t("Submit Membership Application")}
-          </button>
-        </form>
+        </BaseForm>
       </div>
     </AppLayout>
   );

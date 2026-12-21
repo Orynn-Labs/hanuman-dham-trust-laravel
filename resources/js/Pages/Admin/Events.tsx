@@ -1,132 +1,161 @@
-import { FormEvent, useState } from "react";
-import { Head, router } from "@inertiajs/react";
+import { useState } from "react";
+import { Head, router, usePage } from "@inertiajs/react";
 import { Calendar, Trash2 } from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
+import { BaseForm, FormField } from "@/Components/BaseForm";
+import { useValidatedForm, validators } from "@/hooks/useValidatedForm";
 import { useTranslation } from "@/i18n/useTranslation";
-import type { EventItem } from "@/types/trust";
+import type { EventItem, SharedPageProps } from "@/types/trust";
 
 interface AdminEventsProps {
   events: EventItem[];
 }
 
 export default function AdminEvents({ events }: AdminEventsProps) {
+  const { props } = usePage<SharedPageProps>();
   const { t, locale } = useTranslation();
   const dateLocale = locale === "hi" ? "hi-IN" : "en-IN";
-  const [form, setForm] = useState({
-    title: "",
-    category: "Festival",
-    summary: "",
-    event_date: new Date().toISOString().slice(0, 10),
-    start_time: "05:00 PM",
-    end_time: "08:30 PM",
-    venue: "Shri Rameshwar Hanuman Dham Mandir, 181 Madhinath, Bareilly",
-    status: "upcoming",
-  });
-  const [banner, setBanner] = useState<File | null>(null);
+  const serverErrors = (props.errors ?? {}) as Record<string, string>;
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
+  const formCtrl = useValidatedForm({
+    initialValues: {
+      title: "",
+      category: "Festival",
+      summary: "",
+      event_date: new Date().toISOString().slice(0, 10),
+      start_time: "05:00 PM",
+      end_time: "08:30 PM",
+      venue: "Shri Rameshwar Hanuman Dham Mandir, 181 Madhinath, Bareilly",
+      status: "upcoming",
+    },
+    rules: {
+      title: validators.compose(validators.required(), validators.minLength(3)),
+      category: validators.required(),
+      event_date: validators.required(),
+      venue: validators.required(),
+      summary: validators.compose(validators.required(), validators.minLength(5)),
+    },
+    fileRules: {
+      banner: validators.imageFile(4, false),
+    },
+    serverErrors,
+  });
+
+  const handleSubmit = formCtrl.handleSubmit((vals, files) => {
+    setSubmitting(true);
     const payload = new FormData();
-    Object.entries(form).forEach(([k, v]) => payload.append(k, v));
-    if (banner) payload.append("banner", banner);
+    Object.entries(vals).forEach(([k, v]) => payload.append(k, String(v)));
+    if (files.banner) payload.append("banner", files.banner);
 
     router.post("/admin/events", payload, {
       forceFormData: true,
-      onSuccess: () => {
-        setForm((f) => ({ ...f, title: "", summary: "" }));
-        setBanner(null);
-      },
+      onSuccess: () => formCtrl.reset(),
+      onFinish: () => setSubmitting(false),
     });
-  };
+  });
 
   return (
     <PortalLayout portal="admin" title="Upcoming Events">
       <Head title={t("Manage Events")} />
 
-      <form
+      <BaseForm
+        title={t("Add Mandir or Seva Event")}
+        icon={Calendar}
         onSubmit={handleSubmit}
-        className="rounded-3xl border border-border bg-white p-6 space-y-4 shadow-xs"
+        isDirty={formCtrl.isDirty}
+        isSubmitting={submitting}
+        submitLabel={t("Save Event")}
+        validationBanner={formCtrl.validationBanner}
       >
-        <div className="flex items-center gap-2">
-          <Calendar className="h-5 w-5 text-primary" />
-          <h2 className="font-serif text-lg font-bold text-maroon">
-            {t("Add Mandir or Seva Event")}
-          </h2>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <FormField className="sm:col-span-2" error={formCtrl.error("title")}>
+            <input
+              type="text"
+              placeholder={t("Event Title *")}
+              value={formCtrl.values.title}
+              onChange={(e) => formCtrl.setValue("title", e.target.value)}
+              onBlur={() => formCtrl.touch("title")}
+              className={formCtrl.fieldClass("title")}
+            />
+          </FormField>
+          <FormField error={formCtrl.error("category")}>
+            <input
+              type="text"
+              placeholder={t("Category (e.g. Mahotsav)")}
+              value={formCtrl.values.category}
+              onChange={(e) => formCtrl.setValue("category", e.target.value)}
+              onBlur={() => formCtrl.touch("category")}
+              className={formCtrl.fieldClass("category")}
+            />
+          </FormField>
+          <FormField error={formCtrl.error("event_date")}>
+            <input
+              type="date"
+              value={formCtrl.values.event_date}
+              onChange={(e) => formCtrl.setValue("event_date", e.target.value)}
+              onBlur={() => formCtrl.touch("event_date")}
+              className={formCtrl.fieldClass("event_date")}
+            />
+          </FormField>
+          <FormField error={formCtrl.error("start_time")}>
+            <input
+              type="text"
+              placeholder={t("Start Time")}
+              value={formCtrl.values.start_time}
+              onChange={(e) => formCtrl.setValue("start_time", e.target.value)}
+              className={formCtrl.fieldClass("start_time")}
+            />
+          </FormField>
+          <FormField error={formCtrl.error("end_time")}>
+            <input
+              type="text"
+              placeholder={t("End Time")}
+              value={formCtrl.values.end_time}
+              onChange={(e) => formCtrl.setValue("end_time", e.target.value)}
+              className={formCtrl.fieldClass("end_time")}
+            />
+          </FormField>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <input
-            type="text"
-            required
-            placeholder={t("Event Title *")}
-            value={form.title}
-            onChange={(e) => setForm({ ...form, title: e.target.value })}
-            className="sm:col-span-2 rounded-xl border border-border px-3.5 py-2.5 text-sm"
-          />
-          <input
-            type="text"
-            required
-            placeholder={t("Category (e.g. Mahotsav)")}
-            value={form.category}
-            onChange={(e) => setForm({ ...form, category: e.target.value })}
-            className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-          />
-          <input
-            type="date"
-            required
-            value={form.event_date}
-            onChange={(e) => setForm({ ...form, event_date: e.target.value })}
-            className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-          />
-          <input
-            type="text"
-            placeholder={t("Start Time")}
-            value={form.start_time}
-            onChange={(e) => setForm({ ...form, start_time: e.target.value })}
-            className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-          />
-          <input
-            type="text"
-            placeholder={t("End Time")}
-            value={form.end_time}
-            onChange={(e) => setForm({ ...form, end_time: e.target.value })}
-            className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-          />
+          <FormField className="sm:col-span-2" error={formCtrl.error("venue")}>
+            <input
+              type="text"
+              placeholder={t("Venue *")}
+              value={formCtrl.values.venue}
+              onChange={(e) => formCtrl.setValue("venue", e.target.value)}
+              onBlur={() => formCtrl.touch("venue")}
+              className={formCtrl.fieldClass("venue")}
+            />
+          </FormField>
+          <FormField error={formCtrl.error("banner")}>
+            <input
+              key={formCtrl.resetKey}
+              type="file"
+              accept="image/*"
+              onChange={(e) =>
+                formCtrl.setFile("banner", e.target.files?.[0] ?? null)
+              }
+              className={formCtrl.fieldClass(
+                "banner",
+                "w-full rounded-xl border bg-white px-3 py-2 text-xs text-foreground focus:outline-none"
+              )}
+            />
+          </FormField>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <input
-            type="text"
-            required
-            placeholder={t("Venue *")}
-            value={form.venue}
-            onChange={(e) => setForm({ ...form, venue: e.target.value })}
-            className="sm:col-span-2 rounded-xl border border-border px-3.5 py-2.5 text-sm"
+        <FormField error={formCtrl.error("summary")}>
+          <textarea
+            rows={2}
+            placeholder={t("Event Summary *")}
+            value={formCtrl.values.summary}
+            onChange={(e) => formCtrl.setValue("summary", e.target.value)}
+            onBlur={() => formCtrl.touch("summary")}
+            className={formCtrl.fieldClass("summary")}
           />
-          <input
-            type="file"
-            accept="image/*"
-            onChange={(e) => setBanner(e.target.files?.[0] ?? null)}
-            className="rounded-xl border border-border px-3 py-2 text-xs"
-          />
-        </div>
-
-        <textarea
-          required
-          rows={2}
-          placeholder={t("Event Summary *")}
-          value={form.summary}
-          onChange={(e) => setForm({ ...form, summary: e.target.value })}
-          className="w-full rounded-xl border border-border px-3.5 py-2.5 text-sm"
-        />
-
-        <button
-          type="submit"
-          className="rounded-full bg-primary px-6 py-2.5 text-xs font-semibold text-white hover:bg-primary-hover cursor-pointer"
-        >
-          {t("Save Event")}
-        </button>
-      </form>
+        </FormField>
+      </BaseForm>
 
       <div className="space-y-3">
         {events.map((ev) => (

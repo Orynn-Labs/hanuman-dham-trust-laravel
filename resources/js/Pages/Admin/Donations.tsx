@@ -1,12 +1,14 @@
-import { FormEvent, useState } from "react";
-import { Head, router } from "@inertiajs/react";
+import { useState } from "react";
+import { Head, router, usePage } from "@inertiajs/react";
 import { CheckCircle2, Download, Eye, EyeOff, PlusCircle } from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
+import { BaseForm, FormField } from "@/Components/BaseForm";
 import { PdfViewerModal, type PdfViewerDocument } from "@/Components/PdfViewerModal";
 import { IconActionButton, IconActionLink } from "@/Components/IconActionButton";
 import { PROGRAMS } from "@/data/programs";
+import { useValidatedForm, validators } from "@/hooks/useValidatedForm";
 import { useTranslation } from "@/i18n/useTranslation";
-import type { DonationRecord } from "@/types/trust";
+import type { DonationRecord, SharedPageProps } from "@/types/trust";
 
 interface AdminDonationsProps {
   donations: DonationRecord[];
@@ -22,43 +24,58 @@ export default function AdminDonations({
   donations,
   summary,
 }: AdminDonationsProps) {
+  const { props } = usePage<SharedPageProps>();
   const { t } = useTranslation();
+  const serverErrors = (props.errors ?? {}) as Record<string, string>;
   const [showCashForm, setShowCashForm] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [previewDoc, setPreviewDoc] = useState<PdfViewerDocument | null>(null);
-  const [cashForm, setCashForm] = useState({
-    donor_name: "",
-    donor_email: "",
-    donor_phone: "",
-    donor_city: "Bareilly",
-    donor_address: "",
-    donor_pan: "",
-    amount: "1100",
-    cause: "General Trust Fund (Seva & Welfare)",
-    payment_mode: "cash",
-    cash_book_ref: "",
-    collected_by: "Trust Cashier",
-    donated_at: new Date().toISOString().slice(0, 10),
-    show_in_donor_list: true,
-    hide_amount_publicly: false,
+
+  const cashCtrl = useValidatedForm({
+    initialValues: {
+      donor_name: "",
+      donor_email: "",
+      donor_phone: "",
+      donor_city: "Bareilly",
+      donor_address: "",
+      donor_pan: "",
+      amount: "1100",
+      cause: "General Trust Fund (Seva & Welfare)",
+      payment_mode: "cash",
+      cash_book_ref: "",
+      collected_by: "Trust Cashier",
+      donated_at: new Date().toISOString().slice(0, 10),
+      show_in_donor_list: true,
+      hide_amount_publicly: false,
+    },
+    rules: {
+      donor_name: validators.compose(
+        validators.required(),
+        validators.minLength(2)
+      ),
+      amount: validators.compose(
+        validators.required(),
+        validators.minNumber(1),
+        validators.maxNumber(10000000)
+      ),
+      collected_by: validators.required(),
+      donor_email: validators.email(),
+      donor_phone: validators.phone(),
+      donor_pan: validators.pan(),
+    },
+    serverErrors,
   });
 
-  const handleCashSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    router.post("/admin/donations/cash", cashForm, {
+  const handleCashSubmit = cashCtrl.handleSubmit((vals) => {
+    setSubmitting(true);
+    router.post("/admin/donations/cash", vals, {
       onSuccess: () => {
         setShowCashForm(false);
-        setCashForm((prev) => ({
-          ...prev,
-          donor_name: "",
-          donor_email: "",
-          donor_phone: "",
-          donor_address: "",
-          donor_pan: "",
-          cash_book_ref: "",
-        }));
+        cashCtrl.reset();
       },
+      onFinish: () => setSubmitting(false),
     });
-  };
+  });
 
   return (
     <PortalLayout portal="admin" title="Donations & Cash Donation Receipts">
@@ -107,159 +124,174 @@ export default function AdminDonations({
       </div>
 
       {showCashForm && (
-        <form
+        <BaseForm
+          variant="highlight"
+          title={t("New Cash / Cheque Donation Receipt")}
           onSubmit={handleCashSubmit}
-          className="rounded-3xl border border-amber-300 bg-white p-6 space-y-4 shadow-xs"
+          isDirty={cashCtrl.isDirty}
+          isSubmitting={submitting}
+          submitLabel={t("Issue Cash Donation Receipt Now")}
+          submitVariant="maroon"
+          validationBanner={cashCtrl.validationBanner}
         >
-          <h2 className="font-serif text-lg font-bold text-maroon">
-            {t("New Cash / Cheque Donation Receipt")}
-          </h2>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <input
-              type="text"
-              required
-              placeholder={t("Donor Full Name *")}
-              value={cashForm.donor_name}
-              onChange={(e) =>
-                setCashForm({ ...cashForm, donor_name: e.target.value })
-              }
-              className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-            />
-            <input
-              type="number"
-              required
-              min={1}
-              placeholder={t("Amount (INR) *")}
-              value={cashForm.amount}
-              onChange={(e) =>
-                setCashForm({ ...cashForm, amount: e.target.value })
-              }
-              className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-            />
-            <select
-              value={cashForm.payment_mode}
-              onChange={(e) =>
-                setCashForm({ ...cashForm, payment_mode: e.target.value })
-              }
-              className="rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm"
-            >
-              <option value="cash">{t("Cash Donation")}</option>
-              <option value="cheque">{t("Cheque")}</option>
-            </select>
-            <select
-              value={cashForm.cause}
-              onChange={(e) =>
-                setCashForm({ ...cashForm, cause: e.target.value })
-              }
-              className="rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm"
-            >
-              <option value="General Trust Fund (Seva & Welfare)">
-                {t("General Trust Fund (Seva & Welfare)")}
-              </option>
-              {PROGRAMS.map((p) => (
-                <option key={p.slug} value={p.title}>
-                  {p.title}
+            <FormField error={cashCtrl.error("donor_name")}>
+              <input
+                type="text"
+                placeholder={t("Donor Full Name *")}
+                value={cashCtrl.values.donor_name}
+                onChange={(e) =>
+                  cashCtrl.setValue("donor_name", e.target.value)
+                }
+                onBlur={() => cashCtrl.touch("donor_name")}
+                className={cashCtrl.fieldClass("donor_name")}
+              />
+            </FormField>
+            <FormField error={cashCtrl.error("amount")}>
+              <input
+                type="number"
+                min={1}
+                placeholder={t("Amount (INR) *")}
+                value={cashCtrl.values.amount}
+                onChange={(e) => cashCtrl.setValue("amount", e.target.value)}
+                onBlur={() => cashCtrl.touch("amount")}
+                className={cashCtrl.fieldClass("amount")}
+              />
+            </FormField>
+            <FormField error={cashCtrl.error("payment_mode")}>
+              <select
+                value={cashCtrl.values.payment_mode}
+                onChange={(e) =>
+                  cashCtrl.setValue("payment_mode", e.target.value)
+                }
+                className={cashCtrl.fieldClass("payment_mode")}
+              >
+                <option value="cash">{t("Cash Donation")}</option>
+                <option value="cheque">{t("Cheque")}</option>
+              </select>
+            </FormField>
+            <FormField error={cashCtrl.error("cause")}>
+              <select
+                value={cashCtrl.values.cause}
+                onChange={(e) => cashCtrl.setValue("cause", e.target.value)}
+                className={cashCtrl.fieldClass("cause")}
+              >
+                <option value="General Trust Fund (Seva & Welfare)">
+                  {t("General Trust Fund (Seva & Welfare)")}
                 </option>
-              ))}
-            </select>
-            <input
-              type="text"
-              required
-              placeholder={t("Collected By (Receiver Name) *")}
-              value={cashForm.collected_by}
-              onChange={(e) =>
-                setCashForm({ ...cashForm, collected_by: e.target.value })
-              }
-              className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-            />
-            <input
-              type="text"
-              placeholder={t("Cash Book / Voucher Ref")}
-              value={cashForm.cash_book_ref}
-              onChange={(e) =>
-                setCashForm({ ...cashForm, cash_book_ref: e.target.value })
-              }
-              className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-            />
-            <input
-              type="email"
-              placeholder={t("Donor Email (to auto-email PDF)")}
-              value={cashForm.donor_email}
-              onChange={(e) =>
-                setCashForm({ ...cashForm, donor_email: e.target.value })
-              }
-              className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-            />
-            <input
-              type="text"
-              placeholder={t("Donor Phone")}
-              value={cashForm.donor_phone}
-              onChange={(e) =>
-                setCashForm({ ...cashForm, donor_phone: e.target.value })
-              }
-              className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-            />
-            <input
-              type="text"
-              placeholder={t("Donor PAN (Optional)")}
-              value={cashForm.donor_pan}
-              onChange={(e) =>
-                setCashForm({
-                  ...cashForm,
-                  donor_pan: e.target.value.toUpperCase(),
-                })
-              }
-              className="rounded-xl border border-border px-3.5 py-2.5 text-sm uppercase"
-            />
-            <input
-              type="text"
-              placeholder={t("City")}
-              value={cashForm.donor_city}
-              onChange={(e) =>
-                setCashForm({ ...cashForm, donor_city: e.target.value })
-              }
-              className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-            />
-            <input
-              type="text"
-              placeholder={t("Address")}
-              value={cashForm.donor_address}
-              onChange={(e) =>
-                setCashForm({ ...cashForm, donor_address: e.target.value })
-              }
-              className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-            />
-            <input
-              type="date"
-              value={cashForm.donated_at}
-              onChange={(e) =>
-                setCashForm({ ...cashForm, donated_at: e.target.value })
-              }
-              className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-            />
+                {PROGRAMS.map((p) => (
+                  <option key={p.slug} value={p.title}>
+                    {p.title}
+                  </option>
+                ))}
+              </select>
+            </FormField>
+            <FormField error={cashCtrl.error("collected_by")}>
+              <input
+                type="text"
+                placeholder={t("Collected By (Receiver Name) *")}
+                value={cashCtrl.values.collected_by}
+                onChange={(e) =>
+                  cashCtrl.setValue("collected_by", e.target.value)
+                }
+                onBlur={() => cashCtrl.touch("collected_by")}
+                className={cashCtrl.fieldClass("collected_by")}
+              />
+            </FormField>
+            <FormField error={cashCtrl.error("cash_book_ref")}>
+              <input
+                type="text"
+                placeholder={t("Cash Book / Voucher Ref")}
+                value={cashCtrl.values.cash_book_ref}
+                onChange={(e) =>
+                  cashCtrl.setValue("cash_book_ref", e.target.value)
+                }
+                className={cashCtrl.fieldClass("cash_book_ref")}
+              />
+            </FormField>
+            <FormField error={cashCtrl.error("donor_email")}>
+              <input
+                type="email"
+                placeholder={t("Donor Email (to auto-email PDF)")}
+                value={cashCtrl.values.donor_email}
+                onChange={(e) =>
+                  cashCtrl.setValue("donor_email", e.target.value)
+                }
+                onBlur={() => cashCtrl.touch("donor_email")}
+                className={cashCtrl.fieldClass("donor_email")}
+              />
+            </FormField>
+            <FormField error={cashCtrl.error("donor_phone")}>
+              <input
+                type="text"
+                placeholder={t("Donor Phone")}
+                value={cashCtrl.values.donor_phone}
+                onChange={(e) =>
+                  cashCtrl.setValue("donor_phone", e.target.value)
+                }
+                onBlur={() => cashCtrl.touch("donor_phone")}
+                className={cashCtrl.fieldClass("donor_phone")}
+              />
+            </FormField>
+            <FormField error={cashCtrl.error("donor_pan")}>
+              <input
+                type="text"
+                placeholder={t("Donor PAN (Optional)")}
+                value={cashCtrl.values.donor_pan}
+                onChange={(e) =>
+                  cashCtrl.setValue("donor_pan", e.target.value.toUpperCase())
+                }
+                onBlur={() => cashCtrl.touch("donor_pan")}
+                className={cashCtrl.fieldClass(
+                  "donor_pan",
+                  "w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm uppercase text-foreground focus:outline-none"
+                )}
+              />
+            </FormField>
+            <FormField error={cashCtrl.error("donor_city")}>
+              <input
+                type="text"
+                placeholder={t("City")}
+                value={cashCtrl.values.donor_city}
+                onChange={(e) =>
+                  cashCtrl.setValue("donor_city", e.target.value)
+                }
+                className={cashCtrl.fieldClass("donor_city")}
+              />
+            </FormField>
+            <FormField error={cashCtrl.error("donor_address")}>
+              <input
+                type="text"
+                placeholder={t("Address")}
+                value={cashCtrl.values.donor_address}
+                onChange={(e) =>
+                  cashCtrl.setValue("donor_address", e.target.value)
+                }
+                className={cashCtrl.fieldClass("donor_address")}
+              />
+            </FormField>
+            <FormField error={cashCtrl.error("donated_at")}>
+              <input
+                type="date"
+                value={cashCtrl.values.donated_at}
+                onChange={(e) =>
+                  cashCtrl.setValue("donated_at", e.target.value)
+                }
+                className={cashCtrl.fieldClass("donated_at")}
+              />
+            </FormField>
           </div>
           <label className="inline-flex items-center gap-2 text-xs text-maroon cursor-pointer">
             <input
               type="checkbox"
-              checked={cashForm.show_in_donor_list}
+              checked={cashCtrl.values.show_in_donor_list}
               onChange={(e) =>
-                setCashForm({
-                  ...cashForm,
-                  show_in_donor_list: e.target.checked,
-                })
+                cashCtrl.setValue("show_in_donor_list", e.target.checked)
               }
             />
             {t("Show in public List of Donors")}
           </label>
-          <div>
-            <button
-              type="submit"
-              className="rounded-full bg-maroon px-6 py-2.5 text-xs font-semibold text-white hover:bg-primary cursor-pointer"
-            >
-              {t("Issue Cash Donation Receipt Now")}
-            </button>
-          </div>
-        </form>
+        </BaseForm>
       )}
 
       <div className="rounded-3xl border border-border bg-white shadow-xs">

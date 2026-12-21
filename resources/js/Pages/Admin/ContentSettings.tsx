@@ -1,4 +1,4 @@
-import { FormEvent, useState } from "react";
+import { FormEvent, useMemo, useState } from "react";
 import { Head, router } from "@inertiajs/react";
 import {
   FileText,
@@ -15,6 +15,8 @@ import {
   Users,
 } from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
+import { BaseForm } from "@/Components/BaseForm";
+import { deepEqual, validators } from "@/hooks/useValidatedForm";
 import { useTranslation } from "@/i18n/useTranslation";
 import type { SiteSettingsMap } from "@/types/trust";
 
@@ -134,6 +136,8 @@ export default function AdminContentSettings({
     useState<StudioSection>("branding_media");
   const [selectedPageKey, setSelectedPageKey] = useState<string>("programs");
   const [submitting, setSubmitting] = useState(false);
+  const [validationBanner, setValidationBanner] = useState<string | null>(null);
+  const [baseline, setBaseline] = useState<SiteSettingsMap>(settings);
 
   const [branding, setBranding] = useState(settings.branding_media);
   const [brandingFiles, setBrandingFiles] = useState<
@@ -160,8 +164,104 @@ export default function AdminContentSettings({
     settings.donation_settings
   );
 
+  const isSectionDirty = useMemo(() => {
+    switch (activeSection) {
+      case "branding_media":
+        return (
+          !deepEqual(branding, baseline.branding_media) ||
+          Object.values(brandingFiles).some(Boolean)
+        );
+      case "home_page":
+        return !deepEqual(homePage, baseline.home_page);
+      case "about_ngo":
+        return (
+          !deepEqual(aboutNgo, baseline.about_ngo) ||
+          !deepEqual(presidentMessage, baseline.president_message) ||
+          !deepEqual(objectives, baseline.objectives || []) ||
+          Boolean(presidentPhoto)
+        );
+      case "trust_identity":
+        return !deepEqual(trustIdentity, baseline.trust_identity);
+      case "pages_copy":
+        return !deepEqual(pagesCopy, baseline.pages_copy);
+      case "transparency_legal":
+        return !deepEqual(legal, baseline.transparency_legal);
+      case "social_map":
+        return (
+          !deepEqual(socialLinks, baseline.social_links) ||
+          !deepEqual(mapLocation, baseline.map_location)
+        );
+      case "donation_settings":
+        return !deepEqual(donationSettings, baseline.donation_settings);
+      default:
+        return false;
+    }
+  }, [
+    activeSection,
+    baseline,
+    branding,
+    brandingFiles,
+    homePage,
+    aboutNgo,
+    presidentMessage,
+    objectives,
+    presidentPhoto,
+    trustIdentity,
+    pagesCopy,
+    legal,
+    socialLinks,
+    mapLocation,
+    donationSettings,
+  ]);
+
+  const validateActiveSection = (): string | null => {
+    if (activeSection === "branding_media") {
+      for (const file of Object.values(brandingFiles)) {
+        const msg = validators.imageFile(4, false)(file, t);
+        if (msg) return msg;
+      }
+    } else if (activeSection === "about_ngo") {
+      const msg = validators.imageFile(4, false)(presidentPhoto, t);
+      if (msg) return msg;
+    } else if (activeSection === "trust_identity") {
+      if (!trustIdentity.name?.trim()) return t("This field is required.");
+      const emailErr = validators.email()(trustIdentity.email, trustIdentity, t);
+      if (emailErr) return emailErr;
+      const phoneErr = validators.phone()(trustIdentity.phone, trustIdentity, t);
+      if (phoneErr) return phoneErr;
+    } else if (activeSection === "social_map") {
+      for (const urlVal of [
+        socialLinks.facebook,
+        socialLinks.instagram,
+        socialLinks.youtube,
+        socialLinks.x,
+        mapLocation.embed_url,
+        mapLocation.directions_url,
+      ]) {
+        const urlErr = validators.url()(urlVal, {}, t);
+        if (urlErr) return urlErr;
+      }
+    } else if (activeSection === "donation_settings") {
+      const emailErr = validators.email()(
+        donationSettings.admin_notification_email,
+        donationSettings,
+        t
+      );
+      if (emailErr) return emailErr;
+    }
+    return null;
+  };
+
   const publishSection = (e: FormEvent) => {
     e.preventDefault();
+    if (!isSectionDirty) return;
+
+    const validationError = validateActiveSection();
+    if (validationError) {
+      setValidationBanner(validationError);
+      return;
+    }
+    setValidationBanner(null);
     setSubmitting(true);
 
     const payload = new FormData();
@@ -197,6 +297,41 @@ export default function AdminContentSettings({
     router.post("/admin/content", payload, {
       forceFormData: true,
       preserveScroll: true,
+      onSuccess: () => {
+        setBaseline((prev) => ({
+          ...prev,
+          branding_media:
+            activeSection === "branding_media" ? branding : prev.branding_media,
+          home_page: activeSection === "home_page" ? homePage : prev.home_page,
+          about_ngo: activeSection === "about_ngo" ? aboutNgo : prev.about_ngo,
+          president_message:
+            activeSection === "about_ngo"
+              ? presidentMessage
+              : prev.president_message,
+          objectives:
+            activeSection === "about_ngo" ? objectives : prev.objectives,
+          trust_identity:
+            activeSection === "trust_identity"
+              ? trustIdentity
+              : prev.trust_identity,
+          pages_copy:
+            activeSection === "pages_copy" ? pagesCopy : prev.pages_copy,
+          transparency_legal:
+            activeSection === "transparency_legal"
+              ? legal
+              : prev.transparency_legal,
+          social_links:
+            activeSection === "social_map" ? socialLinks : prev.social_links,
+          map_location:
+            activeSection === "social_map" ? mapLocation : prev.map_location,
+          donation_settings:
+            activeSection === "donation_settings"
+              ? donationSettings
+              : prev.donation_settings,
+        }));
+        if (activeSection === "branding_media") setBrandingFiles({});
+        if (activeSection === "about_ngo") setPresidentPhoto(null);
+      },
       onFinish: () => setSubmitting(false),
     });
   };
@@ -224,7 +359,10 @@ export default function AdminContentSettings({
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setActiveSection(item.id)}
+                onClick={() => {
+                  setValidationBanner(null);
+                  setActiveSection(item.id);
+                }}
                 className={`w-full text-left flex items-start gap-3 rounded-2xl px-3.5 py-3 transition-colors cursor-pointer ${
                   active
                     ? "bg-maroon text-amber-50 shadow-xs"
@@ -252,28 +390,19 @@ export default function AdminContentSettings({
         </aside>
 
         {/* Right Live Schema Editor */}
-        <form
+        <BaseForm
+          className="lg:col-span-8 h-full p-6 sm:p-8 space-y-6"
+          eyebrow={t("Editing Document")}
+          title={t(STUDIO_NAV.find((n) => n.id === activeSection)?.label || "")}
           onSubmit={publishSection}
-          className="lg:col-span-8 h-full rounded-3xl border border-border bg-white p-6 sm:p-8 space-y-6 shadow-xs"
+          isDirty={isSectionDirty}
+          isSubmitting={submitting}
+          submitLabel={t("Publish Changes")}
+          submittingLabel={t("Publishing...")}
+          submitIcon={Save}
+          submitPlacement="header"
+          validationBanner={validationBanner}
         >
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-border">
-            <div>
-              <span className="text-[11px] font-bold uppercase tracking-widest text-primary">
-                {t("Editing Document")}
-              </span>
-              <h2 className="font-serif text-xl font-bold text-maroon">
-                {t(STUDIO_NAV.find((n) => n.id === activeSection)?.label || "")}
-              </h2>
-            </div>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-primary-hover cursor-pointer disabled:opacity-60"
-            >
-              <Save className="h-4 w-4" />
-              {submitting ? t("Publishing...") : t("Publish Changes")}
-            </button>
-          </div>
 
           {/* 1. BRANDING & IMAGES */}
           {activeSection === "branding_media" && (
@@ -1545,7 +1674,7 @@ export default function AdminContentSettings({
               />
             </div>
           )}
-        </form>
+        </BaseForm>
       </div>
     </PortalLayout>
   );
