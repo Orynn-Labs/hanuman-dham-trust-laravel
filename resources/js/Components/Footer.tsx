@@ -86,6 +86,11 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/certificate-verification" className="hover:text-white transition-colors">
+                  {t("Certificate Verification")}
+                </Link>
+              </li>
+              <li>
                 <Link href="/membership" className="hover:text-white transition-colors">
                   {t("Membership Application Form")}
                 </Link>

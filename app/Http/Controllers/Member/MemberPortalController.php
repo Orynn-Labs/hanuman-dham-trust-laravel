@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Member;
 
 use App\Http\Controllers\Controller;
 use App\Models\AppointmentLetter;
+use App\Models\Certificate;
 use App\Models\Donation;
 use App\Models\Notice;
 use App\Models\NoticeRead;
@@ -238,5 +239,32 @@ class MemberPortalController extends Controller
         }
 
         return back()->with('success', 'Your member profile has been updated.');
+    }
+
+    public function certificates(Request $request): Response
+    {
+        $user = $request->user();
+
+        return Inertia::render('Member/Certificates', [
+            'certificates' => Certificate::where('user_id', $user->id)
+                ->orderByDesc('issued_date')
+                ->orderByDesc('id')
+                ->get(),
+        ]);
+    }
+
+    public function downloadCertificatePdf(
+        Request $request,
+        Certificate $certificate,
+        DocumentService $documents,
+    ): HttpResponse {
+        abort_unless($certificate->user_id === $request->user()->id, 403);
+
+        $pdf = $documents->certificatePdf($certificate);
+        $filename = "Certificate-{$certificate->certificate_number}.pdf";
+
+        return $request->boolean('preview')
+            ? $pdf->stream($filename)
+            : $pdf->download($filename);
     }
 }

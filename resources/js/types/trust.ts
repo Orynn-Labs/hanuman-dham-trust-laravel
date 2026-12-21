@@ -336,3 +336,21 @@ export interface DonationRecord {
   donated_at: string;
   receipt_issued_at?: string | null;
 }
+
+export interface CertificateItem {
+  id: number;
+  certificate_number: string;
+  user_id?: number | null;
+  recipient_name: string;
+  recipient_email?: string | null;
+  title: string;
+  category: string;
+  citation: string;
+  issued_date: string;
+  status: "active" | "revoked";
+  user?: {
+    id: number;
+    name: string;
+    email: string;
+  } | null;
+}

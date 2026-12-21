@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Mail\TrustActionMail;
 use App\Models\Activity;
 use App\Models\AppointmentLetter;
+use App\Models\Certificate;
 use App\Models\Donation;
 use App\Models\EmailLog;
 use App\Models\Event;
@@ -683,5 +684,116 @@ class TrustPortalExpansionTest extends TestCase
         $this->assertSame('Urgent', $notice->category);
         $this->assertTrue($notice->is_pinned);
         $this->assertTrue($notice->is_public);
+    }
+
+    public function test_admin_can_issue_and_revoke_certificates_member_can_download_and_public_qr_verifies(): void
+    {
+        Mail::fake();
+
+        $admin = User::create([
+            'name' => 'Certificate Admin',
+            'email' => 'cert-admin@example.com',
+            'password' => Hash::make('secret123'),
+            'role' => 'admin',
+            'is_active' => true,
+        ]);
+
+        $memberUser = User::create([
+            'name' => 'Ananya Mishra',
+            'email' => 'ananya@example.com',
+            'password' => Hash::make('secret123'),
+            'role' => 'member',
+            'is_active' => true,
+        ]);
+
+        $otherMember = User::create([
+            'name' => 'Other Member',
+            'email' => 'other@example.com',
+            'password' => Hash::make('secret123'),
+            'role' => 'member',
+            'is_active' => true,
+        ]);
+
+        // 1. Admin issues certificate to registered member
+        $this->actingAs($admin)->post('/admin/certificates', [
+            'user_id' => $memberUser->id,
+            'title' => 'Certificate of Seva Appreciation',
+            'category' => 'Appreciation',
+            'citation' => 'For dedicated voluntary service during Mangalwar Bhandara 2026.',
+            'issued_date' => '2026-04-10',
+        ])->assertRedirect()->assertSessionHas('success');
+
+        // 2. Admin issues certificate to external donor (user_id null)
+        $this->actingAs($admin)->post('/admin/certificates', [
+            'recipient_name' => 'Shri Kailash Agarwal',
+            'recipient_email' => 'kailash@example.com',
+            'title' => 'Gau Seva Patron Award',
+            'category' => 'Donor Recognition',
+            'citation' => 'In grateful recognition of sponsoring monthly fodder.',
+            'issued_date' => '2026-04-12',
+        ])->assertRedirect()->assertSessionHas('success');
+
+        $memberCert = Certificate::where('user_id', $memberUser->id)->firstOrFail();
+        $externalCert = Certificate::whereNull('user_id')->firstOrFail();
+
+        $this->assertStringStartsWith('HDT-CERT-', $memberCert->certificate_number);
+        $this->assertSame('active', $memberCert->status);
+        $this->assertGreaterThanOrEqual(2, EmailLog::where('action_name', 'certificate_issued')->count());
+
+        // Admin PDF preview & download
+        $pdfRes = $this->actingAs($admin)->get("/admin/certificates/{$externalCert->id}/pdf?preview=1");
+        $pdfRes->assertOk();
+        $this->assertStringContainsString('application/pdf', (string) $pdfRes->headers->get('content-type'));
+
+        // Member portal certificates list + own PDF + forbidden for other member
+        $this->actingAs($memberUser)
+            ->get('/member/certificates')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Member/Certificates')
+                ->has('certificates', 1)
+                ->where('certificates.0.certificate_number', $memberCert->certificate_number)
+            );
+
+        $this->actingAs($memberUser)
+            ->get("/member/certificates/{$memberCert->id}/pdf")
+            ->assertOk();
+
+        $this->actingAs($otherMember)
+            ->get("/member/certificates/{$memberCert->id}/pdf")
+            ->assertForbidden();
+
+        // Public verification page & QR direct route show active status
+        $this->post('/certificate-verification', [
+            'certificate_number' => strtolower($externalCert->certificate_number),
+        ])
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Verify/CertificateSearch')
+                ->where('found', true)
+                ->where('certificate.status', 'active')
+                ->where('certificate.recipient_name', 'Shri Kailash Agarwal')
+            );
+
+        $this->get("/verify/certificate/{$memberCert->certificate_number}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Verify/Certificate')
+                ->where('found', true)
+                ->where('certificate.status', 'active')
+            );
+
+        // Revoking updates public QR verification immediately
+        $this->actingAs($admin)
+            ->patch("/admin/certificates/{$memberCert->id}/toggle")
+            ->assertRedirect();
+
+        $this->get("/verify/certificate/{$memberCert->certificate_number}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Verify/Certificate')
+                ->where('found', true)
+                ->where('certificate.status', 'revoked')
+            );
     }
 }

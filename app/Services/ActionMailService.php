@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Mail\TrustActionMail;
 use App\Models\AppointmentLetter;
+use App\Models\Certificate;
 use App\Models\Donation;
 use App\Models\EmailLog;
 use App\Models\Inquiry;
@@ -372,6 +373,43 @@ class ActionMailService
         $notice->update(['email_sent_at' => now()]);
 
         return $count;
+    }
+
+    public function sendCertificateIssuedEmail(Certificate $certificate): void
+    {
+        $certificate->loadMissing('user');
+        $recipientEmail = $certificate->recipient_email ?: $certificate->user?->email;
+        if (! $recipientEmail) {
+            return;
+        }
+
+        $pdfBinary = $this->documents->certificatePdf($certificate)->output();
+
+        $this->deliver(
+            actionName: 'certificate_issued',
+            recipientEmail: $recipientEmail,
+            recipientName: $certificate->recipient_name,
+            mail: new TrustActionMail(
+                actionName: 'certificate_issued',
+                mailSubject: "{$certificate->title} ({$certificate->certificate_number}) — Hanuman Dham Trust",
+                heading: $certificate->title,
+                greeting: "Jai Shri Ram {$certificate->recipient_name},",
+                lines: [
+                    'Shri Rameshwar Hanuman Dham Mandir Trust is honoured to present you with an official Award / Appreciation Certificate. Your signed PDF certificate with QR verification is attached.',
+                ],
+                details: [
+                    'Certificate No.' => $certificate->certificate_number,
+                    'Category' => $certificate->category,
+                    'Issued Date' => optional($certificate->issued_date)->format('d M Y') ?? now()->format('d M Y'),
+                ],
+                ctaLabel: 'Verify Certificate Online',
+                ctaUrl: route('verify.certificate', ['certificateNumber' => $certificate->certificate_number]),
+                pdfBinary: $pdfBinary,
+                pdfFilename: "Certificate-{$certificate->certificate_number}.pdf",
+            ),
+            relatedType: Certificate::class,
+            relatedId: $certificate->id,
+        );
     }
 
     public function resendLog(EmailLog $log): EmailLog
