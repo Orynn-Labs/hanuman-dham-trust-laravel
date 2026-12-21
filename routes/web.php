@@ -1,12 +1,15 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminDashboardController;
+use App\Http\Controllers\Admin\CertificateManagementController;
 use App\Http\Controllers\Admin\CmsManagementController;
 use App\Http\Controllers\Admin\DonationManagementController;
+use App\Http\Controllers\Admin\GrievanceManagementController;
 use App\Http\Controllers\Admin\MemberManagementController;
 use App\Http\Controllers\Admin\NoticeManagementController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\DonationPledgeController;
+use App\Http\Controllers\GrievanceController;
 use App\Http\Controllers\InquiryController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\Member\MemberPortalController;
@@ -26,6 +29,10 @@ Route::get('/programs/{slug}', [TrustPageController::class, 'programDetail'])->n
 Route::get('/transparency', [TrustPageController::class, 'transparency'])->name('transparency');
 Route::get('/donate', [TrustPageController::class, 'donate'])->name('donate');
 Route::get('/contact', [TrustPageController::class, 'contact'])->name('contact');
+Route::get('/terms-and-conditions', fn (Request $r) => app(TrustPageController::class)->legalPolicy($r, 'terms_and_conditions'))->name('legal.terms');
+Route::get('/privacy-policy', fn (Request $r) => app(TrustPageController::class)->legalPolicy($r, 'privacy_policy'))->name('legal.privacy');
+Route::get('/refund-policy', fn (Request $r) => app(TrustPageController::class)->legalPolicy($r, 'refund_policy'))->name('legal.refund');
+Route::get('/disclaimer', fn (Request $r) => app(TrustPageController::class)->legalPolicy($r, 'disclaimer'))->name('legal.disclaimer');
 Route::post('/locale', [LocaleController::class, 'update'])->name('locale.update');
 
 // Public Content Modules
@@ -41,11 +48,17 @@ Route::redirect('/press-note', '/press-notes');
 Route::get('/press-notes/{pressNote}/attachment', [PublicContentController::class, 'pressNoteAttachment'])->name('press-notes.attachment');
 Route::get('/donors', [PublicContentController::class, 'donors'])->name('donors.index');
 Route::get('/membership', [MembershipController::class, 'create'])->name('membership.apply');
+Route::get('/user-renewal', [MembershipController::class, 'showRenewalForm'])->name('membership.renewal');
+Route::get('/complain', [GrievanceController::class, 'create'])->name('grievances.create');
+Route::get('/complain-status', [GrievanceController::class, 'statusLookup'])->name('grievances.status');
+Route::get('/complain-list', [GrievanceController::class, 'statusLookup'])->name('grievances.list');
 
 // Public Submissions
 Route::post('/contact', [InquiryController::class, 'store'])->name('contact.store');
 Route::post('/donate/pledge', [DonationPledgeController::class, 'store'])->name('donate.pledge');
 Route::post('/membership', [MembershipController::class, 'store'])->name('membership.store');
+Route::post('/user-renewal', [MembershipController::class, 'handlePublicRenewal'])->name('membership.renewal.submit');
+Route::post('/complain', [GrievanceController::class, 'store'])->name('grievances.store');
 
 // Public Member & Document Verification
 Route::get('/member-verification', [VerifyDocumentController::class, 'showMemberVerification'])->name('member.verify.form');
@@ -54,6 +67,9 @@ Route::get('/verify/member/{membershipNumber}', [VerifyDocumentController::class
 Route::get('/verify/receipt/{receiptNumber}', [VerifyDocumentController::class, 'verifyReceipt'])
     ->where('receiptNumber', '.*')
     ->name('verify.receipt');
+Route::get('/certificate-verification', [VerifyDocumentController::class, 'showCertificateVerification'])->name('certificate.verify.form');
+Route::post('/certificate-verification', [VerifyDocumentController::class, 'checkCertificateVerification'])->name('certificate.verify.check');
+Route::get('/verify/certificate/{certificateNumber}', [VerifyDocumentController::class, 'verifyCertificate'])->name('verify.certificate');
 
 // Authentication (Separate Admin & Member Login Portals)
 Route::get('/admin/login', [AuthController::class, 'showAdminLogin'])->name('admin.login');
@@ -77,6 +93,9 @@ Route::prefix('member')->name('member.')->middleware(['auth', 'role:member'])->g
     Route::get('/donations/{donation}/receipt-pdf', [MemberPortalController::class, 'downloadDonationReceiptPdf'])->name('donations.receipt-pdf');
     Route::get('/profile', [MemberPortalController::class, 'profile'])->name('profile');
     Route::put('/profile', [MemberPortalController::class, 'updateProfile'])->name('profile.update');
+    Route::post('/renewal', [MemberPortalController::class, 'requestRenewal'])->name('renewal.request');
+    Route::get('/certificates', [MemberPortalController::class, 'certificates'])->name('certificates');
+    Route::get('/certificates/{certificate}/pdf', [MemberPortalController::class, 'downloadCertificatePdf'])->name('certificates.pdf');
 });
 
 // Admin Console
@@ -87,6 +106,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::get('/membership-applications', [MemberManagementController::class, 'applications'])->name('applications.index');
     Route::post('/membership-applications/{application}/approve', [MemberManagementController::class, 'approveApplication'])->name('applications.approve');
     Route::post('/membership-applications/{application}/reject', [MemberManagementController::class, 'rejectApplication'])->name('applications.reject');
+
+    Route::get('/renewals', [MemberManagementController::class, 'renewals'])->name('renewals.index');
+    Route::post('/renewals/settings', [MemberManagementController::class, 'updateRenewalSettings'])->name('renewals.settings');
+    Route::post('/renewals/{renewal}/approve', [MemberManagementController::class, 'approveRenewal'])->name('renewals.approve');
+    Route::post('/renewals/{renewal}/reject', [MemberManagementController::class, 'rejectRenewal'])->name('renewals.reject');
 
     Route::get('/members', [MemberManagementController::class, 'members'])->name('members.index');
     Route::post('/members', [MemberManagementController::class, 'storeMember'])->name('members.store');
@@ -99,6 +123,12 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::post('/appointment-letters', [MemberManagementController::class, 'storeAppointmentLetter'])->name('appointment-letters.store');
     Route::patch('/appointment-letters/{letter}/toggle', [MemberManagementController::class, 'toggleAppointmentLetter'])->name('appointment-letters.toggle');
     Route::get('/appointment-letters/{letter}/pdf', [MemberManagementController::class, 'downloadAppointmentLetterPdf'])->name('appointment-letters.pdf');
+
+    // Award & Appreciation Certificates
+    Route::get('/certificates', [CertificateManagementController::class, 'index'])->name('certificates.index');
+    Route::post('/certificates', [CertificateManagementController::class, 'store'])->name('certificates.store');
+    Route::patch('/certificates/{certificate}/toggle', [CertificateManagementController::class, 'toggle'])->name('certificates.toggle');
+    Route::get('/certificates/{certificate}/pdf', [CertificateManagementController::class, 'downloadPdf'])->name('certificates.pdf');
 
     // Donations & Cash Donation Receipts
     Route::get('/donations', [DonationManagementController::class, 'index'])->name('donations.index');
@@ -154,8 +184,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::post('/programs/{program}', [CmsManagementController::class, 'updateProgram'])->name('programs.update');
     Route::delete('/programs/{program}', [CmsManagementController::class, 'destroyProgram'])->name('programs.destroy');
 
-    // Inquiries & Email Audit Logs
+    // Inquiries, Grievances & Email Audit Logs
     Route::get('/inquiries', [AdminDashboardController::class, 'inquiries'])->name('inquiries.index');
+    Route::get('/grievances', [GrievanceManagementController::class, 'index'])->name('grievances.index');
+    Route::patch('/grievances/{grievance}', [GrievanceManagementController::class, 'update'])->name('grievances.update');
     Route::get('/email-logs', [AdminDashboardController::class, 'emailLogs'])->name('email-logs.index');
     Route::post('/email-logs/{log}/resend', [AdminDashboardController::class, 'resendEmail'])->name('email-logs.resend');
 });

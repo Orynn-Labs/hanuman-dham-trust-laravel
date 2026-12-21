@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Donation;
+use App\Models\Program;
 use App\Services\ActionMailService;
 use App\Services\DocumentService;
 use Illuminate\Http\RedirectResponse;
@@ -75,6 +76,7 @@ class DonationManagementController extends Controller
         ]);
 
         $mailService->sendDonationReceiptEmail($donation);
+        Program::recordConfirmedDonationForCause($donation->cause, $donation->amount);
 
         return back()->with('success', "Cash Donation Receipt {$receiptNumber} issued successfully.");
     }
@@ -105,6 +107,7 @@ class DonationManagementController extends Controller
         ]);
 
         $mailService->sendDonationReceiptEmail($donation);
+        Program::recordConfirmedDonationForCause($donation->cause, $donation->amount);
 
         return back()->with('success', "Official Donation Receipt {$receiptNumber} issued and emailed.");
     }

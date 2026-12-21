@@ -19,6 +19,8 @@ interface ProgramRow {
   schedule?: string | null;
   beneficiaries?: string | null;
   suggested_seva_inr: number;
+  goal_amount?: number | null;
+  raised_amount?: number;
   highlights?: string[] | null;
   icon_name: "flame" | "utensils" | "heart" | "book" | "stethoscope" | "sparkles";
   image_path?: string | null;
@@ -40,6 +42,8 @@ const EMPTY_PROGRAM = {
   schedule: "",
   beneficiaries: "",
   suggested_seva_inr: "1100",
+  goal_amount: "",
+  raised_amount: "0",
   highlights_text: "",
   icon_name: "flame" as ProgramRow["icon_name"],
   image_alt: "",
@@ -68,6 +72,8 @@ export default function AdminPrograms({ programs }: AdminProgramsProps) {
         validators.required(),
         validators.minLength(5)
       ),
+      goal_amount: validators.minNumber(1),
+      raised_amount: validators.minNumber(0),
       sort_order: validators.minNumber(0),
     },
     fileRules: {
@@ -88,6 +94,8 @@ export default function AdminPrograms({ programs }: AdminProgramsProps) {
       schedule: p.schedule || "",
       beneficiaries: p.beneficiaries || "",
       suggested_seva_inr: String(p.suggested_seva_inr),
+      goal_amount: p.goal_amount ? String(p.goal_amount) : "",
+      raised_amount: String(p.raised_amount ?? 0),
       highlights_text: (p.highlights || []).join("\n"),
       icon_name: p.icon_name,
       image_alt: p.image_alt || "",
@@ -114,6 +122,12 @@ export default function AdminPrograms({ programs }: AdminProgramsProps) {
     payload.append("schedule", vals.schedule);
     payload.append("beneficiaries", vals.beneficiaries);
     payload.append("suggested_seva_inr", vals.suggested_seva_inr);
+    if (vals.goal_amount.trim() !== "") {
+      payload.append("goal_amount", vals.goal_amount.trim());
+    } else if (editingId) {
+      payload.append("goal_amount", "");
+    }
+    payload.append("raised_amount", vals.raised_amount.trim() || "0");
     payload.append("icon_name", vals.icon_name);
     payload.append("image_alt", vals.image_alt);
     payload.append("sort_order", vals.sort_order);
@@ -332,6 +346,31 @@ export default function AdminPrograms({ programs }: AdminProgramsProps) {
                 className={formCtrl.fieldClass("beneficiaries", "w-full rounded-xl border bg-white px-3.5 py-2 text-sm focus:outline-none")}
               />
             </FormField>
+            <FormField label={t("Campaign Goal INR (Optional)")} error={formCtrl.error("goal_amount")} labelClassName="block text-xs font-bold uppercase text-maroon mb-1">
+              <input
+                type="number"
+                min={1}
+                placeholder={t("Leave empty for regular Seva program")}
+                value={formCtrl.values.goal_amount}
+                onChange={(e) =>
+                  formCtrl.setValue("goal_amount", e.target.value)
+                }
+                onBlur={() => formCtrl.touch("goal_amount")}
+                className={formCtrl.fieldClass("goal_amount", "w-full rounded-xl border bg-white px-3.5 py-2 text-sm focus:outline-none")}
+              />
+            </FormField>
+            <FormField label={t("Raised Amount (INR)")} error={formCtrl.error("raised_amount")} labelClassName="block text-xs font-bold uppercase text-maroon mb-1">
+              <input
+                type="number"
+                min={0}
+                value={formCtrl.values.raised_amount}
+                onChange={(e) =>
+                  formCtrl.setValue("raised_amount", e.target.value)
+                }
+                onBlur={() => formCtrl.touch("raised_amount")}
+                className={formCtrl.fieldClass("raised_amount", "w-full rounded-xl border bg-white px-3.5 py-2 text-sm focus:outline-none")}
+              />
+            </FormField>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -395,6 +434,12 @@ export default function AdminPrograms({ programs }: AdminProgramsProps) {
                 <p className="mt-1 text-xs text-muted line-clamp-2">
                   {p.short_description}
                 </p>
+                {p.goal_amount && p.goal_amount > 0 && (
+                  <p className="mt-1.5 text-[11px] font-semibold text-emerald-700">
+                    {t("Goal:")} ₹{(p.raised_amount ?? 0).toLocaleString("en-IN")} / ₹
+                    {p.goal_amount.toLocaleString("en-IN")}
+                  </p>
+                )}
               </div>
               <div className="flex items-center justify-end gap-2">
                 <IconActionButton

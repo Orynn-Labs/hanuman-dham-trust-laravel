@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\AppointmentLetter;
 use App\Models\MemberProfile;
 use App\Models\MembershipApplication;
+use App\Models\MembershipRenewal;
+use App\Models\SiteSetting;
 use App\Models\User;
 use App\Services\ActionMailService;
 use App\Services\DocumentService;
@@ -288,5 +290,99 @@ class MemberManagementController extends Controller
         return $request->boolean('preview')
             ? $pdf->stream($filename)
             : $pdf->download($filename);
+    }
+
+    public function renewals(): Response
+    {
+        $settings = SiteSetting::getJson('membership_settings');
+
+        return Inertia::render('Admin/Renewals', [
+            'renewals' => MembershipRenewal::with(['user', 'memberProfile'])
+                ->orderByRaw("CASE WHEN status = 'pending' THEN 0 ELSE 1 END")
+                ->orderByDesc('id')
+                ->get(),
+            'renewalWindowDays' => (int) ($settings['renewal_window_days'] ?? 60),
+        ]);
+    }
+
+    public function updateRenewalSettings(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'renewal_window_days' => ['required', 'integer', 'min:1', 'max:365'],
+        ]);
+
+        SiteSetting::setJson('membership_settings', [
+            'renewal_window_days' => (int) $validated['renewal_window_days'],
+        ]);
+
+        return back()->with('success', 'Membership expiry warning window updated.');
+    }
+
+    public function approveRenewal(
+        Request $request,
+        MembershipRenewal $renewal,
+        ActionMailService $mailService,
+    ): RedirectResponse {
+        if ($renewal->status === 'approved') {
+            return back()->with('error', 'This renewal request has already been approved.');
+        }
+
+        $validated = $request->validate([
+            'years' => ['nullable', 'integer', 'min:1', 'max:10'],
+            'admin_remarks' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $years = (int) ($validated['years'] ?? $renewal->requested_years ?? 1);
+        $profile = $renewal->memberProfile()->with('user')->firstOrFail();
+
+        $baseDate = ($profile->valid_until && $profile->valid_until->isFuture())
+            ? $profile->valid_until->copy()
+            : now()->startOfDay();
+        $newValidUntil = $baseDate->addYears($years);
+
+        $profileUpdates = [
+            'valid_until' => $newValidUntil->toDateString(),
+            'status' => 'active',
+        ];
+        if ($profile->id_card_status === 'issued') {
+            $profileUpdates['id_card_issued_at'] = now();
+        }
+        $profile->update($profileUpdates);
+
+        $renewal->update([
+            'status' => 'approved',
+            'extended_valid_until' => $newValidUntil->toDateString(),
+            'admin_remarks' => $validated['admin_remarks'] ?? "Membership extended by {$years} year(s).",
+            'reviewed_by' => $request->user()->id,
+            'reviewed_at' => now(),
+        ]);
+
+        $mailService->sendMembershipRenewalStatusEmail($renewal, true);
+
+        return back()->with(
+            'success',
+            "Approved renewal for {$profile->membership_number} (valid until {$newValidUntil->format('d M Y')})."
+        );
+    }
+
+    public function rejectRenewal(
+        Request $request,
+        MembershipRenewal $renewal,
+        ActionMailService $mailService,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'admin_remarks' => ['required', 'string', 'max:500'],
+        ]);
+
+        $renewal->update([
+            'status' => 'rejected',
+            'admin_remarks' => $validated['admin_remarks'],
+            'reviewed_by' => $request->user()->id,
+            'reviewed_at' => now(),
+        ]);
+
+        $mailService->sendMembershipRenewalStatusEmail($renewal, false);
+
+        return back()->with('success', "Renewal request #{$renewal->id} rejected and member notified.");
     }
 }

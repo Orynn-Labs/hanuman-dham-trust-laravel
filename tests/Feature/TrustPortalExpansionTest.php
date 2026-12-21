@@ -5,11 +5,14 @@ namespace Tests\Feature;
 use App\Mail\TrustActionMail;
 use App\Models\Activity;
 use App\Models\AppointmentLetter;
+use App\Models\Certificate;
 use App\Models\Donation;
 use App\Models\EmailLog;
 use App\Models\Event;
+use App\Models\Grievance;
 use App\Models\MemberProfile;
 use App\Models\MembershipApplication;
+use App\Models\MembershipRenewal;
 use App\Models\Notice;
 use App\Models\PressNote;
 use App\Models\Program;
@@ -686,6 +689,7 @@ class TrustPortalExpansionTest extends TestCase
         $this->assertTrue($notice->is_public);
     }
 
+<<<<<<< HEAD
     public function test_admin_can_manage_news_room_and_press_notes_and_public_can_view_attachments(): void
     {
         Storage::fake('public');
@@ -693,11 +697,21 @@ class TrustPortalExpansionTest extends TestCase
         $admin = User::create([
             'name' => 'Press Admin',
             'email' => 'press-admin@example.com',
+=======
+    public function test_member_renewal_warning_submission_admin_approval_and_verification_validity(): void
+    {
+        Mail::fake();
+
+        $admin = User::create([
+            'name' => 'Renewal Admin',
+            'email' => 'renewal-admin@example.com',
+>>>>>>> main
             'password' => Hash::make('secret123'),
             'role' => 'admin',
             'is_active' => true,
         ]);
 
+<<<<<<< HEAD
         $pdfFile = UploadedFile::fake()->create('press-release.pdf', 120, 'application/pdf');
         $imgFile = UploadedFile::fake()->image('amar-ujala-clipping.jpg');
 
@@ -760,5 +774,164 @@ class TrustPortalExpansionTest extends TestCase
             ->delete("/admin/press-notes/{$pressNote->id}")
             ->assertRedirect();
         $this->assertDatabaseMissing('press_notes', ['id' => $pressNote->id]);
+=======
+        $memberUser = User::create([
+            'name' => 'Ramesh Sharma',
+            'email' => 'ramesh-renew@example.com',
+            'password' => Hash::make('secret123'),
+            'role' => 'member',
+            'is_active' => true,
+        ]);
+
+        $expiringDate = now()->addDays(15)->toDateString();
+        $profile = MemberProfile::create([
+            'user_id' => $memberUser->id,
+            'membership_number' => 'HDT-MEM-2025-0099',
+            'membership_tier' => 'Annual Member',
+            'designation' => 'Seva Member',
+            'date_of_birth' => '1990-05-10',
+            'valid_from' => now()->subYear()->toDateString(),
+            'valid_until' => $expiringDate,
+            'id_card_status' => 'issued',
+            'status' => 'active',
+        ]);
+
+        // Dashboard shows expiry warning
+        $this->actingAs($memberUser)
+            ->get('/member')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Member/Dashboard')
+                ->where('renewalInfo.needs_warning', true)
+                ->where('renewalInfo.is_expiring_soon', true)
+                ->where('renewalInfo.has_pending', false)
+            );
+
+        // Public lookup works on /user-renewal
+        $this->get('/user-renewal?membership_number=HDT-MEM-2025-0099&date_of_birth=1990-05-10')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Membership/Renewal')
+                ->where('found', true)
+                ->where('member.membership_number', 'HDT-MEM-2025-0099')
+            );
+
+        // Member submits renewal request from /member/renewal
+        $this->actingAs($memberUser)
+            ->post('/member/renewal', [
+                'requested_years' => 2,
+                'transaction_ref' => 'UTR-RENEW-2026',
+                'notes' => 'Renewing for 2 years',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $renewal = MembershipRenewal::firstOrFail();
+        $this->assertSame('pending', $renewal->status);
+        $this->assertGreaterThan(0, EmailLog::where('action_name', 'membership_renewal_submitted')->count());
+
+        // Admin approves renewal -> extends valid_until by 2 years and logs approval email
+        $this->actingAs($admin)
+            ->post("/admin/renewals/{$renewal->id}/approve", [
+                'years' => 2,
+                'admin_remarks' => 'Verified contribution and extended validity.',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $profile->refresh();
+        $renewal->refresh();
+
+        $expectedValidUntil = now()->addDays(15)->addYears(2)->toDateString();
+        $this->assertSame('approved', $renewal->status);
+        $this->assertSame($expectedValidUntil, $profile->valid_until->toDateString());
+        $this->assertSame('issued', $profile->id_card_status);
+        $this->assertGreaterThan(0, EmailLog::where('action_name', 'membership_renewal_approved')->count());
+
+        // Public QR verification reflects the newly extended validity date
+        $this->get("/verify/member/{$profile->membership_number}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Verify/Member')
+                ->where('found', true)
+                ->where('member.valid_until', \Illuminate\Support\Carbon::parse($expectedValidUntil)->format('d M Y'))
+            );
+    }
+
+    public function test_dedicated_grievance_submission_privacy_masked_lookup_and_admin_resolution(): void
+    {
+        Mail::fake();
+
+        $admin = User::create([
+            'name' => 'Grievance Admin',
+            'email' => 'grievance-admin@example.com',
+            'password' => Hash::make('secret123'),
+            'role' => 'admin',
+            'is_active' => true,
+        ]);
+
+        $this->get('/complain')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('Grievances/Create'));
+
+        $this->post('/complain', [
+            'complainant_name' => 'Raghavendra Singh',
+            'email' => 'raghav.private@example.com',
+            'phone' => '+91 98765 43210',
+            'city' => 'Bareilly',
+            'category' => 'Mandir Premises & Facilities',
+            'subject' => 'Drinking water cooler maintenance request',
+            'description' => 'The water dispenser near the shoe counter needs servicing.',
+        ])->assertRedirect();
+
+        $grievance = Grievance::firstOrFail();
+        $this->assertStringStartsWith('HDT-GRV-', $grievance->ticket_number);
+        $this->assertSame('Pending', $grievance->status);
+        $this->assertGreaterThan(0, EmailLog::where('action_name', 'grievance_submitted')->count());
+
+        // Public lookup never leaks raw email/phone
+        $lookupResponse = $this->get("/complain-status?ticket={$grievance->ticket_number}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Grievances/Status')
+                ->where('matchedGrievance.ticket_number', $grievance->ticket_number)
+                ->where('matchedGrievance.status', 'Pending')
+                ->missing('matchedGrievance.email')
+                ->missing('matchedGrievance.phone')
+            );
+
+        $lookupResponse->assertDontSee('raghav.private@example.com');
+        $lookupResponse->assertDontSee('98765 43210');
+
+        // /complain-list alias also works cleanly
+        $this->get('/complain-list')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Grievances/Status')
+                ->has('recentGrievances', 1)
+            );
+
+        // Admin filters and updates grievance status + remarks
+        $this->actingAs($admin)
+            ->get('/admin/grievances?status=Pending')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Grievances')
+                ->has('grievances', 1)
+            );
+
+        $this->actingAs($admin)
+            ->patch("/admin/grievances/{$grievance->id}", [
+                'status' => 'Resolved',
+                'resolution_remarks' => 'Technician replaced filter and restored cold water.',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $grievance->refresh();
+        $this->assertSame('Resolved', $grievance->status);
+        $this->assertNotNull($grievance->resolved_at);
+        $this->assertGreaterThan(0, EmailLog::where('action_name', 'grievance_status_updated')->count());
+>>>>>>> main
     }
 }

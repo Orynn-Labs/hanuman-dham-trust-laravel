@@ -265,6 +265,39 @@ class SiteSetting extends Model
                 'ifsc_code' => 'SBIN000XXXX',
                 'admin_notification_email' => 'seva@hanumandhamtrust.org',
             ],
+            'membership_settings' => [
+                'renewal_window_days' => 60,
+            ],
+            'legal_policies' => [
+                'terms_and_conditions' => [
+                    'title' => 'Terms & Conditions',
+                    'title_hi' => 'नियम एवं शर्तें',
+                    'last_updated' => '2026-04-01',
+                    'content' => "Welcome to the official portal of Shri Rameshwar Hanuman Dham Mandir Trust (Registered Public Religious & Charitable Trust, Reg. u/s 332(8) & 354(4), 181 Madhinath, Bareilly, Uttar Pradesh - 243001).\n\nBy accessing this website, submitting a membership application, booking seva participation, or making a voluntary donation pledge, you agree to comply with these Terms & Conditions and all applicable laws of India.\n\nAll charitable donations and seva contributions are applied strictly toward the Trust's registered public religious and charitable objects including Nitya Pooja, Annadan Bhandara, Gau Seva, Bal Sanskar education, and humanitarian relief. Membership ID cards and Appointment Letters remain the property of the Trust and are subject to active status and Trust rules.",
+                    'content_hi' => "श्री रामेश्वर हनुमान धाम मंदिर ट्रस्ट (पंजीकृत सार्वजनिक धार्मिक एवं धर्मार्थ ट्रस्ट, धारा 332(8) एवं 354(4) के अंतर्गत पंजीकृत, 181 मढ़ीनाथ, बरेली, उत्तर प्रदेश - 243001) के आधिकारिक पोर्टल पर आपका स्वागत है।\n\nइस वेबसाइट का उपयोग करने, सदस्यता आवेदन जमा करने, सेवा सहभागिता दर्ज करने या स्वैच्छिक दान संकल्प करने पर आप इन नियमों एवं शर्तों तथा भारत के सभी लागू कानूनों का पालन करने के लिए सहमत होते हैं।\n\nसभी धर्मार्थ दान और सेवा योगदान पूर्णतः ट्रस्ट के पंजीकृत सार्वजनिक धार्मिक एवं परोपकारी उद्देश्यों—जैसे नित्य पूजा, अन्नदान भंडारा, गौ सेवा, बाल संस्कार शिक्षा और जन कल्याण कार्यों—में ही उपयोग किए जाते हैं।",
+                ],
+                'privacy_policy' => [
+                    'title' => 'Privacy Policy',
+                    'title_hi' => 'गोपनीयता नीति',
+                    'last_updated' => '2026-04-01',
+                    'content' => "Shri Rameshwar Hanuman Dham Mandir Trust respects the privacy of every devotee, donor, and member.\n\nInformation collected through donation pledges, membership applications, contact inquiries, and grievance submissions (such as name, contact details, address, PAN for Section 354(4) tax receipts, and photograph for ID cards) is used exclusively for Trust administration, statutory record keeping, issuing official PDF receipts/ID cards, and sending transactional email confirmations.\n\nWe never sell or rent personal contact details to third parties. Phone numbers and email addresses are never displayed on public donor lists, verification portals, or grievance status trackers.",
+                    'content_hi' => "श्री रामेश्वर हनुमान धाम मंदिर ट्रस्ट प्रत्येक भक्त, दानदाता और सदस्य की गोपनीयता का सम्मान करता है।\n\nदान संकल्प, सदस्यता आवेदन, संपर्क पूछताछ और शिकायत निवारण के माध्यम से एकत्र की गई जानकारी (जैसे नाम, संपर्क विवरण, पता, धारा 354(4) कर रसीद हेतु पैन, और पहचान पत्र हेतु फोटो) का उपयोग केवल ट्रस्ट प्रशासन, वैधानिक अभिलेख, आधिकारिक पीडीएफ रसीद/पहचान पत्र जारी करने और ईमेल पुष्टि भेजने के लिए किया जाता है।\n\nहम कभी भी किसी तृतीय पक्ष को व्यक्तिगत संपर्क विवरण नहीं बेचते या साझा नहीं करते। फ़ोन नंबर और ईमेल पते सार्वजनिक दानदाता सूची या सत्यापन पोर्टल पर कभी प्रदर्शित नहीं किए जाते।",
+                ],
+                'refund_policy' => [
+                    'title' => 'Refund & Cancellation Policy',
+                    'title_hi' => 'धनवापसी एवं रद्दीकरण नीति',
+                    'last_updated' => '2026-04-01',
+                    'content' => "Voluntary donations and seva contributions made to Shri Rameshwar Hanuman Dham Mandir Trust are charitable gifts applied immediately toward religious worship and public welfare programs and are generally non-refundable and non-cancellable.\n\nExceptions for Genuine Technical Errors: In the event of an accidental duplicate debit or an erroneous transaction amount caused by a technical payment gateway error, the donor may submit a written refund request within 7 calendar days of the transaction along with the transaction reference/UTR, date, and amount to seva@hanumandhamtrust.org.\n\nVerified duplicate or erroneous refunds are processed within 7 to 10 working days back to the original payment source.",
+                    'content_hi' => "श्री रामेश्वर हनुमान धाम मंदिर ट्रस्ट को किए गए स्वैच्छिक दान और सेवा योगदान धार्मिक पूजा और जन कल्याण कार्यक्रमों में समर्पित धर्मार्थ सहयोग हैं और सामान्यतः अपरिवर्तनीय तथा गैर-वापसी योग्य हैं।\n\nतकनीकी त्रुटि की स्थिति में अपवाद: यदि पेमेंट गेटवे की तकनीकी त्रुटि के कारण गलती से दोहरा भुगतान या गलत राशि कट जाती है, तो दानदाता लेन-देन के 7 दिनों के भीतर यूटीआर/संदर्भ संख्या, तिथि और राशि के विवरण के साथ seva@hanumandhamtrust.org पर लिखित अनुरोध भेज सकते हैं।\n\nसत्यापित तकनीकी त्रुटि की धनवापसी 7 से 10 कार्यदिवसों में मूल भुगतान माध्यम में कर दी जाएगी।",
+                ],
+                'disclaimer' => [
+                    'title' => 'Disclaimer',
+                    'title_hi' => 'अस्वीकरण',
+                    'last_updated' => '2026-04-01',
+                    'content' => "The information published on the website of Shri Rameshwar Hanuman Dham Mandir Trust is provided in good faith for religious, charitable, and informational awareness.\n\nWhile the Trust Administration strives to keep event schedules, darshan timings, seva campaigns, and statutory compliance details accurate and up to date, darshan timings and festival programs may be adjusted for sacred observances or local administrative advisories.\n\nExternal links (such as YouTube videos, news coverage links, or Google Maps directions) are provided solely for visitor convenience, and the Trust does not assume liability for external third-party platforms.",
+                    'content_hi' => "श्री रामेश्वर हनुमान धाम मंदिर ट्रस्ट की वेबसाइट पर प्रकाशित जानकारी धार्मिक, धर्मार्थ और जन-जागरूकता के उद्देश्य से सद्भावपूर्वक प्रदान की जाती है।\n\nयद्यपि ट्रस्ट प्रशासन कार्यक्रम तिथियों, दर्शन समय, सेवा अभियानों और वैधानिक विवरणों को अद्यतन रखने का पूर्ण प्रयास करता है, पवित्र अवसरों या स्थानीय परिस्थितियों के अनुसार दर्शन एवं कार्यक्रम समय में परिवर्तन संभव है।\n\nबाहरी लिंक (जैसे यूट्यूब वीडियो, समाचार कतरन लिंक या गूगल मैप्स दिशा-निर्देश) केवल आगंतुकों की सुविधा के लिए दिए गए हैं।",
+                ],
+            ],
         ];
     }
 

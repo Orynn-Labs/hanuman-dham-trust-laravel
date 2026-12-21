@@ -142,6 +142,18 @@ export interface SiteSettingsMap {
     ifsc_code: string;
     admin_notification_email: string;
   };
+  legal_policies?: Record<
+    "terms_and_conditions" | "privacy_policy" | "refund_policy" | "disclaimer",
+    LegalPolicyEntry
+  >;
+}
+
+export interface LegalPolicyEntry {
+  title: string;
+  title_hi?: string;
+  last_updated?: string;
+  content: string;
+  content_hi?: string;
 }
 
 export interface SharedPageProps {
@@ -308,6 +320,28 @@ export interface MemberProfileItem {
   };
 }
 
+export interface MembershipRenewalItem {
+  id: number;
+  member_profile_id: number;
+  user_id: number;
+  requested_years: number;
+  transaction_ref?: string | null;
+  notes?: string | null;
+  previous_valid_until?: string | null;
+  extended_valid_until?: string | null;
+  status: "pending" | "approved" | "rejected";
+  admin_remarks?: string | null;
+  reviewed_at?: string | null;
+  created_at?: string;
+  user?: {
+    id: number;
+    name: string;
+    email: string;
+    phone?: string | null;
+  };
+  member_profile?: MemberProfileItem;
+}
+
 export interface AppointmentLetterItem {
   id: number;
   user_id: number;
@@ -348,4 +382,27 @@ export interface DonationRecord {
   hide_amount_publicly: boolean;
   donated_at: string;
   receipt_issued_at?: string | null;
+}
+
+export type GrievanceStatus = "Pending" | "In Review" | "Resolved" | "Closed";
+
+export interface PublicGrievanceItem {
+  ticket_number: string;
+  masked_complainant: string;
+  city?: string | null;
+  category: string;
+  subject: string;
+  status: GrievanceStatus;
+  resolution_remarks?: string | null;
+  submitted_at?: string | null;
+  resolved_at?: string | null;
+}
+
+export interface GrievanceItem extends PublicGrievanceItem {
+  id: number;
+  complainant_name: string;
+  email: string;
+  phone?: string | null;
+  description: string;
+  created_at?: string;
 }

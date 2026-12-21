@@ -228,6 +228,34 @@ class TrustPageController extends Controller
         ]);
     }
 
+    public function legalPolicy(Request $request, string $policyKey): Response
+    {
+        $policies = SiteSetting::getJson('legal_policies');
+        $defaults = SiteSetting::defaults()['legal_policies'];
+        abort_unless(isset($defaults[$policyKey]), 404);
+
+        $policy = $policies[$policyKey] ?? $defaults[$policyKey];
+        $pathMap = [
+            'terms_and_conditions' => '/terms-and-conditions',
+            'privacy_policy' => '/privacy-policy',
+            'refund_policy' => '/refund-policy',
+            'disclaimer' => '/disclaimer',
+        ];
+        $title = (string) ($policy['title'] ?? 'Legal Policy');
+
+        return Inertia::render('Legal/Policy', [
+            'policyKey' => $policyKey,
+            'policy' => $policy,
+        ])->withViewData([
+            'seo' => $this->seo(
+                $request,
+                "{$title} | ".TrustCatalog::SHORT_NAME,
+                "{$title} for ".TrustCatalog::TRUST_NAME.', Bareilly.',
+                $pathMap[$policyKey] ?? '/terms-and-conditions',
+            ),
+        ]);
+    }
+
     /**
      * @return array{title: string, description: string, canonical: string, image: string, jsonLd: array<string, mixed>}
      */

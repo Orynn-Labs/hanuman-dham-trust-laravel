@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, router, usePage } from "@inertiajs/react";
 import { Check, Copy, FileCheck2, Heart, ShieldCheck } from "lucide-react";
+import { CampaignProgressBar } from "@/Components/CampaignProgressBar";
 import { TRUST_INFO } from "@/data/trust";
 import { PROGRAMS } from "@/data/programs";
 import { useTranslation } from "@/i18n/useTranslation";
@@ -38,6 +39,10 @@ export function DonateInteractive({
   const donationSettings = props.siteSettings?.donation_settings;
   const programList =
     props.programs && props.programs.length > 0 ? props.programs : PROGRAMS;
+  const campaignPrograms = programList.filter(
+    (p) => Boolean(p.goalAmount && p.goalAmount > 0)
+  );
+  const selectedCampaign = campaignPrograms.find((p) => p.title === cause);
   const user = props.auth?.user;
 
   const [amount, setAmount] = useState<number>(
@@ -215,6 +220,51 @@ export function DonateInteractive({
             ))}
           </select>
         </div>
+
+        {selectedCampaign && (
+          <CampaignProgressBar
+            goalAmount={selectedCampaign.goalAmount}
+            raisedAmount={selectedCampaign.raisedAmount}
+            donorCount={selectedCampaign.donorCount}
+          />
+        )}
+
+        {campaignPrograms.length > 0 && (
+          <div className="space-y-3">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-maroon">
+              {t("Active Fundraising Campaigns")}
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {campaignPrograms.map((camp) => (
+                <div
+                  key={camp.slug}
+                  className={`rounded-2xl border p-3.5 transition-colors ${
+                    cause === camp.title
+                      ? "border-primary bg-surface/60"
+                      : "border-border bg-white"
+                  }`}
+                >
+                  <div className="font-serif text-sm font-bold text-maroon mb-2">
+                    {camp.title}
+                  </div>
+                  <CampaignProgressBar
+                    goalAmount={camp.goalAmount}
+                    raisedAmount={camp.raisedAmount}
+                    donorCount={camp.donorCount}
+                    isSelected={cause === camp.title}
+                    onSelectCause={() => {
+                      setCause(camp.title);
+                      if (camp.suggestedSevaInr > 0) {
+                        setAmount(camp.suggestedSevaInr);
+                        setCustomAmount("");
+                      }
+                    }}
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Donor Details for Official Receipt & Email */}
         <div className="rounded-2xl border border-border bg-surface/40 p-5 space-y-4">

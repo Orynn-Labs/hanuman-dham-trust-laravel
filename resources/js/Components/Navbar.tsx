@@ -44,6 +44,7 @@ const NAV_GROUPS = [
     items: [
       { href: "/membership", label: "Membership Application Form" },
       { href: "/member-verification", label: "Member Verification" },
+      { href: "/certificate-verification", label: "Certificate Verification" },
       { href: "/donors", label: "List of Donors" },
       { href: "/contact", label: "Contact & Google Map" },
     ],

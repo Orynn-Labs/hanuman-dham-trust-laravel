@@ -581,6 +581,25 @@ class CmsManagementController extends Controller
             SiteSetting::setJson('donation_settings', $request->input('donation_settings', []));
         }
 
+        if ($request->has('legal_policies')) {
+            $policies = SiteSetting::getJson('legal_policies');
+            $incoming = $request->input('legal_policies', []);
+            if (is_array($incoming)) {
+                foreach (['terms_and_conditions', 'privacy_policy', 'refund_policy', 'disclaimer'] as $key) {
+                    if (isset($incoming[$key]) && is_array($incoming[$key])) {
+                        $policies[$key] = [
+                            'title' => (string) ($incoming[$key]['title'] ?? ($policies[$key]['title'] ?? '')),
+                            'title_hi' => (string) ($incoming[$key]['title_hi'] ?? ($policies[$key]['title_hi'] ?? '')),
+                            'last_updated' => (string) ($incoming[$key]['last_updated'] ?? ($policies[$key]['last_updated'] ?? now()->toDateString())),
+                            'content' => (string) ($incoming[$key]['content'] ?? ($policies[$key]['content'] ?? '')),
+                            'content_hi' => (string) ($incoming[$key]['content_hi'] ?? ($policies[$key]['content_hi'] ?? '')),
+                        ];
+                    }
+                }
+            }
+            SiteSetting::setJson('legal_policies', $policies);
+        }
+
         return back()->with('success', 'Content changes published to live website.');
     }
 
