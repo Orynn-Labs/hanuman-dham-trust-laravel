@@ -7,6 +7,8 @@ use App\Models\AppointmentLetter;
 use App\Models\Certificate;
 use App\Models\Donation;
 use App\Models\EmailLog;
+use App\Models\Event;
+use App\Models\EventRegistration;
 use App\Models\Grievance;
 use App\Models\Inquiry;
 use App\Models\MemberProfile;
@@ -89,7 +91,7 @@ class ActionMailService
                 recipientName: $donation->donor_name,
                 mail: new TrustActionMail(
                     actionName: 'donation_pledge_received',
-                    mailSubject: "Seva Sankalp Noted (₹{$donation->amount}) — Hanuman Dham Trust",
+                    mailSubject: 'Seva Sankalp Noted (₹'.number_format($donation->amount).') — Hanuman Dham Trust',
                     heading: 'Thank You for Your Seva Sankalp',
                     greeting: "Jai Shri Ram {$donation->donor_name},",
                     lines: [
@@ -116,7 +118,7 @@ class ActionMailService
             recipientName: 'Trust Admin',
             mail: new TrustActionMail(
                 actionName: 'donation_pledge_admin_alert',
-                mailSubject: "New Donation Pledge: ₹{$donation->amount} by {$donation->donor_name}",
+                mailSubject: 'New Donation Pledge: ₹'.number_format($donation->amount)." by {$donation->donor_name}",
                 heading: 'New Seva Pledge Submitted',
                 greeting: 'Admin Team,',
                 lines: ['Please verify the transfer and issue the official donation receipt.'],
@@ -142,9 +144,31 @@ class ActionMailService
             return;
         }
 
-        $pdfBinary = $this->documents->donationReceiptPdf($donation)->output();
-        $actionName = $donation->payment_mode === 'cash' ? 'cash_donation_receipt_issued' : 'donation_receipt_issued';
+        $actionName = match ($donation->payment_mode) {
+            'cash' => 'cash_donation_receipt_issued',
+            'cheque' => 'cheque_donation_receipt_issued',
+            default => 'donation_receipt_issued',
+        };
         $safeFilename = str_replace('/', '-', (string) $donation->receipt_number).'.pdf';
+
+        try {
+            $pdfBinary = $this->documents->donationReceiptPdf($donation)->output();
+        } catch (Throwable $e) {
+            EmailLog::create([
+                'action_name' => $actionName,
+                'mailable_class' => TrustActionMail::class,
+                'recipient_email' => $donation->donor_email,
+                'recipient_name' => $donation->donor_name,
+                'subject' => "Official Donation Receipt ({$donation->receipt_number}) — Hanuman Dham Trust",
+                'status' => 'failed',
+                'error_message' => 'PDF generation failed: '.$e->getMessage(),
+                'related_type' => Donation::class,
+                'related_id' => $donation->id,
+                'sent_at' => null,
+            ]);
+
+            return;
+        }
 
         $this->deliver(
             actionName: $actionName,
@@ -338,6 +362,171 @@ class ActionMailService
             ),
             relatedType: AppointmentLetter::class,
             relatedId: $letter->id,
+        );
+    }
+
+    public function sendCertificateIssuedEmail(Certificate $certificate): void
+    {
+        if (! $certificate->recipient_email) {
+            return;
+        }
+
+        $safeFilename = str_replace('/', '-', (string) $certificate->certificate_number).'.pdf';
+
+        try {
+            $pdfBinary = $this->documents->certificatePdf($certificate)->output();
+        } catch (Throwable $e) {
+            EmailLog::create([
+                'action_name' => 'certificate_issued',
+                'mailable_class' => TrustActionMail::class,
+                'recipient_email' => $certificate->recipient_email,
+                'recipient_name' => $certificate->recipient_name,
+                'subject' => "Official Certificate ({$certificate->certificate_number}) — Hanuman Dham Trust",
+                'status' => 'failed',
+                'error_message' => 'PDF generation failed: '.$e->getMessage(),
+                'related_type' => Certificate::class,
+                'related_id' => $certificate->id,
+                'sent_at' => null,
+            ]);
+
+            return;
+        }
+
+        $this->deliver(
+            actionName: 'certificate_issued',
+            recipientEmail: $certificate->recipient_email,
+            recipientName: $certificate->recipient_name,
+            mail: new TrustActionMail(
+                actionName: 'certificate_issued',
+                mailSubject: "Official Certificate ({$certificate->certificate_number}) — Hanuman Dham Trust",
+                heading: $certificate->title,
+                greeting: "Jai Shri Ram {$certificate->recipient_name},",
+                lines: [
+                    'We are honored to present your official Certificate from Shri Rameshwar Hanuman Dham Mandir Trust.',
+                    'The signed PDF certificate is attached to this email and can be verified online using its QR code.',
+                ],
+                details: [
+                    'Certificate Number' => $certificate->certificate_number,
+                    'Category' => $certificate->category,
+                    'Issued Date' => optional($certificate->issued_date)->format('d M Y') ?? now()->format('d M Y'),
+                ],
+                ctaLabel: 'Verify Certificate Online',
+                ctaUrl: route('verify.certificate', ['certificateNumber' => $certificate->certificate_number]),
+                pdfBinary: $pdfBinary,
+                pdfFilename: "Certificate-{$safeFilename}",
+            ),
+            relatedType: Certificate::class,
+            relatedId: $certificate->id,
+        );
+    }
+
+    public function sendMembershipRejectedEmail(MembershipApplication $application): void
+    {
+        $this->deliver(
+            actionName: 'membership_application_rejected',
+            recipientEmail: $application->email,
+            recipientName: $application->name,
+            mail: new TrustActionMail(
+                actionName: 'membership_application_rejected',
+                mailSubject: 'Membership Application Update — Hanuman Dham Trust',
+                heading: 'Membership Application Status Update',
+                greeting: "Namaste {$application->name},",
+                lines: [
+                    'Thank you for your interest in joining Shri Rameshwar Hanuman Dham Mandir Trust. After review, the committee could not approve your application at this time.',
+                ],
+                details: [
+                    'Application ID' => "#{$application->id}",
+                    'Requested Tier' => $application->membership_tier,
+                    'Committee Remarks' => $application->admin_remarks ?: 'Please contact the Trust office for further details.',
+                ],
+                ctaLabel: 'Contact Trust Office',
+                ctaUrl: route('contact'),
+            ),
+            relatedType: MembershipApplication::class,
+            relatedId: $application->id,
+        );
+    }
+
+    public function sendDonationCancelledEmail(Donation $donation): void
+    {
+        if (! $donation->donor_email) {
+            return;
+        }
+
+        $this->deliver(
+            actionName: 'donation_cancelled',
+            recipientEmail: $donation->donor_email,
+            recipientName: $donation->donor_name,
+            mail: new TrustActionMail(
+                actionName: 'donation_cancelled',
+                mailSubject: "Donation Receipt Update ({$donation->receipt_number}) — Hanuman Dham Trust",
+                heading: ucfirst($donation->status).' Donation Notice',
+                greeting: "Namaste {$donation->donor_name},",
+                lines: [
+                    "Please note that donation record {$donation->receipt_number} has been marked as {$donation->status} by the Trust office.",
+                ],
+                details: [
+                    'Receipt No.' => (string) ($donation->receipt_number ?: "#{$donation->id}"),
+                    'Amount' => '₹'.number_format($donation->amount),
+                    'Reason' => $donation->cancellation_reason ?: 'Updated by Trust Administration.',
+                ],
+                ctaLabel: 'Contact Trust Office',
+                ctaUrl: route('contact'),
+            ),
+            relatedType: Donation::class,
+            relatedId: $donation->id,
+        );
+    }
+
+    public function sendEventRegistrationEmail(Event $event, EventRegistration $registration): void
+    {
+        $this->deliver(
+            actionName: 'event_registration_confirmed',
+            recipientEmail: $registration->email,
+            recipientName: $registration->name,
+            mail: new TrustActionMail(
+                actionName: 'event_registration_confirmed',
+                mailSubject: "RSVP Confirmed: {$event->title} — Hanuman Dham Trust",
+                heading: 'Event Registration Confirmed',
+                greeting: "Jai Shri Ram {$registration->name},",
+                lines: [
+                    "Your participation for {$event->title} has been confirmed. We look forward to welcoming you!",
+                ],
+                details: [
+                    'Event' => $event->title,
+                    'Date' => optional($event->event_date)->format('d M Y') ?? '',
+                    'Time' => trim(($event->start_time ?? '').($event->end_time ? ' – '.$event->end_time : '')) ?: 'As scheduled',
+                    'Venue' => $event->venue,
+                    'Guests' => (string) $registration->guests_count,
+                ],
+                ctaLabel: 'View Event Details',
+                ctaUrl: route('events.show', ['slug' => $event->slug]),
+            ),
+            relatedType: EventRegistration::class,
+            relatedId: $registration->id,
+        );
+    }
+
+    public function sendPasswordResetEmail(User $user, string $resetUrl): void
+    {
+        $this->deliver(
+            actionName: 'password_reset_link',
+            recipientEmail: $user->email,
+            recipientName: $user->name,
+            mail: new TrustActionMail(
+                actionName: 'password_reset_link',
+                mailSubject: 'Reset Your Password — Hanuman Dham Trust',
+                heading: 'Password Reset Request',
+                greeting: "Namaste {$user->name},",
+                lines: [
+                    'We received a request to reset the password for your Hanuman Dham Trust portal account. Click the button below to choose a new password.',
+                    'This link expires in 60 minutes. If you did not request a password reset, you can safely ignore this email.',
+                ],
+                ctaLabel: 'Reset Password',
+                ctaUrl: $resetUrl,
+            ),
+            relatedType: User::class,
+            relatedId: $user->id,
         );
     }
 
@@ -564,6 +753,42 @@ class ActionMailService
 
     public function resendLog(EmailLog $log): EmailLog
     {
+        if ($log->related_type === Donation::class && $log->related_id) {
+            $donation = Donation::find($log->related_id);
+            if ($donation && in_array($log->action_name, ['donation_receipt_issued', 'cash_donation_receipt_issued', 'cheque_donation_receipt_issued'], true) && $donation->status === 'receipt_issued') {
+                $this->sendDonationReceiptEmail($donation);
+
+                return $log;
+            }
+        }
+
+        if ($log->related_type === Certificate::class && $log->related_id) {
+            $certificate = Certificate::find($log->related_id);
+            if ($certificate) {
+                $this->sendCertificateIssuedEmail($certificate);
+
+                return $log;
+            }
+        }
+
+        if ($log->related_type === AppointmentLetter::class && $log->related_id) {
+            $letter = AppointmentLetter::find($log->related_id);
+            if ($letter) {
+                $this->sendAppointmentLetterEmail($letter);
+
+                return $log;
+            }
+        }
+
+        if ($log->related_type === MemberProfile::class && $log->related_id) {
+            $profile = MemberProfile::find($log->related_id);
+            if ($profile && $log->action_name === 'id_card_issued') {
+                $this->sendIdCardIssuedEmail($profile);
+
+                return $log;
+            }
+        }
+
         $this->deliver(
             actionName: $log->action_name,
             recipientEmail: $log->recipient_email,

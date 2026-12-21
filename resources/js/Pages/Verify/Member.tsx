@@ -16,6 +16,7 @@ interface VerifyMemberProps {
     id_card_status: string;
     valid_from?: string | null;
     valid_until?: string | null;
+    is_expired?: boolean;
   } | null;
 }
 
@@ -28,7 +29,8 @@ export default function VerifyMember({
   const isValid =
     found &&
     member?.status === "active" &&
-    member?.id_card_status === "issued";
+    member?.id_card_status === "issued" &&
+    !member?.is_expired;
 
   return (
     <AppLayout>
@@ -67,10 +69,14 @@ export default function VerifyMember({
             <>
               <ShieldAlert className="h-14 w-14 text-amber-600 mx-auto" />
               <h1 className="font-serif text-2xl font-bold text-maroon">
-                {t("ID Card Not Active or Not Found")}
+                {member?.is_expired
+                  ? t("ID Card Expired")
+                  : t("ID Card Not Active or Not Found")}
               </h1>
               <p className="text-sm text-muted">
-                {t("No active issued membership ID matched")} <strong>{membershipNumber}</strong>.
+                {member?.is_expired
+                  ? t("This membership card expired on :date and requires renewal.", { date: member.valid_until || "" })
+                  : <> {t("No active issued membership ID matched")} <strong>{membershipNumber}</strong>.</>}
               </p>
             </>
           )}

@@ -3,9 +3,12 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 
 class SiteSetting extends Model
 {
+    private const CACHE_KEY = 'site_settings:all_grouped';
+
     protected $fillable = [
         'key',
         'value',
@@ -331,29 +334,59 @@ class SiteSetting extends Model
             ['key' => $key],
             ['value' => json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)]
         );
+        Cache::forget(self::CACHE_KEY);
     }
 
     /**
+     * Return cached settings map for internal/admin use.
+     *
      * @return array<string, mixed>
      */
     public static function allGrouped(): array
     {
-        $defaults = self::defaults();
-        $rows = static::all()->keyBy('key');
-        $result = [];
+        return Cache::rememberForever(self::CACHE_KEY, function (): array {
+            $defaults = self::defaults();
+            $rows = static::all()->keyBy('key');
+            $result = [];
 
-        foreach ($defaults as $key => $default) {
-            if ($rows->has($key) && $rows[$key]->value) {
-                $decoded = json_decode($rows[$key]->value, true);
-                $result[$key] = is_array($decoded)
-                    ? self::mergeWithDefault($default, $decoded)
-                    : $default;
-            } else {
-                $result[$key] = $default;
+            foreach ($defaults as $key => $default) {
+                if ($rows->has($key) && $rows[$key]->value) {
+                    $decoded = json_decode($rows[$key]->value, true);
+                    $result[$key] = is_array($decoded)
+                        ? self::mergeWithDefault($default, $decoded)
+                        : $default;
+                } else {
+                    $result[$key] = $default;
+                }
             }
+
+            return $result;
+        });
+    }
+
+    /**
+     * Redacted public-safe settings for Inertia shared props.
+     * Never exposes admin notification emails or hidden PAN publicly.
+     *
+     * @return array<string, mixed>
+     */
+    public static function publicSettings(): array
+    {
+        $all = self::allGrouped();
+
+        if (isset($all['donation_settings']) && is_array($all['donation_settings'])) {
+            unset($all['donation_settings']['admin_notification_email']);
         }
 
-        return $result;
+        if (
+            isset($all['transparency_legal'])
+            && is_array($all['transparency_legal'])
+            && empty($all['transparency_legal']['show_pan_publicly'])
+        ) {
+            $all['transparency_legal']['pan'] = '';
+        }
+
+        return $all;
     }
 
     /**

@@ -194,8 +194,20 @@ class RazorpayService
                 return $locked;
             }
 
-            if (isset($paymentData['amount']) && (int) $paymentData['amount'] !== $locked->amount * 100) {
-                throw new RuntimeException('Payment amount does not match the donation record.');
+            if (
+                isset($paymentData['order_id'])
+                && $locked->gateway_order_id
+                && (string) $paymentData['order_id'] !== (string) $locked->gateway_order_id
+            ) {
+                throw new RuntimeException('Payment order ID does not match this donation record.');
+            }
+
+            if (isset($paymentData['status']) && ! in_array(strtolower((string) $paymentData['status']), ['captured'], true)) {
+                throw new RuntimeException('Payment is not yet captured at the gateway.');
+            }
+
+            if (! isset($paymentData['amount']) || (int) $paymentData['amount'] !== $locked->amount * 100) {
+                throw new RuntimeException('Payment amount could not be verified or does not match the donation record.');
             }
 
             if (
@@ -247,8 +259,19 @@ class RazorpayService
         });
 
         if ($didFinalize) {
-            Program::recordConfirmedDonationForCause($finalized->cause, $finalized->amount);
+            Program::recordConfirmedDonationForCause($finalized->cause);
             $this->mailService->sendDonationReceiptEmail($finalized);
+            AuditLogService::record(
+                action: 'donation.receipt_issued',
+                description: "Online receipt {$finalized->receipt_number} issued via {$source} (₹{$finalized->amount})",
+                subject: $finalized,
+                newValues: [
+                    'receipt_number' => $finalized->receipt_number,
+                    'amount' => $finalized->amount,
+                    'payment_mode' => $finalized->payment_mode,
+                    'gateway_payment_id' => $finalized->gateway_payment_id,
+                ],
+            );
         }
 
         return $finalized;

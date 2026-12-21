@@ -56,36 +56,68 @@ class VerifyDocumentController extends Controller
 
     public function verifyMember(string $membershipNumber): Response
     {
+        $normalized = strtoupper(trim($membershipNumber));
         $profile = MemberProfile::with('user')
-            ->where('membership_number', $membershipNumber)
+            ->whereRaw('UPPER(membership_number) = ?', [$normalized])
             ->first();
 
         return Inertia::render('Verify/Member', [
-            'membershipNumber' => $membershipNumber,
+            'membershipNumber' => $normalized,
             'found' => (bool) $profile,
             'member' => $profile ? $this->serializeMember($profile) : null,
         ]);
     }
 
-    public function verifyReceipt(string $receiptNumber): Response
+    public function showReceiptVerification(Request $request): Response
     {
-        $donation = Donation::where('receipt_number', $receiptNumber)
-            ->where('status', 'receipt_issued')
-            ->first();
+        $receiptNumber = strtoupper(trim($request->string('receipt_number')->toString()));
+        $searched = $receiptNumber !== '';
+        $donation = $searched
+            ? Donation::whereRaw('UPPER(receipt_number) = ?', [$receiptNumber])
+                ->whereIn('status', ['receipt_issued', 'cancelled', 'refunded'])
+                ->first()
+            : null;
 
         return Inertia::render('Verify/Receipt', [
             'receiptNumber' => $receiptNumber,
+            'searched' => $searched,
             'found' => (bool) $donation,
-            'donation' => $donation ? [
-                'receipt_number' => $donation->receipt_number,
-                'donor_name' => $donation->donor_name,
-                'amount' => $donation->amount,
-                'cause' => $donation->cause,
-                'payment_mode' => $donation->payment_mode,
-                'donated_at' => optional($donation->donated_at)->format('d M Y'),
-                'receipt_issued_at' => optional($donation->receipt_issued_at)->format('d M Y'),
-            ] : null,
+            'donation' => $donation ? $this->serializeReceipt($donation) : null,
         ]);
+    }
+
+    public function verifyReceipt(string $receiptNumber): Response
+    {
+        $normalized = strtoupper(trim($receiptNumber));
+        $donation = Donation::whereRaw('UPPER(receipt_number) = ?', [$normalized])
+            ->whereIn('status', ['receipt_issued', 'cancelled', 'refunded'])
+            ->first();
+
+        return Inertia::render('Verify/Receipt', [
+            'receiptNumber' => $normalized,
+            'searched' => true,
+            'found' => (bool) $donation,
+            'donation' => $donation ? $this->serializeReceipt($donation) : null,
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function serializeReceipt(Donation $donation): array
+    {
+        $maskName = $donation->is_anonymous || ! $donation->show_in_donor_list;
+
+        return [
+            'receipt_number' => $donation->receipt_number,
+            'donor_name' => $maskName ? 'Anonymous Devotee' : $donation->donor_name,
+            'amount' => $donation->hide_amount_publicly ? null : $donation->amount,
+            'cause' => $donation->cause,
+            'payment_mode' => $donation->payment_mode,
+            'status' => $donation->status,
+            'donated_at' => optional($donation->donated_at)->format('d M Y'),
+            'receipt_issued_at' => optional($donation->receipt_issued_at)->format('d M Y'),
+        ];
     }
 
     public function showCertificateVerification(Request $request): Response
@@ -166,6 +198,7 @@ class VerifyDocumentController extends Controller
             'id_card_status' => $profile->id_card_status,
             'valid_from' => optional($profile->valid_from)->format('d M Y'),
             'valid_until' => optional($profile->valid_until)->format('d M Y'),
+            'is_expired' => $profile->valid_until ? $profile->valid_until->isPast() : false,
         ];
     }
 }

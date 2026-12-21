@@ -39,12 +39,12 @@ class Program extends Model
     }
 
     /**
-     * Update raised_amount on the matching Program campaign when a donation is confirmed.
+     * Recompute raised_amount on the matching Program campaign from verified donations.
      */
-    public static function recordConfirmedDonationForCause(string $cause, int $amount): void
+    public static function recordConfirmedDonationForCause(string $cause, int $amount = 0): void
     {
         $program = static::where('title', $cause)->first();
-        if (! $program || $amount <= 0) {
+        if (! $program) {
             return;
         }
 
@@ -52,7 +52,6 @@ class Program extends Model
             ->where('cause', $program->title)
             ->sum('amount');
 
-        $nextRaised = max((int) $program->raised_amount + $amount, $confirmedSum);
-        $program->update(['raised_amount' => $nextRaised]);
+        $program->update(['raised_amount' => $confirmedSum]);
     }
 }

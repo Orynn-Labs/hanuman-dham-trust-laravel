@@ -90,17 +90,22 @@ export default function MemberLogin() {
               />
             </FormField>
 
-            <label className="flex items-center gap-2 text-xs text-muted cursor-pointer">
-              <input
-                type="checkbox"
-                checked={formCtrl.values.remember}
-                onChange={(e) =>
-                  formCtrl.setValue("remember", e.target.checked)
-                }
-                className="rounded border-border text-primary"
-              />
-              {t("Keep me signed in")}
-            </label>
+            <div className="flex items-center justify-between text-xs text-muted">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={formCtrl.values.remember}
+                  onChange={(e) =>
+                    formCtrl.setValue("remember", e.target.checked)
+                  }
+                  className="rounded border-border text-primary"
+                />
+                {t("Keep me signed in")}
+              </label>
+              <Link href="/forgot-password" className="font-semibold text-primary hover:underline">
+                {t("Forgot password?")}
+              </Link>
+            </div>
           </BaseForm>
 
           <div className="pt-4 border-t border-border flex flex-col gap-2 text-center text-xs text-muted">

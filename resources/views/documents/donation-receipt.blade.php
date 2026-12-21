@@ -50,7 +50,7 @@
                     <td>
                         <div class="trust-title">{{ $trustName }}</div>
                         <div class="trust-sub">Public Religious &amp; Charitable Trust • Reg. u/s 332(8) &amp; Approved u/s 354(4)</div>
-                        <div class="trust-meta">{{ $trustAddress }} • PAN: ABOTS1600B • URN (354(4)): ABOTS1600BF20261</div>
+                        <div class="trust-meta">{{ $trustAddress }} • PAN: {{ $trustMeta['pan'] ?? 'ABOTS1600B' }} • URN (354(4)): {{ $trustMeta['reg354Urn'] ?? 'ABOTS1600BF20261' }}</div>
                     </td>
                     <td style="text-align: right; vertical-align: top;">
                         <span class="mode-badge">
@@ -62,7 +62,13 @@
         </div>
 
         <div class="title-bar">
-            OFFICIAL CHARITABLE CONTRIBUTION RECEIPT (U/S 354(4))
+            @if(in_array($donation->status, ['cancelled', 'refunded'], true))
+                [{{ strtoupper($donation->status) }}] CHARITABLE CONTRIBUTION RECEIPT
+            @elseif($donation->payment_mode === 'cash' && $donation->amount > 2000)
+                OFFICIAL CASH DONATION RECEIPT
+            @else
+                OFFICIAL CHARITABLE CONTRIBUTION RECEIPT (U/S 354(4))
+            @endif
         </div>
 
         <table class="meta-table">
@@ -121,7 +127,13 @@
         </div>
 
         <div class="tax-note">
-            <strong>Statutory Note:</strong> {{ $trustName }} holds Provisional Approval u/s 354(4) (Form No. 106, DIN: ABOTS1600BF2026102, Valid TY 2026-27 to TY 2028-29). Please preserve this official receipt for your records. Note: Statutory cash-donation limits apply as per prevailing Income Tax rules.
+            <strong>Statutory Note:</strong> {{ $trustName }} holds Provisional Approval u/s 354(4) (Form No. 106, DIN: {{ $trustMeta['reg354Din'] ?? 'ABOTS1600BF2026102' }}, Valid {{ $trustMeta['validityPeriod'] ?? 'TY 2026-27 to TY 2028-29' }}). Please preserve this official receipt for your records.
+            @if($donation->payment_mode === 'cash' && $donation->amount > 2000)
+                <strong>Important:</strong> Cash donations exceeding ₹2,000 may not be eligible for income-tax deduction under prevailing statutory limits.
+            @endif
+            @if(in_array($donation->status, ['cancelled', 'refunded'], true))
+                <br><strong>Status Notice:</strong> This receipt was marked {{ strtoupper($donation->status) }} on {{ optional($donation->cancelled_at)->format('d M Y') }} ({{ $donation->cancellation_reason ?: 'Voided by Trust office' }}).
+            @endif
         </div>
 
         <table class="bottom-table">

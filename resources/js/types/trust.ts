@@ -408,6 +408,44 @@ export interface PublicGrievanceItem {
   resolved_at?: string | null;
 }
 
+export interface CertificateItem {
+  id: number;
+  certificate_number: string;
+  user_id?: number | null;
+  recipient_name: string;
+  recipient_email?: string | null;
+  title: string;
+  category: string;
+  citation: string;
+  issued_date: string;
+  status: "active" | "revoked";
+  revoked_at?: string | null;
+  revocation_reason?: string | null;
+  user?: {
+    id: number;
+    name: string;
+    email: string;
+  } | null;
+}
+
+export interface AuditLogItem {
+  id: number;
+  user_id?: number | null;
+  action: string;
+  subject_type?: string | null;
+  subject_id?: number | null;
+  description: string;
+  old_values?: Record<string, unknown> | null;
+  new_values?: Record<string, unknown> | null;
+  ip_address?: string | null;
+  created_at: string;
+  user?: {
+    id: number;
+    name: string;
+    email: string;
+  } | null;
+}
+
 export interface GrievanceItem extends PublicGrievanceItem {
   id: number;
   complainant_name: string;

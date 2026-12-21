@@ -4,8 +4,8 @@ import { useTranslation } from "@/i18n/useTranslation";
 
 interface CampaignProgressBarProps {
   goalAmount: number;
-  raisedAmount?: number;
-  donorCount?: number;
+  raisedAmount?: number | null;
+  donorCount?: number | null;
   donateHref?: string;
 }
 
@@ -21,7 +21,8 @@ export function CampaignProgressBar({
     return null;
   }
 
-  const safeRaised = Math.max(0, raisedAmount);
+  const safeRaised = Math.max(0, raisedAmount ?? 0);
+  const safeDonors = Math.max(0, donorCount ?? 0);
   const percentage = Math.min(100, Math.round((safeRaised / goalAmount) * 100));
 
   return (
@@ -55,7 +56,7 @@ export function CampaignProgressBar({
       <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-xs text-muted">
         <span className="inline-flex items-center gap-1 font-medium">
           <Users className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-          {donorCount} {donorCount === 1 ? t("donor") : t("donors")}
+          {safeDonors} {safeDonors === 1 ? t("donor") : t("donors")}
         </span>
 
         {donateHref && (

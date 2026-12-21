@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\DonationManagementController;
 use App\Http\Controllers\Admin\GrievanceManagementController;
 use App\Http\Controllers\Admin\MemberManagementController;
 use App\Http\Controllers\Admin\NoticeManagementController;
+use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\DonationPaymentController;
 use App\Http\Controllers\DonationPledgeController;
@@ -40,6 +41,10 @@ Route::post('/locale', [LocaleController::class, 'update'])->name('locale.update
 Route::get('/activities', [PublicContentController::class, 'activities'])->name('activities.index');
 Route::get('/activities/{slug}', [PublicContentController::class, 'activityDetail'])->name('activities.show');
 Route::get('/events', [PublicContentController::class, 'events'])->name('events.index');
+Route::get('/events/{slug}', [PublicContentController::class, 'eventDetail'])->name('events.show');
+Route::post('/events/{event}/register', [PublicContentController::class, 'registerForEvent'])
+    ->middleware('throttle:public-form')
+    ->name('events.register');
 Route::get('/gallery', [PublicContentController::class, 'gallery'])->name('gallery.index');
 Route::get('/videos', [PublicContentController::class, 'videos'])->name('videos.index');
 Route::get('/news-room', [PublicContentController::class, 'pressNotes'])->name('news-room.index');
@@ -54,9 +59,13 @@ Route::get('/complain', [GrievanceController::class, 'create'])->name('grievance
 Route::get('/complain-status', [GrievanceController::class, 'statusLookup'])->name('grievances.status');
 Route::get('/complain-list', [GrievanceController::class, 'statusLookup'])->name('grievances.list');
 
-// Public Submissions
-Route::post('/contact', [InquiryController::class, 'store'])->name('contact.store');
-Route::post('/donate/pledge', [DonationPledgeController::class, 'store'])->name('donate.pledge');
+// Public Submissions (Rate-Limited)
+Route::post('/contact', [InquiryController::class, 'store'])
+    ->middleware('throttle:public-form')
+    ->name('contact.store');
+Route::post('/donate/pledge', [DonationPledgeController::class, 'store'])
+    ->middleware('throttle:public-form')
+    ->name('donate.pledge');
 Route::post('/donate/razorpay/order', [DonationPaymentController::class, 'createOrder'])
     ->middleware('throttle:30,1')
     ->name('donate.razorpay.order');
@@ -67,28 +76,60 @@ Route::post('/donate/razorpay/failed', [DonationPaymentController::class, 'recor
     ->middleware('throttle:30,1')
     ->name('donate.razorpay.failed');
 Route::post('/webhooks/razorpay', [DonationPaymentController::class, 'handleWebhook'])
+    ->middleware('throttle:webhook')
     ->name('webhooks.razorpay');
-Route::post('/membership', [MembershipController::class, 'store'])->name('membership.store');
-Route::post('/user-renewal', [MembershipController::class, 'handlePublicRenewal'])->name('membership.renewal.submit');
-Route::post('/complain', [GrievanceController::class, 'store'])->name('grievances.store');
+Route::post('/membership', [MembershipController::class, 'store'])
+    ->middleware('throttle:public-form')
+    ->name('membership.store');
+Route::post('/user-renewal', [MembershipController::class, 'handlePublicRenewal'])
+    ->middleware('throttle:public-form')
+    ->name('membership.renewal.submit');
+Route::post('/complain', [GrievanceController::class, 'store'])
+    ->middleware('throttle:public-form')
+    ->name('grievances.store');
 
-// Public Member & Document Verification
+// Public Member & Document Verification (Rate-Limited)
 Route::get('/member-verification', [VerifyDocumentController::class, 'showMemberVerification'])->name('member.verify.form');
-Route::post('/member-verification', [VerifyDocumentController::class, 'checkMemberVerification'])->name('member.verify.check');
-Route::get('/verify/member/{membershipNumber}', [VerifyDocumentController::class, 'verifyMember'])->name('verify.member');
+Route::post('/member-verification', [VerifyDocumentController::class, 'checkMemberVerification'])
+    ->middleware('throttle:verification')
+    ->name('member.verify.check');
+Route::get('/verify/member/{membershipNumber}', [VerifyDocumentController::class, 'verifyMember'])
+    ->middleware('throttle:verification')
+    ->name('verify.member');
+Route::get('/receipt-verification', [VerifyDocumentController::class, 'showReceiptVerification'])
+    ->middleware('throttle:verification')
+    ->name('receipt.verify.form');
 Route::get('/verify/receipt/{receiptNumber}', [VerifyDocumentController::class, 'verifyReceipt'])
     ->where('receiptNumber', '.*')
+    ->middleware('throttle:verification')
     ->name('verify.receipt');
 Route::get('/certificate-verification', [VerifyDocumentController::class, 'showCertificateVerification'])->name('certificate.verify.form');
-Route::post('/certificate-verification', [VerifyDocumentController::class, 'checkCertificateVerification'])->name('certificate.verify.check');
-Route::get('/verify/certificate/{certificateNumber}', [VerifyDocumentController::class, 'verifyCertificate'])->name('verify.certificate');
+Route::post('/certificate-verification', [VerifyDocumentController::class, 'checkCertificateVerification'])
+    ->middleware('throttle:verification')
+    ->name('certificate.verify.check');
+Route::get('/verify/certificate/{certificateNumber}', [VerifyDocumentController::class, 'verifyCertificate'])
+    ->middleware('throttle:verification')
+    ->name('verify.certificate');
 
-// Authentication (Separate Admin & Member Login Portals)
+// Authentication (Separate Admin & Member Login Portals + Forgot/Reset Password)
 Route::get('/admin/login', [AuthController::class, 'showAdminLogin'])->name('admin.login');
-Route::post('/admin/login', fn (Request $r) => app(AuthController::class)->login($r, 'admin'))->name('admin.login.post');
+Route::post('/admin/login', fn (Request $r) => app(AuthController::class)->login($r, 'admin'))
+    ->middleware('throttle:login')
+    ->name('admin.login.post');
 
 Route::get('/member/login', [AuthController::class, 'showMemberLogin'])->name('member.login');
-Route::post('/member/login', fn (Request $r) => app(AuthController::class)->login($r, 'member'))->name('member.login.post');
+Route::post('/member/login', fn (Request $r) => app(AuthController::class)->login($r, 'member'))
+    ->middleware('throttle:login')
+    ->name('member.login.post');
+
+Route::get('/forgot-password', [AuthController::class, 'showForgotPassword'])->name('password.request');
+Route::post('/forgot-password', [AuthController::class, 'sendResetLink'])
+    ->middleware('throttle:login')
+    ->name('password.email');
+Route::get('/reset-password/{token}', [AuthController::class, 'showResetPassword'])->name('password.reset');
+Route::post('/reset-password', [AuthController::class, 'resetPassword'])
+    ->middleware('throttle:login')
+    ->name('password.update');
 
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
@@ -146,8 +187,17 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::get('/donations', [DonationManagementController::class, 'index'])->name('donations.index');
     Route::post('/donations/cash', [DonationManagementController::class, 'storeCashDonation'])->name('donations.cash');
     Route::post('/donations/{donation}/issue-receipt', [DonationManagementController::class, 'issueReceipt'])->name('donations.issue-receipt');
+    Route::post('/donations/{donation}/cancel', [DonationManagementController::class, 'cancelDonation'])->name('donations.cancel');
     Route::patch('/donations/{donation}/visibility', [DonationManagementController::class, 'toggleDonorListVisibility'])->name('donations.visibility');
     Route::get('/donations/{donation}/receipt-pdf', [DonationManagementController::class, 'downloadReceiptPdf'])->name('donations.receipt-pdf');
+
+    // Financial & Member Reports + Exports
+    Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('/reports/export/csv', [ReportController::class, 'exportCsv'])->name('reports.export.csv');
+    Route::get('/reports/export/pdf', [ReportController::class, 'exportPdf'])->name('reports.export.pdf');
+
+    // Audit Logs
+    Route::get('/audit-logs', [AdminDashboardController::class, 'auditLogs'])->name('audit-logs.index');
 
     // Notices
     Route::get('/notices', [NoticeManagementController::class, 'index'])->name('notices.index');

@@ -34,6 +34,7 @@ class TrustPageController extends Controller
             ->get();
 
         $upcomingEvents = Event::where('status', 'upcoming')
+            ->whereDate('event_date', '>=', today())
             ->orderBy('event_date')
             ->take(3)
             ->get();
@@ -75,6 +76,9 @@ class TrustPageController extends Controller
         $publicNotices = Notice::where('is_public', true)
             ->whereNotNull('published_at')
             ->where('published_at', '<=', now())
+            ->where(function ($q) {
+                $q->whereNull('expires_at')->orWhere('expires_at', '>=', now());
+            })
             ->orderByDesc('is_pinned')
             ->orderByDesc('published_at')
             ->take(3)
@@ -107,7 +111,7 @@ class TrustPageController extends Controller
         $teamMembers = TeamMember::where('is_published', true)
             ->orderBy('sort_order')
             ->orderBy('id')
-            ->get();
+            ->get(['id', 'name', 'designation', 'role_group', 'bio', 'photo_path', 'sort_order']);
 
         return Inertia::render('About', [
             'aboutNgo' => SiteSetting::getJson('about_ngo'),

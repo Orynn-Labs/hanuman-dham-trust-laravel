@@ -33,7 +33,7 @@ export const TRUST_INFO = {
   ],
   legal: {
     natureOfActivities: "Public Religious and Charitable",
-    pan: "ABOTS1600B",
+    pan: "",
     showPanPublicly: false,
     applicationNumber: "298280140141126",
     validityPeriod: "TY 2026-27 to TY 2028-29",

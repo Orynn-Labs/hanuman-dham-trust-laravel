@@ -25,11 +25,24 @@ class DonationPledgeController extends Controller
             'transaction_ref' => ['nullable', 'string', 'max:120'],
             'show_in_donor_list' => ['nullable', 'boolean'],
             'hide_amount_publicly' => ['nullable', 'boolean'],
+            'is_anonymous' => ['nullable', 'boolean'],
         ], [
             'amount.min' => 'Please enter a donation amount of at least ₹101.',
             'amount.max' => 'Maximum single online contribution is ₹1,00,00,000.',
             'donor_pan.regex' => 'Please enter a valid 10-character PAN (e.g. ABCDE1234F).',
         ]);
+
+        if (! empty($validated['transaction_ref'])) {
+            $ref = trim($validated['transaction_ref']);
+            $duplicate = Donation::where('transaction_ref', $ref)
+                ->whereNotIn('status', ['cancelled', 'payment_failed'])
+                ->exists();
+            if ($duplicate) {
+                return back()->withErrors([
+                    'transaction_ref' => 'This transaction reference has already been submitted. Please contact the Trust office if you need assistance.',
+                ])->withInput();
+            }
+        }
 
         $pledge = DonationPledge::create([
             'amount' => $validated['amount'],
@@ -52,8 +65,9 @@ class DonationPledgeController extends Controller
             'payment_mode' => 'online_upi',
             'transaction_ref' => $validated['transaction_ref'] ?? null,
             'status' => 'pledged',
-            'show_in_donor_list' => (bool) ($validated['show_in_donor_list'] ?? true),
+            'show_in_donor_list' => ! empty($validated['is_anonymous']) ? false : (bool) ($validated['show_in_donor_list'] ?? true),
             'hide_amount_publicly' => (bool) ($validated['hide_amount_publicly'] ?? false),
+            'is_anonymous' => (bool) ($validated['is_anonymous'] ?? false),
             'donated_at' => now(),
         ]);
 

@@ -6,10 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\Certificate;
 use App\Models\User;
 use App\Services\ActionMailService;
+use App\Services\AuditLogService;
 use App\Services\DocumentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -33,7 +35,7 @@ class CertificateManagementController extends Controller
     public function store(Request $request, ActionMailService $mailService): RedirectResponse
     {
         $validated = $request->validate([
-            'user_id' => ['nullable', 'exists:users,id'],
+            'user_id' => ['nullable', Rule::exists('users', 'id')->where('role', 'member')],
             'recipient_name' => ['required_without:user_id', 'nullable', 'string', 'max:160'],
             'recipient_email' => ['nullable', 'email', 'max:160'],
             'title' => ['required', 'string', 'max:200'],
@@ -63,17 +65,36 @@ class CertificateManagementController extends Controller
         ]);
 
         $mailService->sendCertificateIssuedEmail($certificate);
+        AuditLogService::record(
+            action: 'certificate.issued',
+            description: "Issued certificate {$certificate->certificate_number} to {$certificate->recipient_name}",
+            subject: $certificate,
+            newValues: ['certificate_number' => $certificate->certificate_number, 'title' => $certificate->title],
+        );
 
         return back()->with('success', "Certificate {$certificate->certificate_number} issued to {$certificate->recipient_name}.");
     }
 
-    public function toggle(Certificate $certificate): RedirectResponse
+    public function toggle(Request $request, Certificate $certificate): RedirectResponse
     {
+        $nextStatus = $certificate->status === 'active' ? 'revoked' : 'active';
+        $reason = $request->string('reason')->trim()->toString() ?: null;
+
         $certificate->update([
-            'status' => $certificate->status === 'active' ? 'revoked' : 'active',
+            'status' => $nextStatus,
+            'revoked_at' => $nextStatus === 'revoked' ? now() : null,
+            'revoked_by' => $nextStatus === 'revoked' ? $request->user()->id : null,
+            'revocation_reason' => $nextStatus === 'revoked' ? $reason : null,
         ]);
 
-        return back()->with('success', "Certificate {$certificate->certificate_number} marked as {$certificate->status}.");
+        AuditLogService::record(
+            action: "certificate.{$nextStatus}",
+            description: "Certificate {$certificate->certificate_number} marked {$nextStatus}",
+            subject: $certificate,
+            newValues: ['status' => $nextStatus, 'reason' => $reason],
+        );
+
+        return back()->with('success', "Certificate {$certificate->certificate_number} marked as {$nextStatus}.");
     }
 
     public function downloadPdf(

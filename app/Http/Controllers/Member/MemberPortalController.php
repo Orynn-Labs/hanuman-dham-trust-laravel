@@ -16,6 +16,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -28,6 +30,10 @@ class MemberPortalController extends Controller
 
         $publishedNotices = Notice::whereNotNull('published_at')
             ->where('published_at', '<=', now())
+            ->whereIn('audience', ['all_members', 'public'])
+            ->where(function ($q) {
+                $q->whereNull('expires_at')->orWhere('expires_at', '>=', now());
+            })
             ->orderByDesc('is_pinned')
             ->orderByDesc('published_at')
             ->take(5)
@@ -234,8 +240,9 @@ class MemberPortalController extends Controller
             'city' => ['nullable', 'string', 'max:80'],
             'state' => ['nullable', 'string', 'max:80'],
             'pincode' => ['nullable', 'string', 'max:20'],
-            'photo' => ['nullable', 'image', 'max:2048'],
-            'password' => ['nullable', 'string', 'min:8', 'confirmed'],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'current_password' => ['nullable', 'required_with:password', 'current_password'],
+            'password' => ['nullable', 'string', 'confirmed', Password::defaults()],
         ]);
 
         $user->update([
@@ -255,8 +262,14 @@ class MemberPortalController extends Controller
             ];
 
             if ($request->hasFile('photo')) {
+                $previousPhoto = (string) ($user->memberProfile->photo_path ?? '');
                 $stored = $request->file('photo')->store('member-photos', 'public');
                 $profileUpdates['photo_path'] = '/storage/'.$stored;
+
+                if (str_starts_with($previousPhoto, '/storage/member-photos/')) {
+                    $oldRel = ltrim(substr($previousPhoto, strlen('/storage/')), '/');
+                    Storage::disk('public')->delete($oldRel);
+                }
             }
 
             $user->memberProfile->update($profileUpdates);

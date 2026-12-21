@@ -66,7 +66,8 @@ export default function MemberSearch({
   const isActiveValid =
     found &&
     member?.status === "active" &&
-    member?.id_card_status === "issued";
+    member?.id_card_status === "issued" &&
+    !(member as { is_expired?: boolean } | null)?.is_expired;
 
   const handleSubmit = formCtrl.handleSubmit((vals) => {
     setSubmitting(true);
