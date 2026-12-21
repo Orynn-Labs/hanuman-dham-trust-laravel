@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Link, router, usePage } from "@inertiajs/react";
 import {
   AlertCircle,
@@ -14,7 +14,9 @@ import {
   ShieldCheck,
   Smartphone,
 } from "lucide-react";
+import { FormField } from "@/Components/BaseForm";
 import { CampaignProgressBar } from "@/Components/CampaignProgressBar";
+import { dispatchToast } from "@/Components/FlashToaster";
 import { TRUST_INFO } from "@/data/trust";
 import { PROGRAMS } from "@/data/programs";
 import { useTranslation } from "@/i18n/useTranslation";
@@ -23,7 +25,18 @@ import type { SharedPageProps } from "@/types/trust";
 
 const PRESET_AMOUNTS = [501, 1100, 2500, 5100, 11000];
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const PHONE_ALLOWED_REGEX = /^[+\d\s()-]+$/;
 const PAN_REGEX = /^[A-Za-z]{5}[0-9]{4}[A-Za-z]$/;
+
+type DonateFieldName =
+  | "amount"
+  | "cause"
+  | "donor_name"
+  | "donor_email"
+  | "donor_phone"
+  | "donor_city"
+  | "donor_pan"
+  | "transaction_ref";
 
 function getImpactNote(amount: number): string {
   if (amount >= 11000) {
@@ -70,6 +83,7 @@ export function DonateInteractive({
 }: DonateInteractiveProps) {
   const { props } = usePage<SharedPageProps>();
   const { t } = useTranslation();
+  const serverErrors = (props.errors ?? {}) as Record<string, string>;
   const donationSettings = props.siteSettings?.donation_settings;
   const programList =
     props.programs && props.programs.length > 0 ? props.programs : PROGRAMS;
@@ -100,6 +114,15 @@ export function DonateInteractive({
   const [showInDonorList, setShowInDonorList] = useState<boolean>(true);
   const [hideAmountPublicly, setHideAmountPublicly] = useState<boolean>(false);
 
+  const [touched, setTouched] = useState<Partial<Record<DonateFieldName, boolean>>>({});
+  const [hasSubmitted, setHasSubmitted] = useState(false);
+  const [localServerErrors, setLocalServerErrors] = useState<
+    Partial<Record<DonateFieldName, string>>
+  >({});
+  const [clearedServerFields, setClearedServerFields] = useState<
+    Partial<Record<DonateFieldName, boolean>>
+  >({});
+
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [paymentStatus, setPaymentStatus] = useState<
@@ -109,12 +132,15 @@ export function DonateInteractive({
   const [verifiedReceipt, setVerifiedReceipt] =
     useState<VerifiedPaymentResult | null>(null);
 
+  const isOnlineTab = razorpayEnabled && paymentTab === "online";
   const selectedCampaign = campaignPrograms.find((p) => p.title === cause);
 
+  const rawEffectiveAmount =
+    customAmount.trim() !== "" ? Number(customAmount) : amount;
   const effectiveAmount =
-    customAmount.trim() !== "" && Number(customAmount) > 0
-      ? Math.round(Number(customAmount))
-      : Math.round(amount);
+    Number.isFinite(rawEffectiveAmount) && rawEffectiveAmount > 0
+      ? Math.round(rawEffectiveAmount)
+      : 0;
 
   const pledgeResult = props.flash?.pledge;
 
@@ -149,13 +175,157 @@ export function DonateInteractive({
     return `/donate/upi-qr?${params.toString()}`;
   }, [effectiveAmount, cause]);
 
+  const markTouched = (field: DonateFieldName) => {
+    setTouched((prev) => ({ ...prev, [field]: true }));
+  };
+
+  const clearFieldServerError = (field: DonateFieldName) => {
+    setClearedServerFields((prev) => ({ ...prev, [field]: true }));
+    setLocalServerErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
+
+  const validateAll = useCallback((): Partial<Record<DonateFieldName, string>> => {
+    const errs: Partial<Record<DonateFieldName, string>> = {};
+
+    if (customAmount.trim() !== "") {
+      const parsed = Number(customAmount);
+      if (!Number.isFinite(parsed) || parsed < 101) {
+        errs.amount = t("Please enter a donation amount of at least ₹101.");
+      } else if (parsed > 10000000) {
+        errs.amount = t("Maximum single contribution is ₹1,00,00,000.");
+      }
+    } else if (!Number.isFinite(amount) || amount < 101) {
+      errs.amount = t("Please enter a donation amount of at least ₹101.");
+    }
+
+    if (!cause.trim()) {
+      errs.cause = t("Please select a seva or cause.");
+    }
+
+    if (donorName.trim().length < 2) {
+      errs.donor_name = t(
+        "Please enter your full name (at least 2 characters) for the official receipt."
+      );
+    }
+
+    if (!donorEmail.trim()) {
+      errs.donor_email = t(
+        "Please enter your email address to receive your PDF receipt."
+      );
+    } else if (!EMAIL_REGEX.test(donorEmail.trim())) {
+      errs.donor_email = t("Please enter a valid email address.");
+    }
+
+    const phoneStr = donorPhone.trim();
+    const phoneDigits = phoneStr.replace(/\D/g, "");
+    if (!phoneStr) {
+      errs.donor_phone = t("Please enter your phone or WhatsApp number.");
+    } else if (
+      !PHONE_ALLOWED_REGEX.test(phoneStr) ||
+      phoneDigits.length < 10 ||
+      phoneDigits.length > 15
+    ) {
+      errs.donor_phone = t(
+        "Please enter a valid phone number (at least 10 digits)."
+      );
+    }
+
+    if (donorPan.trim() !== "" && !PAN_REGEX.test(donorPan.trim())) {
+      errs.donor_pan = t(
+        "Please enter a valid 10-character PAN (e.g. ABCDE1234F)."
+      );
+    }
+
+    if (
+      !isOnlineTab &&
+      transactionRef.trim() !== "" &&
+      transactionRef.trim().length < 4
+    ) {
+      errs.transaction_ref = t(
+        "Please enter a valid UPI / NEFT reference (at least 4 characters)."
+      );
+    }
+
+    return errs;
+  }, [
+    amount,
+    cause,
+    customAmount,
+    donorEmail,
+    donorName,
+    donorPan,
+    donorPhone,
+    isOnlineTab,
+    t,
+    transactionRef,
+  ]);
+
+  const clientErrors = validateAll();
+
+  const fieldError = (field: DonateFieldName): string | null => {
+    if (localServerErrors[field]) {
+      return localServerErrors[field] ?? null;
+    }
+    if (!clearedServerFields[field] && serverErrors[field]) {
+      return serverErrors[field];
+    }
+    if ((hasSubmitted || touched[field]) && clientErrors[field]) {
+      return clientErrors[field] ?? null;
+    }
+    return null;
+  };
+
+  const inputClass = (field: DonateFieldName, extra = "") => {
+    const err = Boolean(fieldError(field));
+    return `w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 transition-colors ${
+      err
+        ? "border-red-400 focus:border-red-500 focus:ring-red-200"
+        : "border-border focus:border-primary focus:ring-primary/20"
+    } ${extra}`.trim();
+  };
+
+  const focusFirstError = (errs: Partial<Record<DonateFieldName, string>>) => {
+    const order: DonateFieldName[] = [
+      "amount",
+      "cause",
+      "donor_name",
+      "donor_email",
+      "donor_phone",
+      "donor_city",
+      "donor_pan",
+      "transaction_ref",
+    ];
+    const first = order.find((key) => Boolean(errs[key]));
+    if (!first) return;
+    const el = document.getElementById(`donate-${first}`);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      window.setTimeout(() => el.focus({ preventScroll: true }), 150);
+    }
+  };
+
   const handleCopy = async (label: string, value: string) => {
     try {
       await navigator.clipboard.writeText(value);
       setCopiedField(label);
+      dispatchToast({
+        variant: "success",
+        title: t("Copied"),
+        message: t("UPI ID :upi copied to clipboard.", { upi: value }),
+        duration: 3000,
+      });
       setTimeout(() => setCopiedField(null), 2000);
     } catch {
       setCopiedField(null);
+      dispatchToast({
+        variant: "error",
+        message: t("Unable to copy automatically. Please copy the UPI ID manually."),
+      });
     }
   };
 
@@ -205,32 +375,28 @@ export function DonateInteractive({
   };
 
   const handleRazorpayPay = async () => {
+    setHasSubmitted(true);
     setPaymentError(null);
     setVerifiedReceipt(null);
+    setClearedServerFields({});
+    setLocalServerErrors({});
 
-    if (!Number.isFinite(effectiveAmount) || effectiveAmount < 101) {
-      setPaymentError(t("Please enter a donation amount of at least ₹101."));
-      return;
-    }
-    if (donorName.trim().length < 2) {
-      setPaymentError(t("Please enter your full name for the official receipt."));
-      return;
-    }
-    if (!EMAIL_REGEX.test(donorEmail.trim())) {
-      setPaymentError(
-        t("Please enter a valid email address to receive your PDF receipt.")
-      );
-      return;
-    }
-    const phoneDigits = donorPhone.replace(/\D/g, "");
-    if (phoneDigits.length < 10) {
-      setPaymentError(t("Please enter a valid 10-digit phone / WhatsApp number."));
-      return;
-    }
-    if (donorPan.trim() !== "" && !PAN_REGEX.test(donorPan.trim())) {
-      setPaymentError(
-        t("Please enter a valid 10-character PAN (e.g. ABCDE1234F).")
-      );
+    const errs = validateAll();
+    if (Object.keys(errs).length > 0) {
+      const count = Object.keys(errs).length;
+      const msg =
+        count === 1
+          ? Object.values(errs)[0]!
+          : t("Please fix the :count highlighted fields before proceeding.", {
+              count,
+            });
+      setPaymentError(msg);
+      dispatchToast({
+        variant: "error",
+        title: t("Check Form Details"),
+        message: msg,
+      });
+      focusFirstError(errs);
       return;
     }
 
@@ -238,12 +404,27 @@ export function DonateInteractive({
     setPaymentStatus("creating_order");
     let checkoutOpened = false;
 
+    dispatchToast({
+      variant: "info",
+      title: t("Preparing Checkout"),
+      message: t("Creating secure Razorpay payment order for ₹:amount...", {
+        amount: effectiveAmount.toLocaleString("en-IN"),
+      }),
+      duration: 3000,
+    });
+
     try {
       const scriptReady = await loadRazorpayScript();
       if (!scriptReady || !window.Razorpay) {
-        setPaymentError(
-          t("Unable to load Razorpay Checkout. Please check your internet connection or use Direct UPI transfer.")
+        const msg = t(
+          "Unable to load Razorpay Checkout. Please check your internet connection or use Direct UPI transfer."
         );
+        setPaymentError(msg);
+        dispatchToast({
+          variant: "error",
+          title: t("Checkout Unavailable"),
+          message: msg,
+        });
         return;
       }
 
@@ -272,14 +453,28 @@ export function DonateInteractive({
       });
 
       if (!orderRes.ok || !orderRes.data.order_id) {
-        const firstErr = orderRes.data.errors
-          ? Object.values(orderRes.data.errors)[0]?.[0]
-          : null;
-        setPaymentError(
+        const mappedErrors: Partial<Record<DonateFieldName, string>> = {};
+        if (orderRes.data.errors) {
+          Object.entries(orderRes.data.errors).forEach(([key, messages]) => {
+            if (messages?.[0]) {
+              mappedErrors[key as DonateFieldName] = messages[0];
+            }
+          });
+          setLocalServerErrors(mappedErrors);
+          focusFirstError(mappedErrors);
+        }
+
+        const firstErr = Object.values(mappedErrors)[0] ?? null;
+        const msg =
           firstErr ||
-            orderRes.data.message ||
-            t("Unable to initiate online payment. Please try again.")
-        );
+          orderRes.data.message ||
+          t("Unable to initiate online payment. Please try again.");
+        setPaymentError(msg);
+        dispatchToast({
+          variant: "error",
+          title: t("Order Failed"),
+          message: msg,
+        });
         return;
       }
 
@@ -304,9 +499,15 @@ export function DonateInteractive({
                 error_reason: "checkout_dismissed",
                 error_description: "Donor closed the checkout window.",
               });
-              setPaymentError(
-                t("Payment checkout was closed before completion. You can try again anytime.")
+              const msg = t(
+                "Payment checkout was closed before completion. You can try again anytime."
               );
+              setPaymentError(msg);
+              dispatchToast({
+                variant: "warning",
+                title: t("Payment Cancelled"),
+                message: msg,
+              });
               setSubmitting(false);
               setPaymentStatus("idle");
             }
@@ -316,6 +517,13 @@ export function DonateInteractive({
           handledTerminalEvent = true;
           setPaymentStatus("verifying");
           setSubmitting(true);
+
+          dispatchToast({
+            variant: "info",
+            title: t("Verifying Payment"),
+            message: t("Confirming payment signature and issuing your receipt..."),
+            duration: 3500,
+          });
 
           try {
             const verifyRes = await jsonPost<VerifiedPaymentResult>(
@@ -329,22 +537,44 @@ export function DonateInteractive({
             );
 
             if (!verifyRes.ok || !verifyRes.data.receipt_number) {
-              setPaymentError(
+              const msg =
                 verifyRes.data.message ||
-                  t("Payment verification failed. If money was debited, please contact the Trust office with your payment ID: :id", {
-                    id: response.razorpay_payment_id,
-                  })
-              );
+                t(
+                  "Payment verification failed. If money was debited, please contact the Trust office with your payment ID: :id",
+                  { id: response.razorpay_payment_id }
+                );
+              setPaymentError(msg);
+              dispatchToast({
+                variant: "error",
+                title: t("Verification Failed"),
+                message: msg,
+                duration: 8000,
+              });
             } else {
               setVerifiedReceipt(verifyRes.data);
               setPaymentError(null);
+              dispatchToast({
+                variant: "success",
+                title: t("Payment Verified"),
+                message: t(
+                  "Thank you! Official receipt :receipt has been issued and emailed.",
+                  { receipt: verifyRes.data.receipt_number }
+                ),
+                duration: 7000,
+              });
             }
           } catch {
-            setPaymentError(
-              t("Network error while verifying payment. Please keep Payment ID :id and check your email shortly.", {
-                id: response.razorpay_payment_id,
-              })
+            const msg = t(
+              "Network error while verifying payment. Please keep Payment ID :id and check your email shortly.",
+              { id: response.razorpay_payment_id }
             );
+            setPaymentError(msg);
+            dispatchToast({
+              variant: "error",
+              title: t("Verification Error"),
+              message: msg,
+              duration: 8000,
+            });
           } finally {
             setSubmitting(false);
             setPaymentStatus("idle");
@@ -361,21 +591,41 @@ export function DonateInteractive({
           error_description: err.description,
           payment_id: err.metadata?.payment_id,
         });
-        setPaymentError(
+        const msg =
           err.description ||
-            t("Payment failed at the bank/UPI gateway. No receipt was issued. Please try again.")
-        );
+          t(
+            "Payment failed at the bank/UPI gateway. No receipt was issued. Please try again."
+          );
+        setPaymentError(msg);
+        dispatchToast({
+          variant: "error",
+          title: t("Payment Failed"),
+          message: msg,
+          duration: 7000,
+        });
         setSubmitting(false);
         setPaymentStatus("idle");
       });
 
       checkoutOpened = true;
       setPaymentStatus("checkout_open");
+      dispatchToast({
+        variant: "info",
+        title: t("Razorpay Opened"),
+        message: t("Complete your payment in the Razorpay checkout window."),
+        duration: 4000,
+      });
       rzp.open();
     } catch {
-      setPaymentError(
-        t("Could not connect to the payment service. Please try again or use Direct UPI transfer.")
+      const msg = t(
+        "Could not connect to the payment service. Please try again or use Direct UPI transfer."
       );
+      setPaymentError(msg);
+      dispatchToast({
+        variant: "error",
+        title: t("Connection Error"),
+        message: msg,
+      });
     } finally {
       if (!checkoutOpened) {
         setSubmitting(false);
@@ -385,36 +635,96 @@ export function DonateInteractive({
   };
 
   const handleConfirmPledge = () => {
+    setHasSubmitted(true);
     setPaymentError(null);
+    setClearedServerFields({});
+    setLocalServerErrors({});
+
+    const errs = validateAll();
+    if (Object.keys(errs).length > 0) {
+      const count = Object.keys(errs).length;
+      const msg =
+        count === 1
+          ? Object.values(errs)[0]!
+          : t("Please fix the :count highlighted fields before submitting.", {
+              count,
+            });
+      setPaymentError(msg);
+      dispatchToast({
+        variant: "error",
+        title: t("Check Form Details"),
+        message: msg,
+      });
+      focusFirstError(errs);
+      return;
+    }
+
     setSubmitting(true);
+    dispatchToast({
+      variant: "info",
+      title: t("Submitting Sankalp"),
+      message: t("Recording your contribution pledge of ₹:amount...", {
+        amount: effectiveAmount.toLocaleString("en-IN"),
+      }),
+      duration: 3000,
+    });
+
     router.post(
       "/donate/pledge",
       {
         amount: effectiveAmount,
         frequency,
         cause,
-        donor_name: donorName,
-        donor_email: donorEmail,
-        donor_phone: donorPhone,
-        donor_city: donorCity,
-        donor_pan: donorPan,
-        transaction_ref: transactionRef,
+        donor_name: donorName.trim(),
+        donor_email: donorEmail.trim(),
+        donor_phone: donorPhone.trim(),
+        donor_city: donorCity.trim() || null,
+        donor_pan: donorPan.trim() ? donorPan.trim().toUpperCase() : null,
+        transaction_ref: transactionRef.trim() || null,
         show_in_donor_list: showInDonorList,
         hide_amount_publicly: hideAmountPublicly,
       },
       {
         preserveScroll: true,
+        onError: (errors) => {
+          const firstErr = Object.values(errors)[0] ?? null;
+          const msg =
+            firstErr ||
+            t("Please review the highlighted fields and try again.");
+          setPaymentError(msg);
+          dispatchToast({
+            variant: "error",
+            title: t("Submission Failed"),
+            message: msg,
+          });
+          focusFirstError(errors as Partial<Record<DonateFieldName, string>>);
+        },
+        onSuccess: () => {
+          setPaymentError(null);
+          setTransactionRef("");
+          setTouched({});
+          setHasSubmitted(false);
+        },
         onFinish: () => setSubmitting(false),
       }
     );
   };
 
-  const isOnlineTab = razorpayEnabled && paymentTab === "online";
-
   return (
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-stretch">
       {/* Left: Seva Amount, Cause & Donor Info for Section 354(4) Receipt */}
-      <div className="lg:col-span-7 flex flex-col rounded-3xl border border-border bg-white p-6 sm:p-8 shadow-sm space-y-6">
+      <form
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (isOnlineTab) {
+            void handleRazorpayPay();
+          } else {
+            handleConfirmPledge();
+          }
+        }}
+        className="lg:col-span-7 flex flex-col rounded-3xl border border-border bg-white p-6 sm:p-8 shadow-sm space-y-6"
+      >
         <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-border">
           <div>
             <h2 className="font-serif text-2xl font-bold text-maroon">
@@ -461,6 +771,8 @@ export function DonateInteractive({
               onClick={() => {
                 setPaymentTab("online");
                 setPaymentError(null);
+                setClearedServerFields({});
+                setLocalServerErrors({});
               }}
               className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all cursor-pointer ${
                 isOnlineTab
@@ -478,6 +790,8 @@ export function DonateInteractive({
               onClick={() => {
                 setPaymentTab("manual");
                 setPaymentError(null);
+                setClearedServerFields({});
+                setLocalServerErrors({});
               }}
               className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all cursor-pointer ${
                 !isOnlineTab
@@ -492,11 +806,13 @@ export function DonateInteractive({
         )}
 
         {/* Preset Amounts */}
-        <div>
-          <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-3">
-            {t("Select Amount (INR)")}
-          </label>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <FormField
+          label={t("Select Amount (INR)")}
+          htmlFor="donate-amount"
+          required
+          error={fieldError("amount")}
+        >
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-1">
             {PRESET_AMOUNTS.map((preset) => {
               const isSelected = customAmount === "" && amount === preset;
               return (
@@ -506,6 +822,8 @@ export function DonateInteractive({
                   onClick={() => {
                     setAmount(preset);
                     setCustomAmount("");
+                    clearFieldServerError("amount");
+                    markTouched("amount");
                   }}
                   className={`rounded-xl border px-4 py-3 text-base font-bold transition-all cursor-pointer ${
                     isSelected
@@ -522,31 +840,44 @@ export function DonateInteractive({
                 ₹
               </span>
               <input
+                id="donate-amount"
                 type="number"
                 min={101}
+                max={10000000}
                 placeholder={t("Custom")}
                 aria-label={t("Custom contribution amount in INR")}
+                aria-invalid={Boolean(fieldError("amount"))}
                 value={customAmount}
-                onChange={(e) => setCustomAmount(e.target.value)}
-                className="w-full rounded-xl border border-border bg-white pl-8 pr-3 py-3 text-sm font-semibold text-foreground placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                onChange={(e) => {
+                  setCustomAmount(e.target.value);
+                  clearFieldServerError("amount");
+                }}
+                onBlur={() => markTouched("amount")}
+                className={inputClass(
+                  "amount",
+                  "pl-8 pr-3 py-3 font-semibold placeholder:text-muted"
+                )}
               />
             </div>
           </div>
-        </div>
+        </FormField>
 
         {/* Cause Selection */}
-        <div>
-          <label
-            htmlFor="seva-cause"
-            className="block text-xs font-bold uppercase tracking-wider text-maroon mb-2"
-          >
-            {t("Dedicate Contribution Toward")}
-          </label>
+        <FormField
+          label={t("Dedicate Contribution Toward")}
+          htmlFor="donate-cause"
+          required
+          error={fieldError("cause")}
+        >
           <select
-            id="seva-cause"
+            id="donate-cause"
             value={cause}
-            onChange={(e) => setCause(e.target.value)}
-            className="w-full rounded-xl border border-border bg-white px-4 py-3 text-sm font-medium text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+            onChange={(e) => {
+              setCause(e.target.value);
+              clearFieldServerError("cause");
+            }}
+            onBlur={() => markTouched("cause")}
+            className={inputClass("cause", "py-3 font-medium")}
           >
             <option value="General Trust Fund (Seva & Welfare)">
               {t("General Trust Fund (Seva & Welfare)")}
@@ -557,7 +888,7 @@ export function DonateInteractive({
               </option>
             ))}
           </select>
-        </div>
+        </FormField>
 
         {selectedCampaign && selectedCampaign.goalAmount && (
           <CampaignProgressBar
@@ -597,7 +928,15 @@ export function DonateInteractive({
                       if (camp.suggestedSevaInr > 0) {
                         setAmount(camp.suggestedSevaInr);
                         setCustomAmount("");
+                        clearFieldServerError("amount");
                       }
+                      dispatchToast({
+                        variant: "info",
+                        message: t("Selected campaign: :title", {
+                          title: camp.title,
+                        }),
+                        duration: 2500,
+                      });
                     }}
                     className={`mt-2.5 w-full rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                       cause === camp.title
@@ -605,7 +944,9 @@ export function DonateInteractive({
                         : "bg-surface text-maroon hover:bg-surface-strong"
                     }`}
                   >
-                    {cause === camp.title ? t("Selected Campaign") : t("Select This Cause")}
+                    {cause === camp.title
+                      ? t("Selected Campaign")
+                      : t("Select This Cause")}
                   </button>
                 </div>
               ))}
@@ -626,57 +967,141 @@ export function DonateInteractive({
             </p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <input
-              type="text"
-              placeholder={isOnlineTab ? t("Donor Full Name *") : t("Donor Full Name")}
-              value={donorName}
-              onChange={(e) => setDonorName(e.target.value)}
-              className="rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm focus:border-primary focus:outline-none"
-            />
-            <input
-              type="email"
-              placeholder={
-                isOnlineTab
-                  ? t("Email Address (for PDF receipt) *")
-                  : t("Email Address (for PDF receipt)")
-              }
-              value={donorEmail}
-              onChange={(e) => setDonorEmail(e.target.value)}
-              className="rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm focus:border-primary focus:outline-none"
-            />
-            <input
-              type="text"
-              placeholder={
-                isOnlineTab ? t("Phone / WhatsApp *") : t("Phone / WhatsApp")
-              }
-              value={donorPhone}
-              onChange={(e) => setDonorPhone(e.target.value)}
-              className="rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm focus:border-primary focus:outline-none"
-            />
-            <input
-              type="text"
-              placeholder={t("City (e.g. Bareilly)")}
-              value={donorCity}
-              onChange={(e) => setDonorCity(e.target.value)}
-              className="rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm focus:border-primary focus:outline-none"
-            />
-            <input
-              type="text"
-              placeholder={t("PAN Number (optional for 354(4))")}
-              value={donorPan}
-              onChange={(e) => setDonorPan(e.target.value.toUpperCase())}
-              className={`rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm uppercase focus:border-primary focus:outline-none ${
-                isOnlineTab ? "sm:col-span-2" : ""
-              }`}
-            />
-            {!isOnlineTab && (
+            <FormField
+              label={t("Donor Full Name")}
+              htmlFor="donate-donor_name"
+              required
+              error={fieldError("donor_name")}
+              labelClassName="block text-[11px] font-semibold text-maroon mb-1"
+            >
               <input
+                id="donate-donor_name"
                 type="text"
-                placeholder={t("UPI / NEFT Transaction Ref (if paid)")}
-                value={transactionRef}
-                onChange={(e) => setTransactionRef(e.target.value)}
-                className="rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm focus:border-primary focus:outline-none"
+                autoComplete="name"
+                placeholder={t("e.g. Rajesh Sharma")}
+                aria-invalid={Boolean(fieldError("donor_name"))}
+                value={donorName}
+                onChange={(e) => {
+                  setDonorName(e.target.value);
+                  clearFieldServerError("donor_name");
+                }}
+                onBlur={() => markTouched("donor_name")}
+                className={inputClass("donor_name")}
               />
+            </FormField>
+
+            <FormField
+              label={t("Email Address (for PDF receipt)")}
+              htmlFor="donate-donor_email"
+              required
+              error={fieldError("donor_email")}
+              labelClassName="block text-[11px] font-semibold text-maroon mb-1"
+            >
+              <input
+                id="donate-donor_email"
+                type="email"
+                autoComplete="email"
+                placeholder="you@example.com"
+                aria-invalid={Boolean(fieldError("donor_email"))}
+                value={donorEmail}
+                onChange={(e) => {
+                  setDonorEmail(e.target.value);
+                  clearFieldServerError("donor_email");
+                }}
+                onBlur={() => markTouched("donor_email")}
+                className={inputClass("donor_email")}
+              />
+            </FormField>
+
+            <FormField
+              label={t("Phone / WhatsApp")}
+              htmlFor="donate-donor_phone"
+              required
+              error={fieldError("donor_phone")}
+              labelClassName="block text-[11px] font-semibold text-maroon mb-1"
+            >
+              <input
+                id="donate-donor_phone"
+                type="tel"
+                autoComplete="tel"
+                placeholder="+91 98XXX XXXXX"
+                aria-invalid={Boolean(fieldError("donor_phone"))}
+                value={donorPhone}
+                onChange={(e) => {
+                  setDonorPhone(e.target.value);
+                  clearFieldServerError("donor_phone");
+                }}
+                onBlur={() => markTouched("donor_phone")}
+                className={inputClass("donor_phone")}
+              />
+            </FormField>
+
+            <FormField
+              label={t("City")}
+              htmlFor="donate-donor_city"
+              error={fieldError("donor_city")}
+              labelClassName="block text-[11px] font-semibold text-maroon mb-1"
+            >
+              <input
+                id="donate-donor_city"
+                type="text"
+                autoComplete="address-level2"
+                placeholder={t("e.g. Bareilly")}
+                value={donorCity}
+                onChange={(e) => {
+                  setDonorCity(e.target.value);
+                  clearFieldServerError("donor_city");
+                }}
+                onBlur={() => markTouched("donor_city")}
+                className={inputClass("donor_city")}
+              />
+            </FormField>
+
+            <FormField
+              label={t("PAN Number (optional for 354(4))")}
+              htmlFor="donate-donor_pan"
+              error={fieldError("donor_pan")}
+              className={isOnlineTab ? "sm:col-span-2" : ""}
+              labelClassName="block text-[11px] font-semibold text-maroon mb-1"
+            >
+              <input
+                id="donate-donor_pan"
+                type="text"
+                maxLength={10}
+                placeholder="ABCDE1234F"
+                aria-invalid={Boolean(fieldError("donor_pan"))}
+                value={donorPan}
+                onChange={(e) => {
+                  setDonorPan(e.target.value.toUpperCase());
+                  clearFieldServerError("donor_pan");
+                }}
+                onBlur={() => markTouched("donor_pan")}
+                className={inputClass("donor_pan", "uppercase")}
+              />
+            </FormField>
+
+            {!isOnlineTab && (
+              <FormField
+                label={t("UPI / NEFT Transaction Ref (if paid)")}
+                htmlFor="donate-transaction_ref"
+                error={fieldError("transaction_ref")}
+                hint={t("Optional — helps our office verify your transfer faster.")}
+                labelClassName="block text-[11px] font-semibold text-maroon mb-1"
+              >
+                <input
+                  id="donate-transaction_ref"
+                  type="text"
+                  placeholder={t("12-digit UTR / Ref No.")}
+                  aria-invalid={Boolean(fieldError("transaction_ref"))}
+                  value={transactionRef}
+                  onChange={(e) => {
+                    setTransactionRef(e.target.value);
+                    clearFieldServerError("transaction_ref");
+                  }}
+                  onBlur={() => markTouched("transaction_ref")}
+                  className={inputClass("transaction_ref")}
+                />
+              </FormField>
             )}
           </div>
           <div className="flex flex-wrap gap-5 pt-1 text-xs text-maroon">
@@ -706,7 +1131,8 @@ export function DonateInteractive({
         {/* Live Impact Box */}
         <div className="rounded-2xl bg-surface border border-border/80 p-4">
           <p className="text-xs font-bold uppercase tracking-wider text-primary">
-            {t("Estimated Impact")} • {t(frequency)} ₹{effectiveAmount.toLocaleString("en-IN")}
+            {t("Estimated Impact")} • {t(frequency)} ₹
+            {effectiveAmount.toLocaleString("en-IN")}
           </p>
           <p className="mt-1 text-sm text-maroon font-medium">
             {t(getImpactNote(effectiveAmount))}
@@ -728,9 +1154,8 @@ export function DonateInteractive({
           {isOnlineTab ? (
             <>
               <button
-                type="button"
+                type="submit"
                 disabled={submitting}
-                onClick={handleRazorpayPay}
                 className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-6 py-4 text-base font-bold text-white shadow-md hover:bg-primary-hover transition-colors disabled:opacity-60 cursor-pointer"
               >
                 {submitting ? (
@@ -754,12 +1179,15 @@ export function DonateInteractive({
             </>
           ) : (
             <button
-              type="button"
+              type="submit"
               disabled={submitting}
-              onClick={handleConfirmPledge}
               className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-6 py-4 text-base font-bold text-white shadow-md hover:bg-primary-hover transition-colors disabled:opacity-60 cursor-pointer"
             >
-              <Heart className="h-5 w-5" aria-hidden="true" />
+              {submitting ? (
+                <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+              ) : (
+                <Heart className="h-5 w-5" aria-hidden="true" />
+              )}
               {submitting
                 ? t("Recording Sankalp...")
                 : t("Confirm Seva Sankalp (₹:amount)", {
@@ -794,12 +1222,15 @@ export function DonateInteractive({
                 <div>
                   <dt className="text-emerald-700">{t("Amount")}</dt>
                   <dd className="font-bold text-maroon">
-                    ₹{verifiedReceipt.amount.toLocaleString("en-IN")} ({t(verifiedReceipt.frequency)})
+                    ₹{verifiedReceipt.amount.toLocaleString("en-IN")} (
+                    {t(verifiedReceipt.frequency)})
                   </dd>
                 </div>
                 <div>
                   <dt className="text-emerald-700">{t("Payment ID")}</dt>
-                  <dd className="font-mono text-foreground">{verifiedReceipt.payment_id}</dd>
+                  <dd className="font-mono text-foreground">
+                    {verifiedReceipt.payment_id}
+                  </dd>
                 </div>
                 <div>
                   <dt className="text-emerald-700">{t("Payment Mode")}</dt>
@@ -832,14 +1263,16 @@ export function DonateInteractive({
               role="status"
               className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-maroon"
             >
-              <strong>{t("Sankalp Noted (#:id):", { id: pledgeResult.id })}</strong> ₹
-              {pledgeResult.amount.toLocaleString("en-IN")} ({t(pledgeResult.frequency)}) —{" "}
-              <em>{pledgeResult.cause}</em>.{" "}
+              <strong>
+                {t("Sankalp Noted (#:id):", { id: pledgeResult.id })}
+              </strong>{" "}
+              ₹{pledgeResult.amount.toLocaleString("en-IN")} (
+              {t(pledgeResult.frequency)}) — <em>{pledgeResult.cause}</em>.{" "}
               {t("Confirmation email has been dispatched. Once verified by our office, your official Section 354(4) PDF receipt will be emailed to you.")}
             </div>
           )}
         </div>
-      </div>
+      </form>
 
       {/* Right: Direct UPI QR, Bank Transfer, Tax Exemption & Cash Receipt Info */}
       <div className="lg:col-span-5 flex flex-col gap-6">
@@ -871,6 +1304,17 @@ export function DonateInteractive({
               </p>
               <a
                 href={upiDeepLink}
+                onClick={() => {
+                  dispatchToast({
+                    variant: "info",
+                    title: t("Opening UPI App"),
+                    message: t(
+                      "After completing payment of ₹:amount, enter your UTR reference on the left and click Confirm.",
+                      { amount: effectiveAmount.toLocaleString("en-IN") }
+                    ),
+                    duration: 5000,
+                  });
+                }}
                 className="inline-flex items-center gap-1.5 rounded-full bg-maroon px-3.5 py-1.5 text-xs font-semibold text-white hover:opacity-90"
               >
                 <Smartphone className="h-3.5 w-3.5" />
@@ -909,7 +1353,9 @@ export function DonateInteractive({
             <div className="rounded-xl bg-white p-4 border border-border space-y-2">
               <div className="flex justify-between gap-2">
                 <dt className="text-muted">{t("Account Name")}</dt>
-                <dd className="font-semibold text-right text-foreground">{accountName}</dd>
+                <dd className="font-semibold text-right text-foreground">
+                  {accountName}
+                </dd>
               </div>
               <div className="flex justify-between gap-2">
                 <dt className="text-muted">{t("Bank")}</dt>
@@ -917,11 +1363,15 @@ export function DonateInteractive({
               </div>
               <div className="flex justify-between gap-2">
                 <dt className="text-muted">{t("Account No.")}</dt>
-                <dd className="font-mono font-medium text-foreground">{accountNumber}</dd>
+                <dd className="font-mono font-medium text-foreground">
+                  {accountNumber}
+                </dd>
               </div>
               <div className="flex justify-between gap-2">
                 <dt className="text-muted">{t("IFSC Code")}</dt>
-                <dd className="font-mono font-medium text-foreground">{ifscCode}</dd>
+                <dd className="font-mono font-medium text-foreground">
+                  {ifscCode}
+                </dd>
               </div>
             </div>
           </dl>
@@ -929,17 +1379,22 @@ export function DonateInteractive({
 
         <div className="rounded-3xl bg-maroon text-amber-50 p-6 sm:p-7">
           <div className="flex items-start gap-3">
-            <ShieldCheck className="h-6 w-6 text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
+            <ShieldCheck
+              className="h-6 w-6 text-amber-400 shrink-0 mt-0.5"
+              aria-hidden="true"
+            />
             <div>
               <h3 className="font-serif text-lg font-bold text-white">
                 {t("Tax-Deduction Eligibility u/s 354(4)")}
               </h3>
               <p className="mt-2 text-xs sm:text-sm text-amber-100/85 leading-relaxed">
-                {TRUST_INFO.name} {t("holds provisional approval u/s")} <strong>354(4)</strong> (URN:{" "}
+                {TRUST_INFO.name} {t("holds provisional approval u/s")}{" "}
+                <strong>354(4)</strong> (URN:{" "}
                 <span className="font-mono text-amber-200">
                   {TRUST_INFO.legal.registrations[1].urn}
                 </span>
-                ) {t("valid from")} <strong>{TRUST_INFO.legal.validityPeriod}</strong>.{" "}
+                ) {t("valid from")}{" "}
+                <strong>{TRUST_INFO.legal.validityPeriod}</strong>.{" "}
                 {t("Both online and cash donations receive official serialized receipts.")}
               </p>
             </div>
@@ -948,7 +1403,10 @@ export function DonateInteractive({
 
         <div className="flex-1 flex flex-col justify-between rounded-3xl border border-border bg-white p-6 sm:p-7 shadow-xs">
           <div className="flex items-start gap-3">
-            <FileCheck2 className="h-6 w-6 text-primary shrink-0 mt-0.5" aria-hidden="true" />
+            <FileCheck2
+              className="h-6 w-6 text-primary shrink-0 mt-0.5"
+              aria-hidden="true"
+            />
             <div>
               <h3 className="font-serif text-lg font-bold text-maroon">
                 {t("Cash Offerings & Instant Receipts")}
@@ -959,10 +1417,16 @@ export function DonateInteractive({
             </div>
           </div>
           <div className="mt-5 pt-4 border-t border-border flex flex-wrap items-center justify-between gap-3 text-xs">
-            <Link href="/donors" className="font-semibold text-primary hover:underline">
+            <Link
+              href="/donors"
+              className="font-semibold text-primary hover:underline"
+            >
               {t("View Public List of Donors →")}
             </Link>
-            <Link href="/transparency" className="font-semibold text-maroon hover:underline">
+            <Link
+              href="/transparency"
+              className="font-semibold text-maroon hover:underline"
+            >
               {t("Compliance & 354(4) →")}
             </Link>
           </div>
