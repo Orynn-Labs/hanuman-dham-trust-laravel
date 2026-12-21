@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Donation;
 use App\Models\Program;
 use App\Services\ActionMailService;
+use App\Services\AuditLogService;
 use App\Services\DocumentService;
 use App\Services\RazorpayService;
 use Illuminate\Http\RedirectResponse;
@@ -28,6 +29,7 @@ class DonationManagementController extends Controller
                     ->whereNotIn('payment_mode', ['cash', 'cheque'])
                     ->sum('amount'),
                 'total_cash' => (int) Donation::where('status', 'receipt_issued')->where('payment_mode', 'cash')->sum('amount'),
+                'total_cheque' => (int) Donation::where('status', 'receipt_issued')->where('payment_mode', 'cheque')->sum('amount'),
                 'pending_count' => Donation::whereIn('status', ['pledged', 'payment_pending'])->count(),
                 'receipt_count' => Donation::where('status', 'receipt_issued')->count(),
             ],
@@ -47,7 +49,7 @@ class DonationManagementController extends Controller
             'donor_phone' => ['nullable', 'string', 'max:40'],
             'donor_address' => ['nullable', 'string', 'max:300'],
             'donor_city' => ['nullable', 'string', 'max:80'],
-            'donor_pan' => ['nullable', 'string', 'max:20'],
+            'donor_pan' => ['nullable', 'string', 'regex:/^[A-Za-z]{5}[0-9]{4}[A-Za-z]$/'],
             'amount' => ['required', 'integer', 'min:1', 'max:10000000'],
             'cause' => ['required', 'string', 'max:180'],
             'payment_mode' => ['required', 'in:cash,cheque'],
@@ -85,7 +87,13 @@ class DonationManagementController extends Controller
         ]);
 
         $mailService->sendDonationReceiptEmail($donation);
-        Program::recordConfirmedDonationForCause($donation->cause, $donation->amount);
+        Program::recordConfirmedDonationForCause($donation->cause);
+        AuditLogService::record(
+            action: 'donation.cash_receipt_issued',
+            description: "Recorded {$donation->payment_mode} donation & issued receipt {$receiptNumber} (₹{$donation->amount})",
+            subject: $donation,
+            newValues: ['receipt_number' => $receiptNumber, 'amount' => $donation->amount, 'payment_mode' => $donation->payment_mode],
+        );
 
         return back()->with('success', "Cash Donation Receipt {$receiptNumber} issued successfully.");
     }
@@ -101,7 +109,7 @@ class DonationManagementController extends Controller
 
         $validated = $request->validate([
             'transaction_ref' => ['nullable', 'string', 'max:120'],
-            'donor_pan' => ['nullable', 'string', 'max:20'],
+            'donor_pan' => ['nullable', 'string', 'regex:/^[A-Za-z]{5}[0-9]{4}[A-Za-z]$/'],
         ]);
 
         $receiptNumber = Donation::generateReceiptNumber($donation->payment_mode);
@@ -116,9 +124,58 @@ class DonationManagementController extends Controller
         ]);
 
         $mailService->sendDonationReceiptEmail($donation);
-        Program::recordConfirmedDonationForCause($donation->cause, $donation->amount);
+        Program::recordConfirmedDonationForCause($donation->cause);
+        AuditLogService::record(
+            action: 'donation.receipt_issued',
+            description: "Verified & issued receipt {$receiptNumber} for donation #{$donation->id} (₹{$donation->amount})",
+            subject: $donation,
+            newValues: ['receipt_number' => $receiptNumber, 'amount' => $donation->amount],
+        );
 
         return back()->with('success', "Official Donation Receipt {$receiptNumber} issued and emailed.");
+    }
+
+    public function cancelDonation(
+        Request $request,
+        Donation $donation,
+        ActionMailService $mailService,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'status' => ['required', 'in:cancelled,refunded'],
+            'reason' => ['required', 'string', 'min:5', 'max:500'],
+            'refund_id' => ['nullable', 'string', 'max:100'],
+            'refund_amount' => ['nullable', 'integer', 'min:1', 'max:'.$donation->amount],
+        ]);
+
+        if (in_array($donation->status, ['cancelled', 'refunded'], true)) {
+            return back()->with('error', 'This donation is already cancelled or refunded.');
+        }
+
+        $oldStatus = $donation->status;
+        $donation->update([
+            'status' => $validated['status'],
+            'cancelled_at' => now(),
+            'cancelled_by' => $request->user()->id,
+            'cancellation_reason' => $validated['reason'],
+            'refund_id' => $validated['refund_id'] ?? $donation->refund_id,
+            'refund_amount' => $validated['status'] === 'refunded'
+                ? ($validated['refund_amount'] ?? $donation->amount)
+                : $donation->refund_amount,
+            'show_in_donor_list' => false,
+        ]);
+
+        Program::recordConfirmedDonationForCause($donation->cause);
+        $mailService->sendDonationCancelledEmail($donation);
+
+        AuditLogService::record(
+            action: "donation.{$validated['status']}",
+            description: 'Donation '.($donation->receipt_number ?: "#{$donation->id}")." marked {$validated['status']}: {$validated['reason']}",
+            subject: $donation,
+            oldValues: ['status' => $oldStatus],
+            newValues: ['status' => $validated['status'], 'reason' => $validated['reason'], 'refund_amount' => $donation->refund_amount],
+        );
+
+        return back()->with('success', 'Donation marked as '.ucfirst($validated['status']).' and logged in audit trail.');
     }
 
     public function toggleDonorListVisibility(Donation $donation): RedirectResponse

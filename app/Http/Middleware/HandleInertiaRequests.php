@@ -30,6 +30,7 @@ class HandleInertiaRequests extends Middleware
         if ($user && $user->isMember()) {
             $unreadNoticesCount = Notice::whereNotNull('published_at')
                 ->where('published_at', '<=', now())
+                ->whereIn('audience', ['all_members', 'public'])
                 ->where(function ($q) {
                     $q->whereNull('expires_at')->orWhere('expires_at', '>=', now());
                 })
@@ -51,7 +52,7 @@ class HandleInertiaRequests extends Middleware
                     'unread_notices_count' => $unreadNoticesCount,
                 ] : null,
             ],
-            'siteSettings' => fn () => SiteSetting::allGrouped(),
+            'siteSettings' => fn () => SiteSetting::publicSettings(),
             'programs' => fn () => $this->resolvePrograms(),
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),

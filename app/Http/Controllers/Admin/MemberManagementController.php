@@ -10,12 +10,15 @@ use App\Models\MembershipRenewal;
 use App\Models\SiteSetting;
 use App\Models\User;
 use App\Services\ActionMailService;
+use App\Services\AuditLogService;
 use App\Services\DocumentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -49,55 +52,69 @@ class MemberManagementController extends Controller
         $tempPassword = null;
         $user = User::where('email', $application->email)->first();
 
-        if (! $user) {
-            $tempPassword = Str::password(10, symbols: false);
-            $user = User::create([
-                'name' => $application->name,
-                'email' => $application->email,
-                'phone' => $application->phone,
-                'role' => 'member',
-                'is_active' => true,
-                'password' => Hash::make($tempPassword),
-            ]);
+        if ($user && $user->role !== 'member') {
+            return back()->with('error', 'This email address belongs to an administrator account and cannot be converted into a member profile.');
         }
 
         $issueIdCard = (bool) ($validated['issue_id_card'] ?? true);
 
-        $profile = MemberProfile::updateOrCreate(
-            ['user_id' => $user->id],
-            [
-                'membership_number' => $user->memberProfile?->membership_number ?? MemberProfile::generateMembershipNumber(),
-                'membership_tier' => $application->membership_tier,
-                'designation' => ($validated['designation'] ?? null) ?: $application->membership_tier,
-                'father_or_spouse_name' => $application->father_or_spouse_name,
-                'date_of_birth' => $application->date_of_birth,
-                'gender' => $application->gender,
-                'blood_group' => $application->blood_group,
-                'occupation' => $application->occupation,
-                'address' => $application->address,
-                'city' => $application->city,
-                'state' => $application->state,
-                'pincode' => $application->pincode,
-                'photo_path' => $application->photo_path,
-                'valid_from' => now()->toDateString(),
-                'valid_until' => $application->membership_tier === 'Life Member'
-                    ? now()->addYears(10)->toDateString()
-                    : now()->addYear()->toDateString(),
-                'id_card_status' => $issueIdCard ? 'issued' : 'pending',
-                'id_card_issued_at' => $issueIdCard ? now() : null,
-                'status' => 'active',
-            ]
-        );
+        [$user, $profile] = DB::transaction(function () use ($application, $validated, $request, $user, $issueIdCard, &$tempPassword): array {
+            if (! $user) {
+                $tempPassword = Str::password(12, symbols: false);
+                $user = User::create([
+                    'name' => $application->name,
+                    'email' => $application->email,
+                    'phone' => $application->phone,
+                    'role' => 'member',
+                    'is_active' => true,
+                    'password' => Hash::make($tempPassword),
+                ]);
+            }
 
-        $application->update([
-            'status' => 'approved',
-            'admin_remarks' => $validated['admin_remarks'] ?? 'Approved by Trust Admin.',
-            'reviewed_by' => $request->user()->id,
-            'reviewed_at' => now(),
-            'user_id' => $user->id,
-        ]);
+            $profile = MemberProfile::updateOrCreate(
+                ['user_id' => $user->id],
+                [
+                    'membership_number' => $user->memberProfile?->membership_number ?? MemberProfile::generateMembershipNumber(),
+                    'membership_tier' => $application->membership_tier,
+                    'designation' => ($validated['designation'] ?? null) ?: $application->membership_tier,
+                    'father_or_spouse_name' => $application->father_or_spouse_name,
+                    'date_of_birth' => $application->date_of_birth,
+                    'gender' => $application->gender,
+                    'blood_group' => $application->blood_group,
+                    'occupation' => $application->occupation,
+                    'address' => $application->address,
+                    'city' => $application->city,
+                    'state' => $application->state,
+                    'pincode' => $application->pincode,
+                    'photo_path' => $application->photo_path,
+                    'valid_from' => now()->toDateString(),
+                    'valid_until' => $application->membership_tier === 'Life Member'
+                        ? now()->addYears(10)->toDateString()
+                        : now()->addYear()->toDateString(),
+                    'id_card_status' => $issueIdCard ? 'issued' : 'pending',
+                    'id_card_issued_at' => $issueIdCard ? now() : null,
+                    'status' => 'active',
+                ]
+            );
+
+            $application->update([
+                'status' => 'approved',
+                'admin_remarks' => $validated['admin_remarks'] ?? 'Approved by Trust Admin.',
+                'reviewed_by' => $request->user()->id,
+                'reviewed_at' => now(),
+                'user_id' => $user->id,
+            ]);
+
+            return [$user, $profile];
+        });
 
         $mailService->sendMembershipApprovedEmail($user, $profile, $tempPassword);
+        AuditLogService::record(
+            action: 'membership.approved',
+            description: "Approved application #{$application->id} for {$application->name} ({$profile->membership_number})",
+            subject: $profile,
+            newValues: ['membership_number' => $profile->membership_number, 'tier' => $profile->membership_tier],
+        );
 
         return back()->with(
             'success',
@@ -105,8 +122,11 @@ class MemberManagementController extends Controller
         );
     }
 
-    public function rejectApplication(Request $request, MembershipApplication $application): RedirectResponse
-    {
+    public function rejectApplication(
+        Request $request,
+        MembershipApplication $application,
+        ActionMailService $mailService,
+    ): RedirectResponse {
         $validated = $request->validate([
             'admin_remarks' => ['nullable', 'string', 'max:500'],
         ]);
@@ -118,7 +138,15 @@ class MemberManagementController extends Controller
             'reviewed_at' => now(),
         ]);
 
-        return back()->with('success', "Application #{$application->id} marked as rejected.");
+        $mailService->sendMembershipRejectedEmail($application);
+        AuditLogService::record(
+            action: 'membership.rejected',
+            description: "Rejected application #{$application->id} ({$application->email})",
+            subject: $application,
+            newValues: ['admin_remarks' => $application->admin_remarks],
+        );
+
+        return back()->with('success', "Application #{$application->id} marked as rejected and applicant notified.");
     }
 
     public function members(): Response
@@ -249,7 +277,7 @@ class MemberManagementController extends Controller
     public function storeAppointmentLetter(Request $request, ActionMailService $mailService): RedirectResponse
     {
         $validated = $request->validate([
-            'user_id' => ['required', 'exists:users,id'],
+            'user_id' => ['required', Rule::exists('users', 'id')->where('role', 'member')],
             'role_title' => ['required', 'string', 'max:120'],
             'department' => ['nullable', 'string', 'max:120'],
             'effective_date' => ['required', 'date'],
@@ -266,15 +294,34 @@ class MemberManagementController extends Controller
         ]);
 
         $mailService->sendAppointmentLetterEmail($letter);
+        AuditLogService::record(
+            action: 'appointment_letter.issued',
+            description: "Issued appointment letter {$letter->letter_number} ({$letter->role_title})",
+            subject: $letter,
+            newValues: ['letter_number' => $letter->letter_number, 'user_id' => $letter->user_id],
+        );
 
         return back()->with('success', "Appointment Letter {$letter->letter_number} issued and emailed.");
     }
 
-    public function toggleAppointmentLetter(AppointmentLetter $letter): RedirectResponse
+    public function toggleAppointmentLetter(Request $request, AppointmentLetter $letter): RedirectResponse
     {
+        $nextStatus = $letter->status === 'active' ? 'revoked' : 'active';
+        $reason = $request->string('reason')->trim()->toString() ?: null;
+
         $letter->update([
-            'status' => $letter->status === 'active' ? 'revoked' : 'active',
+            'status' => $nextStatus,
+            'revoked_at' => $nextStatus === 'revoked' ? now() : null,
+            'revoked_by' => $nextStatus === 'revoked' ? $request->user()->id : null,
+            'revocation_reason' => $nextStatus === 'revoked' ? $reason : null,
         ]);
+
+        AuditLogService::record(
+            action: "appointment_letter.{$nextStatus}",
+            description: "Appointment letter {$letter->letter_number} marked {$nextStatus}",
+            subject: $letter,
+            newValues: ['status' => $nextStatus, 'reason' => $reason],
+        );
 
         return back()->with('success', "Appointment Letter {$letter->letter_number} updated.");
     }

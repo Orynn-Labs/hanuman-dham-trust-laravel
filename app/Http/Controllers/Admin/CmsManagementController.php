@@ -12,6 +12,7 @@ use App\Models\SiteSetting;
 use App\Models\TeamMember;
 use App\Models\Testimonial;
 use App\Models\Video;
+use App\Services\AuditLogService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -571,11 +572,28 @@ class CmsManagementController extends Controller
         }
 
         if ($request->has('social_links')) {
-            SiteSetting::setJson('social_links', $request->input('social_links', []));
+            $social = $request->validate([
+                'social_links' => ['required', 'array'],
+                'social_links.facebook' => ['nullable', 'url:http,https', 'max:255'],
+                'social_links.instagram' => ['nullable', 'url:http,https', 'max:255'],
+                'social_links.youtube' => ['nullable', 'url:http,https', 'max:255'],
+                'social_links.whatsapp' => ['nullable', 'url:http,https', 'max:255'],
+                'social_links.x' => ['nullable', 'url:http,https', 'max:255'],
+            ])['social_links'];
+            SiteSetting::setJson('social_links', $social);
+            AuditLogService::record('settings.social_links_updated', 'Updated social media links');
         }
 
         if ($request->has('map_location')) {
-            SiteSetting::setJson('map_location', $request->input('map_location', []));
+            $map = $request->validate([
+                'map_location' => ['required', 'array'],
+                'map_location.label' => ['nullable', 'string', 'max:200'],
+                'map_location.landmark' => ['nullable', 'string', 'max:255'],
+                'map_location.embed_url' => ['nullable', 'url:http,https', 'max:600'],
+                'map_location.directions_url' => ['nullable', 'url:http,https', 'max:600'],
+            ])['map_location'];
+            SiteSetting::setJson('map_location', $map);
+            AuditLogService::record('settings.map_location_updated', 'Updated Google Maps location settings');
         }
 
         if ($request->has('donation_settings') || $request->hasFile('upi_qr_file')) {
@@ -588,30 +606,44 @@ class CmsManagementController extends Controller
                 'donation_settings.account_number' => ['nullable', 'string', 'max:80'],
                 'donation_settings.ifsc_code' => ['nullable', 'string', 'max:40'],
                 'donation_settings.admin_notification_email' => ['nullable', 'email', 'max:160'],
-                'upi_qr_file' => ['nullable', 'image', 'max:4096'],
+                'upi_qr_file' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             ]);
 
             $existing = SiteSetting::getJson('donation_settings');
             $incoming = $request->input('donation_settings', []);
-            $merged = is_array($incoming) ? array_merge($existing, $incoming) : $existing;
+            $merged = is_array($incoming) ? array_merge($existing, array_intersect_key($incoming, $existing)) : $existing;
             $previousQrPath = (string) ($existing['upi_qr_path'] ?? '');
 
             if ($request->hasFile('upi_qr_file')) {
                 $merged['upi_qr_path'] = '/storage/'.$request->file('upi_qr_file')->store('donations', 'public');
             } else {
-                $merged['upi_qr_path'] = trim((string) ($merged['upi_qr_path'] ?? ''));
+                $candidateQr = trim((string) ($merged['upi_qr_path'] ?? ''));
+                $merged['upi_qr_path'] = ($candidateQr === '' || (str_starts_with($candidateQr, '/storage/donations/') && ! str_contains($candidateQr, '..')))
+                    ? $candidateQr
+                    : $previousQrPath;
             }
 
             if (
                 $previousQrPath !== ''
                 && $previousQrPath !== $merged['upi_qr_path']
                 && str_starts_with($previousQrPath, '/storage/donations/')
+                && ! str_contains($previousQrPath, '..')
             ) {
+                $donationsBase = realpath(Storage::disk('public')->path('donations'));
                 $oldRelative = ltrim(substr($previousQrPath, strlen('/storage/')), '/');
-                Storage::disk('public')->delete($oldRelative);
+                $resolvedOld = realpath(Storage::disk('public')->path($oldRelative));
+                if ($donationsBase && $resolvedOld && str_starts_with($resolvedOld, $donationsBase.DIRECTORY_SEPARATOR)) {
+                    Storage::disk('public')->delete($oldRelative);
+                }
             }
 
             SiteSetting::setJson('donation_settings', $merged);
+            AuditLogService::record(
+                action: 'settings.donation_updated',
+                description: 'Updated donation bank/UPI settings',
+                oldValues: $existing,
+                newValues: $merged,
+            );
         }
 
         if ($request->has('legal_policies')) {
@@ -654,11 +686,13 @@ class CmsManagementController extends Controller
             'schedule' => ['nullable', 'string', 'max:255'],
             'beneficiaries' => ['nullable', 'string', 'max:255'],
             'suggested_seva_inr' => ['required', 'integer', 'min:1'],
+            'goal_amount' => ['nullable', 'integer', 'min:0'],
+            'raised_amount' => ['nullable', 'integer', 'min:0'],
             'highlights' => ['nullable', 'array'],
             'icon_name' => ['required', 'in:flame,utensils,heart,book,stethoscope,sparkles'],
             'image_alt' => ['nullable', 'string', 'max:255'],
             'sort_order' => ['nullable', 'integer', 'min:0'],
-            'image' => ['nullable', 'image', 'max:4096'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ]);
 
         $imagePath = '/images/program-nitya-pooja.jpg';
@@ -679,6 +713,8 @@ class CmsManagementController extends Controller
             'schedule' => $validated['schedule'] ?? null,
             'beneficiaries' => $validated['beneficiaries'] ?? null,
             'suggested_seva_inr' => $validated['suggested_seva_inr'],
+            'goal_amount' => isset($validated['goal_amount']) && (int) $validated['goal_amount'] > 0 ? (int) $validated['goal_amount'] : null,
+            'raised_amount' => isset($validated['raised_amount']) ? (int) $validated['raised_amount'] : 0,
             'highlights' => array_values(array_filter($validated['highlights'] ?? [])),
             'icon_name' => $validated['icon_name'],
             'image_path' => $imagePath,
@@ -701,12 +737,14 @@ class CmsManagementController extends Controller
             'schedule' => ['nullable', 'string', 'max:255'],
             'beneficiaries' => ['nullable', 'string', 'max:255'],
             'suggested_seva_inr' => ['required', 'integer', 'min:1'],
+            'goal_amount' => ['nullable', 'integer', 'min:0'],
+            'raised_amount' => ['nullable', 'integer', 'min:0'],
             'highlights' => ['nullable', 'array'],
             'icon_name' => ['required', 'in:flame,utensils,heart,book,stethoscope,sparkles'],
             'image_alt' => ['nullable', 'string', 'max:255'],
             'sort_order' => ['nullable', 'integer', 'min:0'],
             'is_published' => ['nullable'],
-            'image' => ['nullable', 'image', 'max:4096'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ]);
 
         $imagePath = $program->image_path;
@@ -723,6 +761,12 @@ class CmsManagementController extends Controller
             'schedule' => $validated['schedule'] ?? null,
             'beneficiaries' => $validated['beneficiaries'] ?? null,
             'suggested_seva_inr' => $validated['suggested_seva_inr'],
+            'goal_amount' => array_key_exists('goal_amount', $validated) && (int) ($validated['goal_amount'] ?? 0) > 0
+                ? (int) $validated['goal_amount']
+                : $program->goal_amount,
+            'raised_amount' => array_key_exists('raised_amount', $validated) && $validated['raised_amount'] !== null
+                ? (int) $validated['raised_amount']
+                : $program->raised_amount,
             'highlights' => array_values(array_filter($validated['highlights'] ?? [])),
             'icon_name' => $validated['icon_name'],
             'image_path' => $imagePath,

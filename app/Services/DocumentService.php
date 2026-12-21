@@ -6,6 +6,7 @@ use App\Models\AppointmentLetter;
 use App\Models\Certificate;
 use App\Models\Donation;
 use App\Models\MemberProfile;
+use App\Models\SiteSetting;
 use App\Support\TrustCatalog;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Barryvdh\DomPDF\PDF as DomPdfInstance;
@@ -28,27 +29,34 @@ class DocumentService
 
     public function resolveLocalImageDataUri(?string $path, string $fallback = '/images/trust-logo.jpg'): string
     {
-        $candidate = $path ?: $fallback;
+        $candidate = str_replace("\0", '', (string) ($path ?: $fallback));
+        $storageBase = realpath(storage_path('app/public'));
+        $publicBase = realpath(public_path());
 
         $filePath = null;
-        if (str_starts_with($candidate, '/storage/')) {
-            $rel = substr($candidate, strlen('/storage/'));
-            $storageCandidate = storage_path('app/public/'.$rel);
-            if (is_file($storageCandidate)) {
-                $filePath = $storageCandidate;
+        if (str_starts_with($candidate, '/storage/') && $storageBase) {
+            $rel = ltrim(substr($candidate, strlen('/storage/')), '/');
+            $resolved = realpath($storageBase.DIRECTORY_SEPARATOR.$rel);
+            if ($resolved && is_file($resolved) && str_starts_with($resolved, $storageBase.DIRECTORY_SEPARATOR)) {
+                $filePath = $resolved;
             }
-        } elseif (str_starts_with($candidate, '/')) {
-            $publicCandidate = public_path(ltrim($candidate, '/'));
-            if (is_file($publicCandidate)) {
-                $filePath = $publicCandidate;
+        } elseif (str_starts_with($candidate, '/') && $publicBase) {
+            $resolved = realpath($publicBase.DIRECTORY_SEPARATOR.ltrim($candidate, '/'));
+            if ($resolved && is_file($resolved) && str_starts_with($resolved, $publicBase.DIRECTORY_SEPARATOR)) {
+                $filePath = $resolved;
             }
-        } elseif (is_file(storage_path('app/public/'.$candidate))) {
-            $filePath = storage_path('app/public/'.$candidate);
+        } elseif ($storageBase) {
+            $resolved = realpath($storageBase.DIRECTORY_SEPARATOR.ltrim($candidate, '/'));
+            if ($resolved && is_file($resolved) && str_starts_with($resolved, $storageBase.DIRECTORY_SEPARATOR)) {
+                $filePath = $resolved;
+            }
         }
 
-        if (! $filePath) {
-            $fallbackPath = public_path(ltrim($fallback, '/'));
-            $filePath = is_file($fallbackPath) ? $fallbackPath : null;
+        if (! $filePath && $publicBase) {
+            $fallbackResolved = realpath($publicBase.DIRECTORY_SEPARATOR.ltrim($fallback, '/'));
+            $filePath = ($fallbackResolved && is_file($fallbackResolved) && str_starts_with($fallbackResolved, $publicBase.DIRECTORY_SEPARATOR))
+                ? $fallbackResolved
+                : null;
         }
 
         if (! $filePath) {
@@ -61,10 +69,32 @@ class DocumentService
         return "data:{$mime};base64,{$data}";
     }
 
+    /**
+     * @return array{trustName: string, trustAddress: string, trustEmail: string, pan: string, reg332Urn: string, reg354Urn: string, reg354Din: string, validityPeriod: string}
+     */
+    private function trustMeta(): array
+    {
+        $identity = SiteSetting::getJson('trust_identity');
+        $legal = SiteSetting::getJson('transparency_legal');
+        $regs = $legal['registrations'] ?? [];
+
+        return [
+            'trustName' => (string) ($identity['name'] ?? TrustCatalog::TRUST_NAME),
+            'trustAddress' => (string) ($identity['address_full'] ?? TrustCatalog::ADDRESS_FULL),
+            'trustEmail' => (string) ($identity['email'] ?? 'seva@hanumandhamtrust.org'),
+            'pan' => (string) ($legal['pan'] ?? 'ABOTS1600B'),
+            'reg332Urn' => (string) ($regs[0]['urn'] ?? 'ABOTS1600BE20261'),
+            'reg354Urn' => (string) ($regs[1]['urn'] ?? 'ABOTS1600BF20261'),
+            'reg354Din' => (string) ($regs[1]['din'] ?? 'ABOTS1600BF2026102'),
+            'validityPeriod' => (string) ($legal['validity_period'] ?? 'TY 2026-27 to TY 2028-29'),
+        ];
+    }
+
     public function idCardPdf(MemberProfile $profile): DomPdfInstance
     {
         $profile->loadMissing('user');
         $verifyUrl = route('verify.member', ['membershipNumber' => $profile->membership_number]);
+        $meta = $this->trustMeta();
 
         return Pdf::loadView('documents.id-card', [
             'profile' => $profile,
@@ -73,28 +103,33 @@ class DocumentService
             'photoDataUri' => $this->resolveLocalImageDataUri($profile->photo_path, '/images/trust-logo.jpg'),
             'qrDataUri' => $this->makeQrDataUri($verifyUrl),
             'verifyUrl' => $verifyUrl,
-            'trustName' => TrustCatalog::TRUST_NAME,
-            'trustAddress' => TrustCatalog::ADDRESS_FULL,
+            'trustName' => $meta['trustName'],
+            'trustAddress' => $meta['trustAddress'],
+            'trustMeta' => $meta,
         ])->setPaper('a4', 'portrait');
     }
 
     public function appointmentLetterPdf(AppointmentLetter $letter): DomPdfInstance
     {
         $letter->loadMissing(['user.memberProfile', 'issuer']);
+        $meta = $this->trustMeta();
 
         return Pdf::loadView('documents.appointment-letter', [
             'letter' => $letter,
             'user' => $letter->user,
             'profile' => $letter->user?->memberProfile,
             'logoDataUri' => $this->resolveLocalImageDataUri('/images/trust-logo.jpg'),
-            'trustName' => TrustCatalog::TRUST_NAME,
-            'trustAddress' => TrustCatalog::ADDRESS_FULL,
+            'trustName' => $meta['trustName'],
+            'trustAddress' => $meta['trustAddress'],
+            'trustMeta' => $meta,
         ])->setPaper('a4', 'portrait');
     }
 
     public function donationReceiptPdf(Donation $donation): DomPdfInstance
     {
+        $donation->loadMissing('issuer');
         $verifyUrl = route('verify.receipt', ['receiptNumber' => $donation->receipt_number]);
+        $meta = $this->trustMeta();
 
         return Pdf::loadView('documents.donation-receipt', [
             'donation' => $donation,
@@ -102,22 +137,25 @@ class DocumentService
             'logoDataUri' => $this->resolveLocalImageDataUri('/images/trust-logo.jpg'),
             'qrDataUri' => $this->makeQrDataUri($verifyUrl),
             'verifyUrl' => $verifyUrl,
-            'trustName' => TrustCatalog::TRUST_NAME,
-            'trustAddress' => TrustCatalog::ADDRESS_FULL,
+            'trustName' => $meta['trustName'],
+            'trustAddress' => $meta['trustAddress'],
+            'trustMeta' => $meta,
         ])->setPaper('a4', 'portrait');
     }
 
     public function certificatePdf(Certificate $certificate): DomPdfInstance
     {
         $verifyUrl = route('verify.certificate', ['certificateNumber' => $certificate->certificate_number]);
+        $meta = $this->trustMeta();
 
         return Pdf::loadView('documents.certificate', [
             'certificate' => $certificate,
             'logoDataUri' => $this->resolveLocalImageDataUri('/images/trust-logo.jpg'),
             'qrDataUri' => $this->makeQrDataUri($verifyUrl),
             'verifyUrl' => $verifyUrl,
-            'trustName' => TrustCatalog::TRUST_NAME,
-            'trustAddress' => TrustCatalog::ADDRESS_FULL,
+            'trustName' => $meta['trustName'],
+            'trustAddress' => $meta['trustAddress'],
+            'trustMeta' => $meta,
         ])->setPaper('a4', 'landscape');
     }
 

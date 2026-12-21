@@ -7,13 +7,11 @@ use App\Models\Donation;
 use App\Models\Program;
 use App\Models\SiteSetting;
 use App\Models\User;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -70,13 +68,6 @@ class RazorpayDonationTest extends TestCase
         Mail::fake();
         $this->configureRazorpay();
 
-        if (! Schema::hasColumn('programs', 'goal_amount')) {
-            Schema::table('programs', function (Blueprint $table) {
-                $table->unsignedInteger('goal_amount')->nullable();
-                $table->unsignedInteger('raised_amount')->default(0);
-            });
-        }
-
         $program = Program::create([
             'slug' => 'annadan-test',
             'title' => 'Annadan & Mangalwar Bhandara Seva',
@@ -84,7 +75,7 @@ class RazorpayDonationTest extends TestCase
             'short_description' => 'Annadan seva test',
             'suggested_seva_inr' => 2500,
             'goal_amount' => 50000,
-            'raised_amount' => 1000,
+            'raised_amount' => 0,
             'is_published' => true,
         ]);
 
@@ -162,7 +153,7 @@ class RazorpayDonationTest extends TestCase
         $this->assertSame('captured', $donation->gateway_status);
         $this->assertSame('upi', $donation->gateway_method);
         $this->assertNotNull($donation->payment_verified_at);
-        $this->assertSame(3500, $program->fresh()->raised_amount);
+        $this->assertSame(2500, $program->fresh()->raised_amount);
 
         Mail::assertSent(TrustActionMail::class, 1);
 
@@ -175,7 +166,7 @@ class RazorpayDonationTest extends TestCase
         ])->assertOk()
             ->assertJson(['receipt_number' => $receiptNumber]);
 
-        $this->assertSame(3500, $program->fresh()->raised_amount);
+        $this->assertSame(2500, $program->fresh()->raised_amount);
         Mail::assertSent(TrustActionMail::class, 1);
     }
 

@@ -26,6 +26,12 @@ class DatabaseSeeder extends Seeder
 
     public function run(): void
     {
+        if (app()->isProduction()) {
+            $this->command?->warn('Skipping demo credentials & sample seed data in production environment.');
+
+            return;
+        }
+
         $admin = User::firstOrCreate(
             ['email' => 'admin@hanumandhamtrust.org'],
             [
@@ -293,7 +299,6 @@ class DatabaseSeeder extends Seeder
             ]);
         }
 
-
         if (Event::count() === 0) {
             Event::insert([
                 [
@@ -346,7 +351,6 @@ class DatabaseSeeder extends Seeder
                 ],
             ]);
         }
-
 
         if (Activity::count() === 0) {
             Activity::insert([
@@ -412,23 +416,6 @@ class DatabaseSeeder extends Seeder
                 ],
             ]);
         }
-
-        Activity::firstOrCreate(
-            ['slug' => 'free-health-screening-medicine-seva-camp'],
-            [
-                'title' => 'Free Health Screening & Medicine Seva Camp',
-                'category' => 'Health Camp',
-                'summary' => 'Conducted blood pressure, blood sugar, and general physician consultations with free essential medicines for 180 seniors.',
-                'body' => 'Volunteer doctors and Mandir seva coordinators hosted a morning health camp at Madhinath, Bareilly providing free vitals screening, consultations, and essential medicines.',
-                'activity_date' => now()->subDays(24)->toDateString(),
-                'location' => 'Mandir Seva Kendra, Madhinath, Bareilly',
-                'image_path' => '/images/about-dham-courtyard.jpg',
-                'beneficiaries_count' => 180,
-                'is_featured' => false,
-                'is_published' => true,
-            ]
-        );
-
 
         Activity::firstOrCreate(
             ['slug' => 'free-health-screening-medicine-seva-camp'],
@@ -523,7 +510,6 @@ class DatabaseSeeder extends Seeder
             ]);
         }
 
-
         if (Video::count() === 0) {
             Video::insert([
                 [
@@ -554,7 +540,6 @@ class DatabaseSeeder extends Seeder
                 ],
             ]);
         }
-
 
         if (Testimonial::count() === 0) {
             Testimonial::insert([
@@ -594,7 +579,6 @@ class DatabaseSeeder extends Seeder
             ]);
         }
 
-
         if (Notice::count() === 0) {
             Notice::create([
                 'title' => 'Executive & Seva Volunteers Monthly Coordination Meeting',
@@ -618,7 +602,6 @@ class DatabaseSeeder extends Seeder
                 'created_by' => $admin->id,
             ]);
         }
-
 
         if (Donation::count() === 0) {
             Donation::create([

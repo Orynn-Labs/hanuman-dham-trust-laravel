@@ -80,6 +80,7 @@ export function PortalLayout({ children, portal, title }: PortalLayoutProps) {
     { href: "/admin/appointment-letters", label: "Appointment Letters", icon: FileBadge2 },
     { href: "/admin/certificates", label: "Certificates", icon: Award },
     { href: "/admin/donations", label: "Donations & Cash Receipts", icon: HeartHandshake },
+    { href: "/admin/reports", label: "Financial Reports", icon: FileText },
     { href: "/admin/notices", label: "Notice System", icon: Bell },
     { href: "/admin/events", label: "Upcoming Events", icon: Calendar },
     { href: "/admin/activities", label: "Latest & Recent Activities", icon: Activity },
@@ -93,6 +94,7 @@ export function PortalLayout({ children, portal, title }: PortalLayoutProps) {
     { href: "/admin/inquiries", label: "Contact Inquiries", icon: MessageSquare },
     { href: "/admin/grievances", label: "Complaints & Grievances", icon: MessageSquareWarning },
     { href: "/admin/email-logs", label: "Email Action Logs", icon: Mail },
+    { href: "/admin/audit-logs", label: "Audit Logs", icon: ShieldCheck },
   ];
 
   const links = portal === "admin" ? adminLinks : memberLinks;

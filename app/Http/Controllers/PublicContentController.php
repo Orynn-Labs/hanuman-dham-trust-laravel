@@ -5,9 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\Activity;
 use App\Models\Donation;
 use App\Models\Event;
+use App\Models\EventRegistration;
 use App\Models\GalleryItem;
 use App\Models\PressNote;
 use App\Models\Video;
+use App\Services\ActionMailService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
@@ -65,18 +68,73 @@ class PublicContentController extends Controller
     public function events(): Response
     {
         $upcomingEvents = Event::where('status', 'upcoming')
+            ->whereDate('event_date', '>=', today())
             ->orderBy('event_date')
             ->get();
 
-        $pastEvents = Event::where('status', '!=', 'upcoming')
+        $pastEvents = Event::where(function ($q) {
+            $q->where('status', '!=', 'upcoming')
+                ->orWhereDate('event_date', '<', today());
+        })
             ->orderByDesc('event_date')
-            ->take(12)
+            ->take(24)
             ->get();
 
         return Inertia::render('Events/Index', [
             'upcomingEvents' => $upcomingEvents,
             'pastEvents' => $pastEvents,
         ]);
+    }
+
+    public function eventDetail(string $slug): Response
+    {
+        $event = Event::where('slug', $slug)->firstOrFail();
+        $registeredGuests = (int) EventRegistration::where('event_id', $event->id)
+            ->where('status', 'registered')
+            ->sum('guests_count');
+
+        return Inertia::render('Events/Show', [
+            'event' => $event,
+            'registeredGuests' => $registeredGuests,
+        ]);
+    }
+
+    public function registerForEvent(Request $request, Event $event, ActionMailService $mailService): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'min:2', 'max:120'],
+            'email' => ['required', 'email', 'max:160'],
+            'phone' => ['nullable', 'string', 'max:40'],
+            'guests_count' => ['required', 'integer', 'min:1', 'max:20'],
+            'notes' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        if ($event->status !== 'upcoming' || ($event->event_date && $event->event_date->lt(today()))) {
+            return back()->with('error', 'Registration is closed for this event.');
+        }
+
+        $existing = EventRegistration::where('event_id', $event->id)
+            ->where('email', mb_strtolower(trim($validated['email'])))
+            ->first();
+
+        if ($existing) {
+            return back()->with('info', 'You are already registered for this event.');
+        }
+
+        $registration = EventRegistration::create([
+            'event_id' => $event->id,
+            'user_id' => $request->user()?->id,
+            'name' => trim($validated['name']),
+            'email' => mb_strtolower(trim($validated['email'])),
+            'phone' => $validated['phone'] ?? null,
+            'guests_count' => $validated['guests_count'],
+            'notes' => $validated['notes'] ?? null,
+            'status' => 'registered',
+        ]);
+
+        $mailService->sendEventRegistrationEmail($event, $registration);
+
+        return back()->with('success', "Thank you {$registration->name}! Your RSVP for {$event->title} is confirmed.");
     }
 
     public function gallery(Request $request): Response
@@ -204,14 +262,23 @@ class PublicContentController extends Controller
     {
         abort_if(! $pressNote->is_published || ! $pressNote->attachment_path, 404);
 
-        $relativePath = ltrim(str_replace('/storage/', '', $pressNote->attachment_path), '/');
-        abort_if(! Storage::disk('public')->exists($relativePath), 404);
+        $rawPath = str_replace("\0", '', (string) $pressNote->attachment_path);
+        $relativePath = ltrim(str_replace('/storage/', '', $rawPath), '/');
+        $storageBase = realpath(Storage::disk('public')->path(''));
+        $fullPath = realpath(Storage::disk('public')->path($relativePath));
 
-        $fullPath = Storage::disk('public')->path($relativePath);
+        abort_if(
+            ! $storageBase
+            || ! $fullPath
+            || ! is_file($fullPath)
+            || ! str_starts_with($fullPath, $storageBase.DIRECTORY_SEPARATOR),
+            404
+        );
+
         if ($request->boolean('preview')) {
             return response()->file($fullPath);
         }
 
-        return response()->download($fullPath, basename($relativePath));
+        return response()->download($fullPath, basename($fullPath));
     }
 }
