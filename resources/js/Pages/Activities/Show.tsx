@@ -13,11 +13,11 @@ export default function ActivityShow({
   activity,
   recentActivities,
 }: ActivityShowProps) {
-  const { t, locale } = useTranslation();
+  const { t, pick, locale } = useTranslation();
   const dateLocale = locale === "hi" ? "hi-IN" : "en-IN";
   return (
     <AppLayout>
-      <Head title={activity.title} />
+      <Head title={pick(activity.title, activity.title_hi)} />
 
       <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8 space-y-10">
         <Link
@@ -52,7 +52,7 @@ export default function ActivityShow({
               {activity.location && (
                 <span className="inline-flex items-center gap-1 text-muted">
                   <MapPin className="h-3.5 w-3.5 text-primary" />
-                  {activity.location}
+                  {pick(activity.location, activity.location_hi)}
                 </span>
               )}
               {activity.beneficiaries_count ? (
@@ -64,16 +64,16 @@ export default function ActivityShow({
             </div>
 
             <h1 className="font-serif text-3xl sm:text-4xl font-bold text-maroon leading-tight">
-              {activity.title}
+              {pick(activity.title, activity.title_hi)}
             </h1>
 
             <p className="text-base font-medium text-foreground/90 leading-relaxed">
-              {activity.summary}
+              {pick(activity.summary, activity.summary_hi)}
             </p>
 
-            {activity.body && (
+            {(activity.body || activity.body_hi) && (
               <div className="pt-4 border-t border-border text-sm sm:text-base text-muted leading-relaxed whitespace-pre-line">
-                {activity.body}
+                {pick(activity.body, activity.body_hi)}
               </div>
             )}
           </div>
@@ -95,7 +95,7 @@ export default function ActivityShow({
                     {item.category}
                   </span>
                   <h3 className="mt-1 font-serif text-base font-bold text-maroon">
-                    {item.title}
+                    {pick(item.title, item.title_hi)}
                   </h3>
                   <p className="mt-1.5 text-xs text-muted line-clamp-2">
                     {item.summary}

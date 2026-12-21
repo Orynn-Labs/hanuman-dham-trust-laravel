@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
 import { BaseForm } from "@/Components/BaseForm";
+import { HindiFieldsSection } from "@/Components/HindiFieldsSection";
 import { deepEqual, validators } from "@/hooks/useValidatedForm";
 import { useTranslation } from "@/i18n/useTranslation";
 import type { SiteSettingsMap } from "@/types/trust";
@@ -851,6 +852,57 @@ export default function AdminContentSettings({
                     className="rounded-xl border border-border px-3.5 py-2 text-sm"
                   />
                 </div>
+                <HindiFieldsSection>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <input
+                      type="text"
+                      placeholder={t("Hindi Kicker")}
+                      value={aboutNgo.kicker_hi || ""}
+                      onChange={(e) =>
+                        setAboutNgo({ ...aboutNgo, kicker_hi: e.target.value })
+                      }
+                      className="rounded-xl border border-border bg-white px-3.5 py-2 text-sm"
+                    />
+                    <input
+                      type="text"
+                      placeholder={t("Hindi Headline")}
+                      value={aboutNgo.headline_hi || ""}
+                      onChange={(e) =>
+                        setAboutNgo({ ...aboutNgo, headline_hi: e.target.value })
+                      }
+                      className="rounded-xl border border-border bg-white px-3.5 py-2 text-sm"
+                    />
+                  </div>
+                  <textarea
+                    rows={3}
+                    placeholder={t("Hindi Intro")}
+                    value={aboutNgo.intro_hi || ""}
+                    onChange={(e) =>
+                      setAboutNgo({ ...aboutNgo, intro_hi: e.target.value })
+                    }
+                    className="w-full rounded-xl border border-border bg-white px-3.5 py-2 text-sm"
+                  />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <textarea
+                      rows={2}
+                      placeholder={t("Hindi Mission")}
+                      value={aboutNgo.mission_hi || ""}
+                      onChange={(e) =>
+                        setAboutNgo({ ...aboutNgo, mission_hi: e.target.value })
+                      }
+                      className="rounded-xl border border-border bg-white px-3.5 py-2 text-sm"
+                    />
+                    <textarea
+                      rows={2}
+                      placeholder={t("Hindi Vision")}
+                      value={aboutNgo.vision_hi || ""}
+                      onChange={(e) =>
+                        setAboutNgo({ ...aboutNgo, vision_hi: e.target.value })
+                      }
+                      className="rounded-xl border border-border bg-white px-3.5 py-2 text-sm"
+                    />
+                  </div>
+                </HindiFieldsSection>
               </div>
 
               {/* Guiding Pillars */}
@@ -1007,6 +1059,58 @@ export default function AdminContentSettings({
                   }
                   className="w-full rounded-xl border border-border px-3.5 py-2 text-sm"
                 />
+                <HindiFieldsSection>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <input
+                      type="text"
+                      placeholder={t("Hindi Name")}
+                      value={presidentMessage.name_hi || ""}
+                      onChange={(e) =>
+                        setPresidentMessage({
+                          ...presidentMessage,
+                          name_hi: e.target.value,
+                        })
+                      }
+                      className="rounded-xl border border-border bg-white px-3.5 py-2 text-sm"
+                    />
+                    <input
+                      type="text"
+                      placeholder={t("Hindi Designation")}
+                      value={presidentMessage.title_hi || ""}
+                      onChange={(e) =>
+                        setPresidentMessage({
+                          ...presidentMessage,
+                          title_hi: e.target.value,
+                        })
+                      }
+                      className="rounded-xl border border-border bg-white px-3.5 py-2 text-sm"
+                    />
+                  </div>
+                  <input
+                    type="text"
+                    placeholder={t("Hindi Headline")}
+                    value={presidentMessage.headline_hi || ""}
+                    onChange={(e) =>
+                      setPresidentMessage({
+                        ...presidentMessage,
+                        headline_hi: e.target.value,
+                      })
+                    }
+                    className="w-full rounded-xl border border-border bg-white px-3.5 py-2 text-sm"
+                  />
+                  <textarea
+                    rows={3}
+                    placeholder={t("Hindi Message")}
+                    value={presidentMessage.message_hi || ""}
+                    onChange={(e) =>
+                      setPresidentMessage({
+                        ...presidentMessage,
+                        message_hi: e.target.value,
+                      })
+                    }
+                    className="w-full rounded-xl border border-border bg-white px-3.5 py-2 text-sm"
+                  />
+                </HindiFieldsSection>
               </div>
 
               {/* Objectives */}
@@ -1069,6 +1173,28 @@ export default function AdminContentSettings({
                         <Trash2 className="h-4 w-4" />
                       </button>
                     )}
+                    <input
+                      type="text"
+                      placeholder={t("Hindi Title")}
+                      value={obj.title_hi || ""}
+                      onChange={(e) => {
+                        const next = [...objectives];
+                        next[idx] = { ...obj, title_hi: e.target.value };
+                        setObjectives(next);
+                      }}
+                      className="sm:col-span-4 rounded-xl border border-border bg-white px-3 py-2 text-xs"
+                    />
+                    <input
+                      type="text"
+                      placeholder={t("Hindi Description")}
+                      value={obj.description_hi || ""}
+                      onChange={(e) => {
+                        const next = [...objectives];
+                        next[idx] = { ...obj, description_hi: e.target.value };
+                        setObjectives(next);
+                      }}
+                      className="sm:col-span-7 rounded-xl border border-border bg-white px-3 py-2 text-xs"
+                    />
                   </div>
                 ))}
               </div>

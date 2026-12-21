@@ -18,7 +18,7 @@ export default function ActivitiesIndex({
   selectedCategory,
 }: ActivitiesIndexProps) {
   const { props } = usePage<SharedPageProps>();
-  const { t, locale } = useTranslation();
+  const { t, pick, locale } = useTranslation();
   const copy = props.siteSettings?.pages_copy?.activities;
   const dateLocale = locale === "hi" ? "hi-IN" : "en-IN";
   const filterCategory = (cat: string) => {
@@ -76,10 +76,10 @@ export default function ActivitiesIndex({
                   </span>
                 </div>
                 <h2 className="mt-3 font-serif text-2xl sm:text-3xl font-bold text-maroon">
-                  {latestActivity.title}
+                  {pick(latestActivity.title, latestActivity.title_hi)}
                 </h2>
                 <p className="mt-3 text-sm sm:text-base text-muted leading-relaxed">
-                  {latestActivity.summary}
+                  {pick(latestActivity.summary, latestActivity.summary_hi)}
                 </p>
               </div>
               <div className="mt-6 pt-5 border-t border-border flex flex-wrap items-center justify-between gap-4">
@@ -87,7 +87,7 @@ export default function ActivitiesIndex({
                   {latestActivity.location && (
                     <span className="inline-flex items-center gap-1">
                       <MapPin className="h-3.5 w-3.5 text-primary" />
-                      {latestActivity.location}
+                      {pick(latestActivity.location, latestActivity.location_hi)}
                     </span>
                   )}
                   {latestActivity.beneficiaries_count ? (

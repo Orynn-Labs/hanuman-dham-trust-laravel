@@ -14,7 +14,7 @@ interface EventShowProps {
 
 export default function EventShow({ event, registeredGuests }: EventShowProps) {
   const { props } = usePage<SharedPageProps>();
-  const { t } = useTranslation();
+  const { t, pick } = useTranslation();
   const serverErrors = (props.errors ?? {}) as Record<string, string>;
   const user = props.auth?.user;
   const [submitting, setSubmitting] = useState(false);
@@ -47,7 +47,7 @@ export default function EventShow({ event, registeredGuests }: EventShowProps) {
 
   return (
     <AppLayout>
-      <Head title={event.title} />
+      <Head title={pick(event.title, event.title_hi)} />
 
       <div className="mx-auto max-w-5xl px-4 py-12 sm:py-16 space-y-8">
         <Link href="/events" className="text-xs font-semibold text-primary hover:underline">
@@ -63,7 +63,7 @@ export default function EventShow({ event, registeredGuests }: EventShowProps) {
               {event.category}
             </span>
             <h1 className="font-serif text-3xl sm:text-4xl font-bold text-maroon">
-              {event.title}
+              {pick(event.title, event.title_hi)}
             </h1>
             <div className="flex flex-wrap gap-5 text-sm text-muted">
               <span className="inline-flex items-center gap-1.5">
@@ -76,16 +76,16 @@ export default function EventShow({ event, registeredGuests }: EventShowProps) {
                 </span>
               )}
               <span className="inline-flex items-center gap-1.5">
-                <MapPin className="h-4 w-4 text-primary" /> {event.venue}
+                <MapPin className="h-4 w-4 text-primary" /> {pick(event.venue, event.venue_hi)}
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <Users className="h-4 w-4 text-primary" /> {registeredGuests} {t("registered")}
               </span>
             </div>
-            <p className="text-base text-foreground leading-relaxed">{event.summary}</p>
-            {event.description && (
+            <p className="text-base text-foreground leading-relaxed">{pick(event.summary, event.summary_hi)}</p>
+            {(event.description || event.description_hi) && (
               <div className="text-sm text-muted leading-relaxed whitespace-pre-line">
-                {event.description}
+                {pick(event.description, event.description_hi)}
               </div>
             )}
           </div>

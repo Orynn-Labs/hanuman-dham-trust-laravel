@@ -3,6 +3,7 @@ import { Head, router, usePage } from "@inertiajs/react";
 import { Bell, Mail, Pencil, Pin, PinOff, Save, Trash2, X } from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
 import { BaseForm, FormField } from "@/Components/BaseForm";
+import { HindiFieldsSection } from "@/Components/HindiFieldsSection";
 import { IconActionButton } from "@/Components/IconActionButton";
 import { getNoticeCategoryBadgeClass } from "@/data/noticeStyles";
 import { useValidatedForm, validators } from "@/hooks/useValidatedForm";
@@ -29,7 +30,9 @@ export default function AdminNotices({ notices }: AdminNoticesProps) {
   const createCtrl = useValidatedForm({
     initialValues: {
       title: "",
+      title_hi: "",
       body: "",
+      body_hi: "",
       category: "General",
       audience: "all_members",
       is_pinned: false,
@@ -43,7 +46,9 @@ export default function AdminNotices({ notices }: AdminNoticesProps) {
   const editCtrl = useValidatedForm({
     initialValues: {
       title: "",
+      title_hi: "",
       body: "",
+      body_hi: "",
       category: "General",
       audience: "all_members",
       is_pinned: false,
@@ -57,7 +62,9 @@ export default function AdminNotices({ notices }: AdminNoticesProps) {
     setEditingId(n.id);
     editCtrl.reset({
       title: n.title,
+      title_hi: n.title_hi || "",
       body: n.body,
+      body_hi: n.body_hi || "",
       category: n.category || "General",
       audience: n.audience || "all_members",
       is_pinned: Boolean(n.is_pinned),
@@ -131,6 +138,27 @@ export default function AdminNotices({ notices }: AdminNoticesProps) {
             className={createCtrl.fieldClass("body")}
           />
         </FormField>
+
+        <HindiFieldsSection>
+          <FormField label={t("Hindi Title")}>
+            <input
+              type="text"
+              placeholder={t("Hindi Title")}
+              value={createCtrl.values.title_hi}
+              onChange={(e) => createCtrl.setValue("title_hi", e.target.value)}
+              className={createCtrl.fieldClass("title_hi")}
+            />
+          </FormField>
+          <FormField label={t("Hindi Body")}>
+            <textarea
+              rows={2}
+              placeholder={t("Hindi Body")}
+              value={createCtrl.values.body_hi}
+              onChange={(e) => createCtrl.setValue("body_hi", e.target.value)}
+              className={createCtrl.fieldClass("body_hi")}
+            />
+          </FormField>
+        </HindiFieldsSection>
 
         <div className="flex flex-wrap gap-5 text-xs text-maroon">
           <label className="inline-flex items-center gap-2 cursor-pointer">
@@ -257,6 +285,31 @@ export default function AdminNotices({ notices }: AdminNoticesProps) {
                     className={editCtrl.fieldClass("body")}
                   />
                 </FormField>
+
+                <HindiFieldsSection defaultOpen={Boolean(editCtrl.values.title_hi || editCtrl.values.body_hi)}>
+                  <FormField label={t("Hindi Title")}>
+                    <input
+                      type="text"
+                      placeholder={t("Hindi Title")}
+                      value={editCtrl.values.title_hi}
+                      onChange={(e) =>
+                        editCtrl.setValue("title_hi", e.target.value)
+                      }
+                      className={editCtrl.fieldClass("title_hi")}
+                    />
+                  </FormField>
+                  <FormField label={t("Hindi Body")}>
+                    <textarea
+                      rows={2}
+                      placeholder={t("Hindi Body")}
+                      value={editCtrl.values.body_hi}
+                      onChange={(e) =>
+                        editCtrl.setValue("body_hi", e.target.value)
+                      }
+                      className={editCtrl.fieldClass("body_hi")}
+                    />
+                  </FormField>
+                </HindiFieldsSection>
               </BaseForm>
             ) : (
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">

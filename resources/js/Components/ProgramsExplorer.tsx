@@ -17,7 +17,7 @@ const FILTERS: Array<"All" | ProgramCategory> = [
 
 export function ProgramsExplorer() {
   const { props } = usePage<SharedPageProps>();
-  const { t, locale } = useTranslation();
+  const { t, pick, locale } = useTranslation();
   const [selected, setSelected] = useState<"All" | ProgramCategory>("All");
   const shouldReduceMotion = useReducedMotion();
 
@@ -101,11 +101,11 @@ export function ProgramsExplorer() {
                     </div>
                   </div>
                   <p className="mt-3 text-sm text-muted leading-relaxed">
-                    {program.shortDescription}
+                    {pick(program.shortDescription, program.shortDescriptionHi)}
                   </p>
 
                   <p className="mt-3 text-xs text-foreground/80 font-medium">
-                    {t("Schedule:")} <span className="text-muted">{program.schedule}</span>
+                    {t("Schedule:")} <span className="text-muted">{pick(program.schedule, program.scheduleHi)}</span>
                   </p>
 
                   {program.goalAmount && program.goalAmount > 0 && (

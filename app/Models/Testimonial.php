@@ -8,8 +8,11 @@ class Testimonial extends Model
 {
     protected $fillable = [
         'author_name',
+        'author_name_hi',
         'role_or_city',
+        'role_or_city_hi',
         'quote',
+        'quote_hi',
         'avatar_path',
         'rating',
         'is_featured',

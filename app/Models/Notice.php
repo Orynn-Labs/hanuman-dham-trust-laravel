@@ -10,7 +10,9 @@ class Notice extends Model
 {
     protected $fillable = [
         'title',
+        'title_hi',
         'body',
+        'body_hi',
         'category',
         'audience',
         'is_pinned',

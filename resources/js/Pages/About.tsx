@@ -24,7 +24,7 @@ export default function About({
   teamMembers,
 }: AboutProps) {
   const { props } = usePage<SharedPageProps>();
-  const { t } = useTranslation();
+  const { t, pick } = useTranslation();
   const branding = props.siteSettings?.branding_media;
   const identity = props.siteSettings?.trust_identity;
   const pillars = aboutNgo?.pillars || [
@@ -53,16 +53,16 @@ export default function About({
         <Reveal>
           <div className="max-w-3xl">
             <span className="text-xs font-bold uppercase tracking-widest text-primary">
-              {aboutNgo?.kicker || t("About Us & About NGO")}
+              {pick(aboutNgo?.kicker, aboutNgo?.kicker_hi) || t("About Us & About NGO")}
             </span>
             <h1 className="mt-2 font-serif text-3xl sm:text-5xl font-bold text-maroon leading-tight">
-              {aboutNgo?.headline || t("Rooted in Bhakti, Dedicated to Public Welfare")}
+              {pick(aboutNgo?.headline, aboutNgo?.headline_hi) || t("Rooted in Bhakti, Dedicated to Public Welfare")}
             </h1>
             <p className="font-devanagari mt-2 text-lg font-semibold text-primary">
               {identity?.hindi_name || TRUST_INFO.hindiName}
             </p>
             <p className="mt-5 text-base sm:text-lg text-muted leading-relaxed">
-              {aboutNgo?.intro}
+              {pick(aboutNgo?.intro, aboutNgo?.intro_hi)}
             </p>
           </div>
         </Reveal>
@@ -81,7 +81,7 @@ export default function About({
               />
             </div>
             <figcaption className="px-6 py-3.5 text-xs sm:text-sm font-medium text-maroon bg-surface/90 border-t border-border">
-              {aboutNgo?.banner_caption ||
+              {pick(aboutNgo?.banner_caption, aboutNgo?.banner_caption_hi) ||
                 `Sanctuary & Courtyard Spirit • ${identity?.name || TRUST_INFO.name}, Madhinath, Bareilly`}
             </figcaption>
           </figure>
@@ -97,7 +97,7 @@ export default function About({
               {t("Our Sacred Mission")}
             </h2>
             <p className="mt-3 text-sm sm:text-base text-muted leading-relaxed">
-              {aboutNgo?.mission}
+              {pick(aboutNgo?.mission, aboutNgo?.mission_hi)}
             </p>
           </div>
           <div className="rounded-3xl border border-border bg-surface/70 p-7 shadow-xs">
@@ -108,7 +108,7 @@ export default function About({
               {t("Our Long-Term Vision")}
             </h2>
             <p className="mt-3 text-sm sm:text-base text-muted leading-relaxed">
-              {aboutNgo?.vision}
+              {pick(aboutNgo?.vision, aboutNgo?.vision_hi)}
             </p>
           </div>
         </section>
@@ -126,10 +126,10 @@ export default function About({
                 className="h-44 w-44 rounded-3xl object-cover border-4 border-amber-200 shadow-md"
               />
               <h3 className="mt-4 font-serif text-xl font-bold text-maroon">
-                {presidentMessage?.name}
+                {pick(presidentMessage?.name, presidentMessage?.name_hi)}
               </h3>
               <p className="text-xs font-semibold uppercase tracking-wider text-primary mt-1">
-                {presidentMessage?.title}
+                {pick(presidentMessage?.title, presidentMessage?.title_hi)}
               </p>
             </div>
             <div className="lg:col-span-8 space-y-4">
@@ -137,10 +137,10 @@ export default function About({
                 {t("President's Message")}
               </span>
               <h2 className="font-serif text-2xl sm:text-3xl font-bold text-maroon">
-                “{presidentMessage?.headline}”
+                “{pick(presidentMessage?.headline, presidentMessage?.headline_hi)}”
               </h2>
               <p className="text-sm sm:text-base text-foreground/85 leading-relaxed whitespace-pre-line">
-                {presidentMessage?.message}
+                {pick(presidentMessage?.message, presidentMessage?.message_hi)}
               </p>
             </div>
           </div>
@@ -169,10 +169,10 @@ export default function About({
                 </div>
                 <div>
                   <h3 className="font-serif text-lg font-bold text-maroon">
-                    {obj.title}
+                    {pick(obj.title, obj.title_hi)}
                   </h3>
                   <p className="mt-1.5 text-sm text-muted leading-relaxed">
-                    {obj.description}
+                    {pick(obj.description, obj.description_hi)}
                   </p>
                 </div>
               </div>
@@ -195,10 +195,10 @@ export default function About({
                   <div className="h-full rounded-2xl border border-border bg-white p-6 shadow-xs">
                     <Icon className="h-8 w-8 text-primary mb-4" aria-hidden="true" />
                     <h3 className="font-serif text-xl font-bold text-maroon">
-                      {pillar.title}
+                      {pick(pillar.title, "title_hi" in pillar ? pillar.title_hi : undefined)}
                     </h3>
                     <p className="mt-2 text-sm text-muted leading-relaxed">
-                      {pillar.description}
+                      {pick(pillar.description, "description_hi" in pillar ? pillar.description_hi : undefined)}
                     </p>
                   </div>
                 </StaggerCard>
@@ -239,17 +239,17 @@ export default function About({
                     className="h-20 w-20 rounded-2xl object-cover border-2 border-primary/40"
                   />
                   <h3 className="mt-4 font-serif text-lg font-bold text-maroon">
-                    {person.name}
+                    {pick(person.name, person.name_hi)}
                   </h3>
                   <p className="text-xs font-semibold uppercase tracking-wider text-primary mt-0.5">
-                    {person.designation}
+                    {pick(person.designation, person.designation_hi)}
                   </p>
                   <span className="mt-1 inline-block w-fit rounded-full bg-white border border-border px-2.5 py-0.5 text-[11px] font-medium text-muted">
                     {person.role_group}
                   </span>
-                  {person.bio && (
+                  {(person.bio || person.bio_hi) && (
                     <p className="mt-3 text-sm text-muted leading-relaxed">
-                      {person.bio}
+                      {pick(person.bio, person.bio_hi)}
                     </p>
                   )}
                 </div>

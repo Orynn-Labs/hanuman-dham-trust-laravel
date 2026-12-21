@@ -15,9 +15,13 @@ export interface ProgramItem {
   hindiTitle: string;
   category: "Religious Seva" | "Charitable Welfare";
   shortDescription: string;
+  shortDescriptionHi?: string;
   overview: string;
+  overviewHi?: string;
   schedule: string;
+  scheduleHi?: string;
   beneficiaries: string;
+  beneficiariesHi?: string;
   suggestedSevaInr: number;
   goalAmount?: number | null;
   raisedAmount?: number;
@@ -86,24 +90,41 @@ export interface SiteSettingsMap {
   };
   about_ngo: {
     kicker?: string;
+    kicker_hi?: string;
     headline: string;
+    headline_hi?: string;
     intro: string;
+    intro_hi?: string;
     banner_caption?: string;
+    banner_caption_hi?: string;
     mission: string;
+    mission_hi?: string;
     vision: string;
+    vision_hi?: string;
     established_year?: string;
-    pillars?: Array<{ title: string; description: string }>;
+    pillars?: Array<{
+      title: string;
+      title_hi?: string;
+      description: string;
+      description_hi?: string;
+    }>;
   };
   president_message: {
     name: string;
+    name_hi?: string;
     title: string;
+    title_hi?: string;
     headline: string;
+    headline_hi?: string;
     message: string;
+    message_hi?: string;
     photo_path?: string;
   };
   objectives: Array<{
     title: string;
+    title_hi?: string;
     description: string;
+    description_hi?: string;
   }>;
   transparency_legal: {
     nature_of_activities: string;
@@ -187,12 +208,16 @@ export interface SharedPageProps {
 export interface ActivityItem {
   id: number;
   title: string;
+  title_hi?: string | null;
   slug: string;
   category: string;
   summary: string;
+  summary_hi?: string | null;
   body?: string | null;
+  body_hi?: string | null;
   activity_date: string;
   location?: string | null;
+  location_hi?: string | null;
   image_path?: string | null;
   beneficiaries_count?: number | null;
   is_featured: boolean;
@@ -201,14 +226,18 @@ export interface ActivityItem {
 export interface EventItem {
   id: number;
   title: string;
+  title_hi?: string | null;
   slug: string;
   category: string;
   summary: string;
+  summary_hi?: string | null;
   description?: string | null;
+  description_hi?: string | null;
   event_date: string;
   start_time?: string | null;
   end_time?: string | null;
   venue: string;
+  venue_hi?: string | null;
   banner_path?: string | null;
   is_featured: boolean;
   status: "upcoming" | "completed" | "cancelled";
@@ -251,9 +280,12 @@ export interface VideoItem {
 export interface TeamMemberItem {
   id: number;
   name: string;
+  name_hi?: string | null;
   designation: string;
+  designation_hi?: string | null;
   role_group: string;
   bio?: string | null;
+  bio_hi?: string | null;
   photo_path?: string | null;
   phone?: string | null;
   email?: string | null;
@@ -263,8 +295,11 @@ export interface TeamMemberItem {
 export interface TestimonialItem {
   id: number;
   author_name: string;
+  author_name_hi?: string | null;
   role_or_city?: string | null;
+  role_or_city_hi?: string | null;
   quote: string;
+  quote_hi?: string | null;
   avatar_path?: string | null;
   rating: number;
 }
@@ -283,7 +318,9 @@ export interface DonorItem {
 export interface NoticeItem {
   id: number;
   title: string;
+  title_hi?: string | null;
   body: string;
+  body_hi?: string | null;
   category: string;
   audience: string;
   is_pinned: boolean;

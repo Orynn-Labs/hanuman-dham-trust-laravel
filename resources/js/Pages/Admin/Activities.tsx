@@ -3,6 +3,7 @@ import { Head, router, usePage } from "@inertiajs/react";
 import { Activity, Trash2 } from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
 import { BaseForm, FormField } from "@/Components/BaseForm";
+import { HindiFieldsSection } from "@/Components/HindiFieldsSection";
 import { useValidatedForm, validators } from "@/hooks/useValidatedForm";
 import { useTranslation } from "@/i18n/useTranslation";
 import type { ActivityItem, SharedPageProps } from "@/types/trust";
@@ -21,11 +22,15 @@ export default function AdminActivities({ activities }: AdminActivitiesProps) {
   const formCtrl = useValidatedForm({
     initialValues: {
       title: "",
+      title_hi: "",
       category: "Seva Drive",
       summary: "",
+      summary_hi: "",
       body: "",
+      body_hi: "",
       activity_date: new Date().toISOString().slice(0, 10),
       location: "Madhinath, Bareilly",
+      location_hi: "",
       beneficiaries_count: "",
       is_featured: true,
     },
@@ -146,6 +151,47 @@ export default function AdminActivities({ activities }: AdminActivitiesProps) {
             className={formCtrl.fieldClass("body")}
           />
         </FormField>
+
+        <HindiFieldsSection>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <FormField label={t("Hindi Title")}>
+              <input
+                type="text"
+                placeholder={t("Hindi Title")}
+                value={formCtrl.values.title_hi}
+                onChange={(e) => formCtrl.setValue("title_hi", e.target.value)}
+                className={formCtrl.fieldClass("title_hi")}
+              />
+            </FormField>
+            <FormField label={t("Hindi Location")}>
+              <input
+                type="text"
+                placeholder={t("Hindi Location")}
+                value={formCtrl.values.location_hi}
+                onChange={(e) => formCtrl.setValue("location_hi", e.target.value)}
+                className={formCtrl.fieldClass("location_hi")}
+              />
+            </FormField>
+          </div>
+          <FormField label={t("Hindi Summary")}>
+            <textarea
+              rows={2}
+              placeholder={t("Hindi Summary")}
+              value={formCtrl.values.summary_hi}
+              onChange={(e) => formCtrl.setValue("summary_hi", e.target.value)}
+              className={formCtrl.fieldClass("summary_hi")}
+            />
+          </FormField>
+          <FormField label={t("Hindi Body")}>
+            <textarea
+              rows={3}
+              placeholder={t("Hindi Body")}
+              value={formCtrl.values.body_hi}
+              onChange={(e) => formCtrl.setValue("body_hi", e.target.value)}
+              className={formCtrl.fieldClass("body_hi")}
+            />
+          </FormField>
+        </HindiFieldsSection>
 
         <div className="flex flex-wrap items-center gap-4">
           <FormField error={formCtrl.error("image")}>

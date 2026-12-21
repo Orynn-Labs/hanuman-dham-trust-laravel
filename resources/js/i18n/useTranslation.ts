@@ -23,8 +23,17 @@ export function useTranslation() {
     );
   };
 
+  const pick = (en?: string | null, hi?: string | null): string => {
+    if (locale === "hi" && hi && hi.trim() !== "") {
+      return hi;
+    }
+
+    return en ?? "";
+  };
+
   return {
     t,
+    pick,
     locale,
     isHindi: locale === "hi",
   };

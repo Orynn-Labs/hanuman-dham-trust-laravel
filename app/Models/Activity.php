@@ -8,12 +8,16 @@ class Activity extends Model
 {
     protected $fillable = [
         'title',
+        'title_hi',
         'slug',
         'category',
         'summary',
+        'summary_hi',
         'body',
+        'body_hi',
         'activity_date',
         'location',
+        'location_hi',
         'image_path',
         'beneficiaries_count',
         'is_featured',

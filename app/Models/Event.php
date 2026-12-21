@@ -8,14 +8,18 @@ class Event extends Model
 {
     protected $fillable = [
         'title',
+        'title_hi',
         'slug',
         'category',
         'summary',
+        'summary_hi',
         'description',
+        'description_hi',
         'event_date',
         'start_time',
         'end_time',
         'venue',
+        'venue_hi',
         'banner_path',
         'is_featured',
         'status',

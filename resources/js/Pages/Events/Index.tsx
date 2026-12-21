@@ -14,7 +14,7 @@ export default function EventsIndex({
   pastEvents,
 }: EventsIndexProps) {
   const { props } = usePage<SharedPageProps>();
-  const { t, locale } = useTranslation();
+  const { t, pick, locale } = useTranslation();
   const copy = props.siteSettings?.pages_copy?.events;
   const dateLocale = locale === "hi" ? "hi-IN" : "en-IN";
   return (
@@ -89,16 +89,16 @@ export default function EventsIndex({
                         )}
                       </div>
                       <h3 className="font-serif text-xl font-bold text-maroon">
-                        {ev.title}
+                        {pick(ev.title, ev.title_hi)}
                       </h3>
                       <p className="text-sm text-muted leading-relaxed">
-                        {ev.description || ev.summary}
+                        {pick(ev.description || ev.summary, ev.description_hi || ev.summary_hi)}
                       </p>
                     </div>
                   </div>
                   <div className="px-6 py-4 bg-surface/50 border-t border-border text-xs text-maroon font-medium flex items-start gap-2">
                     <MapPin className="h-4 w-4 text-primary shrink-0 mt-0.5" />
-                    <span>{ev.venue}</span>
+                    <span>{pick(ev.venue, ev.venue_hi)}</span>
                   </div>
                 </article>
               ))}

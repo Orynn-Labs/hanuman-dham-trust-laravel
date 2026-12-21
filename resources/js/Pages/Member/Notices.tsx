@@ -10,7 +10,7 @@ interface MemberNoticesProps {
 }
 
 export default function MemberNotices({ notices }: MemberNoticesProps) {
-  const { t } = useTranslation();
+  const { t, pick } = useTranslation();
   const markRead = (id: number) => {
     router.post(`/member/notices/${id}/read`, {}, { preserveScroll: true });
   };
@@ -63,10 +63,10 @@ export default function MemberNotices({ notices }: MemberNoticesProps) {
               </div>
 
               <h2 className="mt-3 font-serif text-xl font-bold text-maroon">
-                {notice.title}
+                {pick(notice.title, notice.title_hi)}
               </h2>
               <p className="mt-2 text-sm text-foreground/85 leading-relaxed whitespace-pre-line">
-                {notice.body}
+                {pick(notice.body, notice.body_hi)}
               </p>
 
               {!notice.is_read && (

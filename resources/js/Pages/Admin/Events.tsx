@@ -3,6 +3,7 @@ import { Head, router, usePage } from "@inertiajs/react";
 import { Calendar, Trash2 } from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
 import { BaseForm, FormField } from "@/Components/BaseForm";
+import { HindiFieldsSection } from "@/Components/HindiFieldsSection";
 import { useValidatedForm, validators } from "@/hooks/useValidatedForm";
 import { useTranslation } from "@/i18n/useTranslation";
 import type { EventItem, SharedPageProps } from "@/types/trust";
@@ -21,12 +22,15 @@ export default function AdminEvents({ events }: AdminEventsProps) {
   const formCtrl = useValidatedForm({
     initialValues: {
       title: "",
+      title_hi: "",
       category: "Festival",
       summary: "",
+      summary_hi: "",
       event_date: new Date().toISOString().slice(0, 10),
       start_time: "05:00 PM",
       end_time: "08:30 PM",
       venue: "Shri Rameshwar Hanuman Dham Mandir, 181 Madhinath, Bareilly",
+      venue_hi: "",
       status: "upcoming",
     },
     rules: {
@@ -155,6 +159,38 @@ export default function AdminEvents({ events }: AdminEventsProps) {
             className={formCtrl.fieldClass("summary")}
           />
         </FormField>
+
+        <HindiFieldsSection>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <FormField label={t("Hindi Title")}>
+              <input
+                type="text"
+                placeholder={t("Hindi Title")}
+                value={formCtrl.values.title_hi}
+                onChange={(e) => formCtrl.setValue("title_hi", e.target.value)}
+                className={formCtrl.fieldClass("title_hi")}
+              />
+            </FormField>
+            <FormField label={t("Hindi Venue")}>
+              <input
+                type="text"
+                placeholder={t("Hindi Venue")}
+                value={formCtrl.values.venue_hi}
+                onChange={(e) => formCtrl.setValue("venue_hi", e.target.value)}
+                className={formCtrl.fieldClass("venue_hi")}
+              />
+            </FormField>
+          </div>
+          <FormField label={t("Hindi Summary")}>
+            <textarea
+              rows={2}
+              placeholder={t("Hindi Summary")}
+              value={formCtrl.values.summary_hi}
+              onChange={(e) => formCtrl.setValue("summary_hi", e.target.value)}
+              className={formCtrl.fieldClass("summary_hi")}
+            />
+          </FormField>
+        </HindiFieldsSection>
       </BaseForm>
 
       <div className="space-y-3">

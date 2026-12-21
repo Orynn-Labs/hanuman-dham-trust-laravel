@@ -25,7 +25,9 @@ class NoticeManagementController extends Controller
 
         $notice = Notice::create([
             'title' => $validated['title'],
+            'title_hi' => $validated['title_hi'] ?? null,
             'body' => $validated['body'],
+            'body_hi' => $validated['body_hi'] ?? null,
             'category' => $validated['category'],
             'audience' => $validated['audience'],
             'is_pinned' => (bool) ($validated['is_pinned'] ?? false),
@@ -54,7 +56,9 @@ class NoticeManagementController extends Controller
 
         $notice->update([
             'title' => $validated['title'],
+            'title_hi' => $validated['title_hi'] ?? null,
             'body' => $validated['body'],
+            'body_hi' => $validated['body_hi'] ?? null,
             'category' => $validated['category'],
             'audience' => $validated['audience'],
             'is_pinned' => (bool) ($validated['is_pinned'] ?? false),
@@ -97,7 +101,9 @@ class NoticeManagementController extends Controller
     {
         $rules = [
             'title' => ['required', 'string', 'max:200'],
+            'title_hi' => ['nullable', 'string', 'max:200'],
             'body' => ['required', 'string', 'max:5000'],
+            'body_hi' => ['nullable', 'string', 'max:5000'],
             'category' => ['required', 'in:General,Meeting,Event,Urgent'],
             'audience' => ['required', 'in:all_members,committee,public'],
             'is_pinned' => ['nullable', 'boolean'],

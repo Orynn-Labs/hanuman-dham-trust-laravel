@@ -65,7 +65,7 @@ export default function Home({
   publicNotices,
 }: HomeProps) {
   const { props } = usePage<SharedPageProps>();
-  const { t, locale } = useTranslation();
+  const { t, pick, locale } = useTranslation();
   const dateLocale = locale === "hi" ? "hi-IN" : "en-IN";
   const settings = props.siteSettings;
   const branding = settings?.branding_media;
@@ -238,7 +238,7 @@ export default function Home({
                 <Bell className="h-3 w-3" />
                 {t("Notice")}
               </span>
-              <span className="font-semibold">{publicNotices[0].title}</span>
+              <span className="font-semibold">{pick(publicNotices[0].title, publicNotices[0].title_hi)}</span>
             </div>
             <Link
               href="/member/login"
@@ -269,25 +269,25 @@ export default function Home({
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-stretch">
           <div className="lg:col-span-6 flex flex-col justify-between space-y-4">
             <span className="text-xs font-bold uppercase tracking-widest text-primary">
-              {aboutNgo?.kicker || t("About Our NGO & Trust")}
+              {pick(aboutNgo?.kicker, aboutNgo?.kicker_hi) || t("About Our NGO & Trust")}
             </span>
             <h2 className="font-serif text-3xl sm:text-4xl font-bold text-maroon leading-tight">
-              {aboutNgo?.headline}
+              {pick(aboutNgo?.headline, aboutNgo?.headline_hi)}
             </h2>
             <p className="text-sm sm:text-base text-muted leading-relaxed">
-              {aboutNgo?.intro}
+              {pick(aboutNgo?.intro, aboutNgo?.intro_hi)}
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
               <div className="rounded-2xl border border-border bg-surface/60 p-4">
                 <h3 className="font-serif text-base font-bold text-maroon">{t("Our Mission")}</h3>
                 <p className="mt-1 text-xs sm:text-sm text-muted leading-relaxed">
-                  {aboutNgo?.mission}
+                  {pick(aboutNgo?.mission, aboutNgo?.mission_hi)}
                 </p>
               </div>
               <div className="rounded-2xl border border-border bg-surface/60 p-4">
                 <h3 className="font-serif text-base font-bold text-maroon">{t("Our Vision")}</h3>
                 <p className="mt-1 text-xs sm:text-sm text-muted leading-relaxed">
-                  {aboutNgo?.vision}
+                  {pick(aboutNgo?.vision, aboutNgo?.vision_hi)}
                 </p>
               </div>
             </div>
@@ -316,16 +316,16 @@ export default function Home({
                     {t("President's Message")}
                   </span>
                   <h3 className="font-serif text-xl font-bold text-maroon">
-                    {presidentMessage?.name}
+                    {pick(presidentMessage?.name, presidentMessage?.name_hi)}
                   </h3>
-                  <p className="text-xs text-muted">{presidentMessage?.title}</p>
+                  <p className="text-xs text-muted">{pick(presidentMessage?.title, presidentMessage?.title_hi)}</p>
                 </div>
               </div>
               <h4 className="mt-5 font-serif text-lg font-bold text-maroon">
-                “{presidentMessage?.headline}”
+                “{pick(presidentMessage?.headline, presidentMessage?.headline_hi)}”
               </h4>
               <p className="mt-2 text-sm text-foreground/85 leading-relaxed">
-                {presidentMessage?.message}
+                {pick(presidentMessage?.message, presidentMessage?.message_hi)}
               </p>
             </div>
           </div>
@@ -358,10 +358,10 @@ export default function Home({
                 <Target className="h-5 w-5 text-primary shrink-0 mt-0.5" />
                 <div>
                   <h3 className="font-serif text-sm font-bold text-maroon">
-                    {obj.title}
+                    {pick(obj.title, obj.title_hi)}
                   </h3>
                   <p className="mt-1 text-xs text-muted leading-relaxed">
-                    {obj.description}
+                    {pick(obj.description, obj.description_hi)}
                   </p>
                 </div>
               </div>
@@ -449,15 +449,15 @@ export default function Home({
                         })}
                       </div>
                       <h3 className="mt-2 font-serif text-2xl font-bold text-maroon">
-                        {latestActivity.title}
+                        {pick(latestActivity.title, latestActivity.title_hi)}
                       </h3>
                       <p className="mt-2 text-sm text-muted leading-relaxed">
-                        {latestActivity.summary}
+                        {pick(latestActivity.summary, latestActivity.summary_hi)}
                       </p>
                     </div>
                     <div className="mt-5 pt-4 border-t border-border flex items-center justify-between">
                       <span className="text-xs text-muted">
-                        {latestActivity.location || "Madhinath, Bareilly"}
+                        {pick(latestActivity.location || "Madhinath, Bareilly", latestActivity.location_hi)}
                       </span>
                       <Link
                         href={`/activities/${latestActivity.slug}`}
@@ -638,10 +638,10 @@ export default function Home({
                         {ev.start_time ? ` • ${ev.start_time}` : ""}
                       </div>
                       <h3 className="mt-2 font-serif text-lg font-bold text-maroon">
-                        {ev.title}
+                        {pick(ev.title, ev.title_hi)}
                       </h3>
                       <p className="mt-2 text-sm text-muted leading-relaxed">
-                        {ev.summary}
+                        {pick(ev.summary, ev.summary_hi)}
                       </p>
                     </div>
                   </div>
@@ -771,15 +771,15 @@ export default function Home({
                     <div>
                       <Quote className="h-6 w-6 text-primary/60 mb-3" />
                       <p className="text-sm text-foreground/85 leading-relaxed italic">
-                        “{item.quote}”
+                        “{pick(item.quote, item.quote_hi)}”
                       </p>
                     </div>
                     <div className="mt-5 pt-4 border-t border-border">
                       <div className="font-serif text-sm font-bold text-maroon">
-                        {item.author_name}
+                        {pick(item.author_name, item.author_name_hi)}
                       </div>
-                      {item.role_or_city && (
-                        <div className="text-xs text-muted">{item.role_or_city}</div>
+                      {(item.role_or_city || item.role_or_city_hi) && (
+                        <div className="text-xs text-muted">{pick(item.role_or_city, item.role_or_city_hi)}</div>
                       )}
                     </div>
                   </div>

@@ -17,7 +17,7 @@ interface ProgramShowProps {
 
 export default function ProgramShow({ slug, programData }: ProgramShowProps) {
   const { props } = usePage<SharedPageProps>();
-  const { t } = useTranslation();
+  const { t, pick } = useTranslation();
   const validity =
     props.siteSettings?.transparency_legal?.validity_period ||
     TRUST_INFO.legal.validityPeriod;
@@ -88,11 +88,11 @@ export default function ProgramShow({ slug, programData }: ProgramShowProps) {
               </div>
 
               <h1 className="mt-5 font-serif text-3xl sm:text-4xl font-bold text-maroon leading-tight">
-                {program.title}
+                {pick(program.title, program.hindiTitle)}
               </h1>
 
               <p className="mt-4 text-base sm:text-lg text-muted leading-relaxed">
-                {program.overview}
+                {pick(program.overview, program.overviewHi)}
               </p>
 
               <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 rounded-2xl bg-surface/70 p-5 border border-border/70">
@@ -102,7 +102,7 @@ export default function ProgramShow({ slug, programData }: ProgramShowProps) {
                     <h2 className="text-xs font-bold uppercase tracking-wider text-maroon">
                       {t("Schedule")}
                     </h2>
-                    <p className="mt-1 text-sm text-foreground">{program.schedule}</p>
+                    <p className="mt-1 text-sm text-foreground">{pick(program.schedule, program.scheduleHi)}</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
@@ -111,7 +111,7 @@ export default function ProgramShow({ slug, programData }: ProgramShowProps) {
                     <h2 className="text-xs font-bold uppercase tracking-wider text-maroon">
                       {t("Who It Serves")}
                     </h2>
-                    <p className="mt-1 text-sm text-foreground">{program.beneficiaries}</p>
+                    <p className="mt-1 text-sm text-foreground">{pick(program.beneficiaries, program.beneficiariesHi)}</p>
                   </div>
                 </div>
               </div>

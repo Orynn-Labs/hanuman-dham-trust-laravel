@@ -3,6 +3,7 @@ import { Head, router, usePage } from "@inertiajs/react";
 import { Trash2, Users } from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
 import { BaseForm, FormField } from "@/Components/BaseForm";
+import { HindiFieldsSection } from "@/Components/HindiFieldsSection";
 import { useValidatedForm, validators } from "@/hooks/useValidatedForm";
 import { useTranslation } from "@/i18n/useTranslation";
 import type { SharedPageProps, TeamMemberItem } from "@/types/trust";
@@ -20,9 +21,12 @@ export default function AdminTeam({ teamMembers }: AdminTeamProps) {
   const formCtrl = useValidatedForm({
     initialValues: {
       name: "",
+      name_hi: "",
       designation: "",
+      designation_hi: "",
       role_group: "Trustee",
       bio: "",
+      bio_hi: "",
       sort_order: "0",
     },
     rules: {
@@ -121,6 +125,38 @@ export default function AdminTeam({ teamMembers }: AdminTeamProps) {
             />
           </FormField>
         </div>
+
+        <HindiFieldsSection>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <FormField label={t("Hindi Name")}>
+              <input
+                type="text"
+                placeholder={t("Hindi Name")}
+                value={formCtrl.values.name_hi}
+                onChange={(e) => formCtrl.setValue("name_hi", e.target.value)}
+                className={formCtrl.fieldClass("name_hi")}
+              />
+            </FormField>
+            <FormField label={t("Hindi Designation")}>
+              <input
+                type="text"
+                placeholder={t("Hindi Designation")}
+                value={formCtrl.values.designation_hi}
+                onChange={(e) => formCtrl.setValue("designation_hi", e.target.value)}
+                className={formCtrl.fieldClass("designation_hi")}
+              />
+            </FormField>
+          </div>
+          <FormField label={t("Hindi Bio")}>
+            <textarea
+              rows={2}
+              placeholder={t("Hindi Bio")}
+              value={formCtrl.values.bio_hi}
+              onChange={(e) => formCtrl.setValue("bio_hi", e.target.value)}
+              className={formCtrl.fieldClass("bio_hi")}
+            />
+          </FormField>
+        </HindiFieldsSection>
       </BaseForm>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

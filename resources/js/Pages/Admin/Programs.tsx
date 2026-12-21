@@ -3,6 +3,7 @@ import { Head, router, usePage } from "@inertiajs/react";
 import { Flame, Pencil, Plus, Save, Trash2, Upload } from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
 import { BaseForm, FormField } from "@/Components/BaseForm";
+import { HindiFieldsSection } from "@/Components/HindiFieldsSection";
 import { IconActionButton } from "@/Components/IconActionButton";
 import { useValidatedForm, validators } from "@/hooks/useValidatedForm";
 import { useTranslation } from "@/i18n/useTranslation";
@@ -15,9 +16,13 @@ interface ProgramRow {
   hindi_title?: string | null;
   category: "Religious Seva" | "Charitable Welfare";
   short_description: string;
+  short_description_hi?: string | null;
   overview?: string | null;
+  overview_hi?: string | null;
   schedule?: string | null;
+  schedule_hi?: string | null;
   beneficiaries?: string | null;
+  beneficiaries_hi?: string | null;
   suggested_seva_inr: number;
   goal_amount?: number | null;
   raised_amount?: number;
@@ -38,9 +43,13 @@ const EMPTY_PROGRAM = {
   hindi_title: "",
   category: "Religious Seva" as "Religious Seva" | "Charitable Welfare",
   short_description: "",
+  short_description_hi: "",
   overview: "",
+  overview_hi: "",
   schedule: "",
+  schedule_hi: "",
   beneficiaries: "",
+  beneficiaries_hi: "",
   suggested_seva_inr: "1100",
   goal_amount: "",
   raised_amount: "0",
@@ -90,9 +99,13 @@ export default function AdminPrograms({ programs }: AdminProgramsProps) {
       hindi_title: p.hindi_title || "",
       category: p.category,
       short_description: p.short_description,
+      short_description_hi: p.short_description_hi || "",
       overview: p.overview || "",
+      overview_hi: p.overview_hi || "",
       schedule: p.schedule || "",
+      schedule_hi: p.schedule_hi || "",
       beneficiaries: p.beneficiaries || "",
+      beneficiaries_hi: p.beneficiaries_hi || "",
       suggested_seva_inr: String(p.suggested_seva_inr),
       goal_amount: p.goal_amount ? String(p.goal_amount) : "",
       raised_amount: String(p.raised_amount ?? 0),
@@ -118,9 +131,13 @@ export default function AdminPrograms({ programs }: AdminProgramsProps) {
     payload.append("hindi_title", vals.hindi_title);
     payload.append("category", vals.category);
     payload.append("short_description", vals.short_description);
+    payload.append("short_description_hi", vals.short_description_hi);
     payload.append("overview", vals.overview);
+    payload.append("overview_hi", vals.overview_hi);
     payload.append("schedule", vals.schedule);
+    payload.append("schedule_hi", vals.schedule_hi);
     payload.append("beneficiaries", vals.beneficiaries);
+    payload.append("beneficiaries_hi", vals.beneficiaries_hi);
     payload.append("suggested_seva_inr", vals.suggested_seva_inr);
     if (vals.goal_amount.trim() !== "") {
       payload.append("goal_amount", vals.goal_amount.trim());
@@ -346,6 +363,54 @@ export default function AdminPrograms({ programs }: AdminProgramsProps) {
                 className={formCtrl.fieldClass("beneficiaries", "w-full rounded-xl border bg-white px-3.5 py-2 text-sm focus:outline-none")}
               />
             </FormField>
+          </div>
+
+          <HindiFieldsSection>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <FormField label={t("Hindi Short Description")}>
+                <textarea
+                  rows={2}
+                  value={formCtrl.values.short_description_hi}
+                  onChange={(e) =>
+                    formCtrl.setValue("short_description_hi", e.target.value)
+                  }
+                  className={formCtrl.fieldClass("short_description_hi", "w-full rounded-xl border bg-white px-3.5 py-2 text-sm focus:outline-none")}
+                />
+              </FormField>
+              <FormField label={t("Hindi Overview")}>
+                <textarea
+                  rows={2}
+                  value={formCtrl.values.overview_hi}
+                  onChange={(e) =>
+                    formCtrl.setValue("overview_hi", e.target.value)
+                  }
+                  className={formCtrl.fieldClass("overview_hi", "w-full rounded-xl border bg-white px-3.5 py-2 text-sm focus:outline-none")}
+                />
+              </FormField>
+              <FormField label={t("Hindi Schedule")}>
+                <input
+                  type="text"
+                  value={formCtrl.values.schedule_hi}
+                  onChange={(e) =>
+                    formCtrl.setValue("schedule_hi", e.target.value)
+                  }
+                  className={formCtrl.fieldClass("schedule_hi", "w-full rounded-xl border bg-white px-3.5 py-2 text-sm focus:outline-none")}
+                />
+              </FormField>
+              <FormField label={t("Hindi Beneficiaries")}>
+                <input
+                  type="text"
+                  value={formCtrl.values.beneficiaries_hi}
+                  onChange={(e) =>
+                    formCtrl.setValue("beneficiaries_hi", e.target.value)
+                  }
+                  className={formCtrl.fieldClass("beneficiaries_hi", "w-full rounded-xl border bg-white px-3.5 py-2 text-sm focus:outline-none")}
+                />
+              </FormField>
+            </div>
+          </HindiFieldsSection>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormField label={t("Campaign Goal INR (Optional)")} error={formCtrl.error("goal_amount")} labelClassName="block text-xs font-bold uppercase text-maroon mb-1">
               <input
                 type="number"

@@ -8,9 +8,12 @@ class TeamMember extends Model
 {
     protected $fillable = [
         'name',
+        'name_hi',
         'designation',
+        'designation_hi',
         'role_group',
         'bio',
+        'bio_hi',
         'photo_path',
         'phone',
         'email',

@@ -8,9 +8,13 @@ export interface ProgramItem {
   hindiTitle: string;
   category: ProgramCategory;
   shortDescription: string;
+  shortDescriptionHi?: string;
   overview: string;
+  overviewHi?: string;
   schedule: string;
+  scheduleHi?: string;
   beneficiaries: string;
+  beneficiariesHi?: string;
   suggestedSevaInr: number;
   goalAmount?: number | null;
   raisedAmount?: number | null;

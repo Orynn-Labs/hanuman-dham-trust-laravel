@@ -3,6 +3,7 @@ import { Head, router, usePage } from "@inertiajs/react";
 import { Quote, Trash2 } from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
 import { BaseForm, FormField } from "@/Components/BaseForm";
+import { HindiFieldsSection } from "@/Components/HindiFieldsSection";
 import { useValidatedForm, validators } from "@/hooks/useValidatedForm";
 import { useTranslation } from "@/i18n/useTranslation";
 import type { SharedPageProps, TestimonialItem } from "@/types/trust";
@@ -22,8 +23,11 @@ export default function AdminTestimonials({
   const formCtrl = useValidatedForm({
     initialValues: {
       author_name: "",
+      author_name_hi: "",
       role_or_city: "",
+      role_or_city_hi: "",
       quote: "",
+      quote_hi: "",
       rating: "5",
     },
     rules: {
@@ -107,6 +111,42 @@ export default function AdminTestimonials({
             className={formCtrl.fieldClass("quote")}
           />
         </FormField>
+
+        <HindiFieldsSection>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <FormField label={t("Hindi Name")}>
+              <input
+                type="text"
+                placeholder={t("Hindi Name")}
+                value={formCtrl.values.author_name_hi}
+                onChange={(e) =>
+                  formCtrl.setValue("author_name_hi", e.target.value)
+                }
+                className={formCtrl.fieldClass("author_name_hi")}
+              />
+            </FormField>
+            <FormField label={t("Hindi Role / City")}>
+              <input
+                type="text"
+                placeholder={t("Hindi Role / City")}
+                value={formCtrl.values.role_or_city_hi}
+                onChange={(e) =>
+                  formCtrl.setValue("role_or_city_hi", e.target.value)
+                }
+                className={formCtrl.fieldClass("role_or_city_hi")}
+              />
+            </FormField>
+          </div>
+          <FormField label={t("Hindi Quote")}>
+            <textarea
+              rows={2}
+              placeholder={t("Hindi Quote")}
+              value={formCtrl.values.quote_hi}
+              onChange={(e) => formCtrl.setValue("quote_hi", e.target.value)}
+              className={formCtrl.fieldClass("quote_hi")}
+            />
+          </FormField>
+        </HindiFieldsSection>
       </BaseForm>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
