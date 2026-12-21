@@ -81,6 +81,11 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/news-room" className="hover:text-white transition-colors">
+                  {t("News Room & Press Notes")}
+                </Link>
+              </li>
+              <li>
                 <Link href="/donors" className="hover:text-white transition-colors">
                   {t("List of Donors")}
                 </Link>

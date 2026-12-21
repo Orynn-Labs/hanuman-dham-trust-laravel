@@ -34,6 +34,11 @@ Route::get('/activities/{slug}', [PublicContentController::class, 'activityDetai
 Route::get('/events', [PublicContentController::class, 'events'])->name('events.index');
 Route::get('/gallery', [PublicContentController::class, 'gallery'])->name('gallery.index');
 Route::get('/videos', [PublicContentController::class, 'videos'])->name('videos.index');
+Route::get('/news-room', [PublicContentController::class, 'pressNotes'])->name('news-room.index');
+Route::redirect('/news-rooms', '/news-room');
+Route::get('/press-notes', [PublicContentController::class, 'pressNotes'])->name('press-notes.index');
+Route::redirect('/press-note', '/press-notes');
+Route::get('/press-notes/{pressNote}/attachment', [PublicContentController::class, 'pressNoteAttachment'])->name('press-notes.attachment');
 Route::get('/donors', [PublicContentController::class, 'donors'])->name('donors.index');
 Route::get('/membership', [MembershipController::class, 'create'])->name('membership.apply');
 
@@ -127,6 +132,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::get('/videos', [CmsManagementController::class, 'videos'])->name('videos.index');
     Route::post('/videos', [CmsManagementController::class, 'storeVideo'])->name('videos.store');
     Route::delete('/videos/{video}', [CmsManagementController::class, 'destroyVideo'])->name('videos.destroy');
+
+    Route::get('/press-notes', [CmsManagementController::class, 'pressNotes'])->name('press-notes.index');
+    Route::post('/press-notes', [CmsManagementController::class, 'storePressNote'])->name('press-notes.store');
+    Route::post('/press-notes/{pressNote}', [CmsManagementController::class, 'updatePressNote'])->name('press-notes.update');
+    Route::delete('/press-notes/{pressNote}', [CmsManagementController::class, 'destroyPressNote'])->name('press-notes.destroy');
 
     Route::get('/team', [CmsManagementController::class, 'team'])->name('team.index');
     Route::post('/team', [CmsManagementController::class, 'storeTeam'])->name('team.store');

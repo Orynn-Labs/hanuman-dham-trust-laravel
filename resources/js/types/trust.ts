@@ -208,6 +208,19 @@ export interface GalleryItem {
   is_featured: boolean;
 }
 
+export interface PressNoteItem {
+  id: number;
+  title: string;
+  type: "news_room" | "press_note";
+  source?: string | null;
+  published_date?: string | null;
+  summary?: string | null;
+  attachment_path?: string | null;
+  attachment_type?: "image" | "pdf" | null;
+  external_url?: string | null;
+  is_published: boolean;
+}
+
 export interface VideoItem {
   id: number;
   title: string;

@@ -22,6 +22,8 @@ class SeoController extends Controller
             ['loc' => $baseUrl.'/events', 'changefreq' => 'weekly', 'priority' => '0.8'],
             ['loc' => $baseUrl.'/gallery', 'changefreq' => 'weekly', 'priority' => '0.7'],
             ['loc' => $baseUrl.'/videos', 'changefreq' => 'weekly', 'priority' => '0.7'],
+            ['loc' => $baseUrl.'/news-room', 'changefreq' => 'weekly', 'priority' => '0.7'],
+            ['loc' => $baseUrl.'/press-notes', 'changefreq' => 'weekly', 'priority' => '0.7'],
             ['loc' => $baseUrl.'/donors', 'changefreq' => 'weekly', 'priority' => '0.7'],
             ['loc' => $baseUrl.'/membership', 'changefreq' => 'monthly', 'priority' => '0.8'],
             ['loc' => $baseUrl.'/member-verification', 'changefreq' => 'monthly', 'priority' => '0.7'],

@@ -36,6 +36,7 @@ const NAV_GROUPS = [
       { href: "/events", label: "Upcoming Events" },
       { href: "/gallery", label: "Photo Gallery" },
       { href: "/videos", label: "YouTube Videos" },
+      { href: "/news-room", label: "News Room & Press Notes" },
     ],
   },
   {

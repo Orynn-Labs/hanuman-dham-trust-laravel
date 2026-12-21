@@ -11,6 +11,7 @@ use App\Models\Event;
 use App\Models\MemberProfile;
 use App\Models\MembershipApplication;
 use App\Models\Notice;
+use App\Models\PressNote;
 use App\Models\Program;
 use App\Models\SiteSetting;
 use App\Models\TeamMember;
@@ -683,5 +684,81 @@ class TrustPortalExpansionTest extends TestCase
         $this->assertSame('Urgent', $notice->category);
         $this->assertTrue($notice->is_pinned);
         $this->assertTrue($notice->is_public);
+    }
+
+    public function test_admin_can_manage_news_room_and_press_notes_and_public_can_view_attachments(): void
+    {
+        Storage::fake('public');
+
+        $admin = User::create([
+            'name' => 'Press Admin',
+            'email' => 'press-admin@example.com',
+            'password' => Hash::make('secret123'),
+            'role' => 'admin',
+            'is_active' => true,
+        ]);
+
+        $pdfFile = UploadedFile::fake()->create('press-release.pdf', 120, 'application/pdf');
+        $imgFile = UploadedFile::fake()->image('amar-ujala-clipping.jpg');
+
+        $this->actingAs($admin)->post('/admin/press-notes', [
+            'title' => 'Hanuman Jayanti Grand Bhandara Announcement',
+            'type' => 'press_note',
+            'source' => 'Trust Desk',
+            'published_date' => '2026-04-01',
+            'summary' => 'Official press note inviting devotees for community bhandara.',
+            'is_published' => true,
+            'attachment' => $pdfFile,
+        ])->assertRedirect();
+
+        $this->actingAs($admin)->post('/admin/press-notes', [
+            'title' => 'Amar Ujala Coverage of Winter Relief Camp',
+            'type' => 'news_room',
+            'source' => 'Amar Ujala Bareilly',
+            'published_date' => '2026-01-18',
+            'external_url' => 'https://example.com/news/winter-camp',
+            'is_published' => true,
+            'attachment' => $imgFile,
+        ])->assertRedirect();
+
+        $pressNote = PressNote::where('type', 'press_note')->firstOrFail();
+        $this->assertSame('pdf', $pressNote->attachment_type);
+
+        // Update press note
+        $this->actingAs($admin)->post("/admin/press-notes/{$pressNote->id}", [
+            'title' => 'Updated Press Release 2026',
+            'type' => 'press_note',
+            'source' => 'Shri Hanuman Dham Office',
+            'is_published' => true,
+        ])->assertRedirect();
+
+        $pressNote->refresh();
+        $this->assertSame('Updated Press Release 2026', $pressNote->title);
+
+        $this->get('/news-room')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('PressNotes/Index')
+                ->has('items', 2)
+            );
+
+        $this->get('/press-notes')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('PressNotes/Index')
+                ->where('activeTab', 'press_note')
+                ->has('items', 1)
+                ->where('items.0.title', 'Updated Press Release 2026')
+            );
+
+        // Attachment preview & download work
+        $this->get("/press-notes/{$pressNote->id}/attachment?preview=1")->assertOk();
+        $this->get("/press-notes/{$pressNote->id}/attachment")->assertOk();
+
+        // Admin delete works
+        $this->actingAs($admin)
+            ->delete("/admin/press-notes/{$pressNote->id}")
+            ->assertRedirect();
+        $this->assertDatabaseMissing('press_notes', ['id' => $pressNote->id]);
     }
 }
