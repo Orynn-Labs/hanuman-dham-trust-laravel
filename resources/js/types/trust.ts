@@ -295,6 +295,28 @@ export interface MemberProfileItem {
   };
 }
 
+export interface MembershipRenewalItem {
+  id: number;
+  member_profile_id: number;
+  user_id: number;
+  requested_years: number;
+  transaction_ref?: string | null;
+  notes?: string | null;
+  previous_valid_until?: string | null;
+  extended_valid_until?: string | null;
+  status: "pending" | "approved" | "rejected";
+  admin_remarks?: string | null;
+  reviewed_at?: string | null;
+  created_at?: string;
+  user?: {
+    id: number;
+    name: string;
+    email: string;
+    phone?: string | null;
+  };
+  member_profile?: MemberProfileItem;
+}
+
 export interface AppointmentLetterItem {
   id: number;
   user_id: number;

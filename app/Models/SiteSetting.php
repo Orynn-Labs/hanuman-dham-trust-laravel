@@ -265,6 +265,9 @@ class SiteSetting extends Model
                 'ifsc_code' => 'SBIN000XXXX',
                 'admin_notification_email' => 'seva@hanumandhamtrust.org',
             ],
+            'membership_settings' => [
+                'renewal_window_days' => 60,
+            ],
         ];
     }
 
