@@ -337,20 +337,25 @@ export interface DonationRecord {
   receipt_issued_at?: string | null;
 }
 
-export interface CertificateItem {
-  id: number;
-  certificate_number: string;
-  user_id?: number | null;
-  recipient_name: string;
-  recipient_email?: string | null;
-  title: string;
+export type GrievanceStatus = "Pending" | "In Review" | "Resolved" | "Closed";
+
+export interface PublicGrievanceItem {
+  ticket_number: string;
+  masked_complainant: string;
+  city?: string | null;
   category: string;
-  citation: string;
-  issued_date: string;
-  status: "active" | "revoked";
-  user?: {
-    id: number;
-    name: string;
-    email: string;
-  } | null;
+  subject: string;
+  status: GrievanceStatus;
+  resolution_remarks?: string | null;
+  submitted_at?: string | null;
+  resolved_at?: string | null;
+}
+
+export interface GrievanceItem extends PublicGrievanceItem {
+  id: number;
+  complainant_name: string;
+  email: string;
+  phone?: string | null;
+  description: string;
+  created_at?: string;
 }

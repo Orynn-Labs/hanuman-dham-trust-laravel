@@ -9,6 +9,7 @@ use App\Models\Certificate;
 use App\Models\Donation;
 use App\Models\EmailLog;
 use App\Models\Event;
+use App\Models\Grievance;
 use App\Models\MemberProfile;
 use App\Models\MembershipApplication;
 use App\Models\Notice;
@@ -686,114 +687,79 @@ class TrustPortalExpansionTest extends TestCase
         $this->assertTrue($notice->is_public);
     }
 
-    public function test_admin_can_issue_and_revoke_certificates_member_can_download_and_public_qr_verifies(): void
+    public function test_dedicated_grievance_submission_privacy_masked_lookup_and_admin_resolution(): void
     {
         Mail::fake();
 
         $admin = User::create([
-            'name' => 'Certificate Admin',
-            'email' => 'cert-admin@example.com',
+            'name' => 'Grievance Admin',
+            'email' => 'grievance-admin@example.com',
             'password' => Hash::make('secret123'),
             'role' => 'admin',
             'is_active' => true,
         ]);
 
-        $memberUser = User::create([
-            'name' => 'Ananya Mishra',
-            'email' => 'ananya@example.com',
-            'password' => Hash::make('secret123'),
-            'role' => 'member',
-            'is_active' => true,
-        ]);
+        $this->get('/complain')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('Grievances/Create'));
 
-        $otherMember = User::create([
-            'name' => 'Other Member',
-            'email' => 'other@example.com',
-            'password' => Hash::make('secret123'),
-            'role' => 'member',
-            'is_active' => true,
-        ]);
+        $this->post('/complain', [
+            'complainant_name' => 'Raghavendra Singh',
+            'email' => 'raghav.private@example.com',
+            'phone' => '+91 98765 43210',
+            'city' => 'Bareilly',
+            'category' => 'Mandir Premises & Facilities',
+            'subject' => 'Drinking water cooler maintenance request',
+            'description' => 'The water dispenser near the shoe counter needs servicing.',
+        ])->assertRedirect();
 
-        // 1. Admin issues certificate to registered member
-        $this->actingAs($admin)->post('/admin/certificates', [
-            'user_id' => $memberUser->id,
-            'title' => 'Certificate of Seva Appreciation',
-            'category' => 'Appreciation',
-            'citation' => 'For dedicated voluntary service during Mangalwar Bhandara 2026.',
-            'issued_date' => '2026-04-10',
-        ])->assertRedirect()->assertSessionHas('success');
+        $grievance = Grievance::firstOrFail();
+        $this->assertStringStartsWith('HDT-GRV-', $grievance->ticket_number);
+        $this->assertSame('Pending', $grievance->status);
+        $this->assertGreaterThan(0, EmailLog::where('action_name', 'grievance_submitted')->count());
 
-        // 2. Admin issues certificate to external donor (user_id null)
-        $this->actingAs($admin)->post('/admin/certificates', [
-            'recipient_name' => 'Shri Kailash Agarwal',
-            'recipient_email' => 'kailash@example.com',
-            'title' => 'Gau Seva Patron Award',
-            'category' => 'Donor Recognition',
-            'citation' => 'In grateful recognition of sponsoring monthly fodder.',
-            'issued_date' => '2026-04-12',
-        ])->assertRedirect()->assertSessionHas('success');
-
-        $memberCert = Certificate::where('user_id', $memberUser->id)->firstOrFail();
-        $externalCert = Certificate::whereNull('user_id')->firstOrFail();
-
-        $this->assertStringStartsWith('HDT-CERT-', $memberCert->certificate_number);
-        $this->assertSame('active', $memberCert->status);
-        $this->assertGreaterThanOrEqual(2, EmailLog::where('action_name', 'certificate_issued')->count());
-
-        // Admin PDF preview & download
-        $pdfRes = $this->actingAs($admin)->get("/admin/certificates/{$externalCert->id}/pdf?preview=1");
-        $pdfRes->assertOk();
-        $this->assertStringContainsString('application/pdf', (string) $pdfRes->headers->get('content-type'));
-
-        // Member portal certificates list + own PDF + forbidden for other member
-        $this->actingAs($memberUser)
-            ->get('/member/certificates')
+        // Public lookup never leaks raw email/phone
+        $lookupResponse = $this->get("/complain-status?ticket={$grievance->ticket_number}")
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('Member/Certificates')
-                ->has('certificates', 1)
-                ->where('certificates.0.certificate_number', $memberCert->certificate_number)
+                ->component('Grievances/Status')
+                ->where('matchedGrievance.ticket_number', $grievance->ticket_number)
+                ->where('matchedGrievance.status', 'Pending')
+                ->missing('matchedGrievance.email')
+                ->missing('matchedGrievance.phone')
             );
 
-        $this->actingAs($memberUser)
-            ->get("/member/certificates/{$memberCert->id}/pdf")
-            ->assertOk();
+        $lookupResponse->assertDontSee('raghav.private@example.com');
+        $lookupResponse->assertDontSee('98765 43210');
 
-        $this->actingAs($otherMember)
-            ->get("/member/certificates/{$memberCert->id}/pdf")
-            ->assertForbidden();
-
-        // Public verification page & QR direct route show active status
-        $this->post('/certificate-verification', [
-            'certificate_number' => strtolower($externalCert->certificate_number),
-        ])
+        // /complain-list alias also works cleanly
+        $this->get('/complain-list')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('Verify/CertificateSearch')
-                ->where('found', true)
-                ->where('certificate.status', 'active')
-                ->where('certificate.recipient_name', 'Shri Kailash Agarwal')
+                ->component('Grievances/Status')
+                ->has('recentGrievances', 1)
             );
 
-        $this->get("/verify/certificate/{$memberCert->certificate_number}")
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->component('Verify/Certificate')
-                ->where('found', true)
-                ->where('certificate.status', 'active')
-            );
-
-        // Revoking updates public QR verification immediately
+        // Admin filters and updates grievance status + remarks
         $this->actingAs($admin)
-            ->patch("/admin/certificates/{$memberCert->id}/toggle")
-            ->assertRedirect();
-
-        $this->get("/verify/certificate/{$memberCert->certificate_number}")
+            ->get('/admin/grievances?status=Pending')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('Verify/Certificate')
-                ->where('found', true)
-                ->where('certificate.status', 'revoked')
+                ->component('Admin/Grievances')
+                ->has('grievances', 1)
             );
+
+        $this->actingAs($admin)
+            ->patch("/admin/grievances/{$grievance->id}", [
+                'status' => 'Resolved',
+                'resolution_remarks' => 'Technician replaced filter and restored cold water.',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $grievance->refresh();
+        $this->assertSame('Resolved', $grievance->status);
+        $this->assertNotNull($grievance->resolved_at);
+        $this->assertGreaterThan(0, EmailLog::where('action_name', 'grievance_status_updated')->count());
     }
 }

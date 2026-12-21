@@ -4,10 +4,12 @@ use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\CertificateManagementController;
 use App\Http\Controllers\Admin\CmsManagementController;
 use App\Http\Controllers\Admin\DonationManagementController;
+use App\Http\Controllers\Admin\GrievanceManagementController;
 use App\Http\Controllers\Admin\MemberManagementController;
 use App\Http\Controllers\Admin\NoticeManagementController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\DonationPledgeController;
+use App\Http\Controllers\GrievanceController;
 use App\Http\Controllers\InquiryController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\Member\MemberPortalController;
@@ -37,11 +39,15 @@ Route::get('/gallery', [PublicContentController::class, 'gallery'])->name('galle
 Route::get('/videos', [PublicContentController::class, 'videos'])->name('videos.index');
 Route::get('/donors', [PublicContentController::class, 'donors'])->name('donors.index');
 Route::get('/membership', [MembershipController::class, 'create'])->name('membership.apply');
+Route::get('/complain', [GrievanceController::class, 'create'])->name('grievances.create');
+Route::get('/complain-status', [GrievanceController::class, 'statusLookup'])->name('grievances.status');
+Route::get('/complain-list', [GrievanceController::class, 'statusLookup'])->name('grievances.list');
 
 // Public Submissions
 Route::post('/contact', [InquiryController::class, 'store'])->name('contact.store');
 Route::post('/donate/pledge', [DonationPledgeController::class, 'store'])->name('donate.pledge');
 Route::post('/membership', [MembershipController::class, 'store'])->name('membership.store');
+Route::post('/complain', [GrievanceController::class, 'store'])->name('grievances.store');
 
 // Public Member & Document Verification
 Route::get('/member-verification', [VerifyDocumentController::class, 'showMemberVerification'])->name('member.verify.form');
@@ -156,8 +162,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::post('/programs/{program}', [CmsManagementController::class, 'updateProgram'])->name('programs.update');
     Route::delete('/programs/{program}', [CmsManagementController::class, 'destroyProgram'])->name('programs.destroy');
 
-    // Inquiries & Email Audit Logs
+    // Inquiries, Grievances & Email Audit Logs
     Route::get('/inquiries', [AdminDashboardController::class, 'inquiries'])->name('inquiries.index');
+    Route::get('/grievances', [GrievanceManagementController::class, 'index'])->name('grievances.index');
+    Route::patch('/grievances/{grievance}', [GrievanceManagementController::class, 'update'])->name('grievances.update');
     Route::get('/email-logs', [AdminDashboardController::class, 'emailLogs'])->name('email-logs.index');
     Route::post('/email-logs/{log}/resend', [AdminDashboardController::class, 'resendEmail'])->name('email-logs.resend');
 });
