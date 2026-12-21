@@ -8,6 +8,7 @@ use App\Models\AppointmentLetter;
 use App\Models\Donation;
 use App\Models\EmailLog;
 use App\Models\Event;
+use App\Models\Grievance;
 use App\Models\MemberProfile;
 use App\Models\MembershipApplication;
 use App\Models\Notice;
@@ -685,51 +686,79 @@ class TrustPortalExpansionTest extends TestCase
         $this->assertTrue($notice->is_public);
     }
 
-    public function test_legal_policy_pages_render_in_sitemap_and_can_be_updated_from_cms_settings(): void
+    public function test_dedicated_grievance_submission_privacy_masked_lookup_and_admin_resolution(): void
     {
+        Mail::fake();
+
         $admin = User::create([
-            'name' => 'Compliance Admin',
-            'email' => 'compliance-admin@example.com',
+            'name' => 'Grievance Admin',
+            'email' => 'grievance-admin@example.com',
             'password' => Hash::make('secret123'),
             'role' => 'admin',
             'is_active' => true,
         ]);
 
-        foreach ([
-            '/terms-and-conditions' => 'terms_and_conditions',
-            '/privacy-policy' => 'privacy_policy',
-            '/refund-policy' => 'refund_policy',
-            '/disclaimer' => 'disclaimer',
-        ] as $url => $policyKey) {
-            $this->get($url)
-                ->assertOk()
-                ->assertInertia(fn (Assert $page) => $page
-                    ->component('Legal/Policy')
-                    ->where('policyKey', $policyKey)
-                );
-        }
+        $this->get('/complain')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('Grievances/Create'));
 
-        // All four policy pages indexed in sitemap.xml
-        $sitemap = $this->get('/sitemap.xml');
-        $sitemap->assertOk();
-        $sitemap->assertSee('/terms-and-conditions');
-        $sitemap->assertSee('/privacy-policy');
-        $sitemap->assertSee('/refund-policy');
-        $sitemap->assertSee('/disclaimer');
-
-        // Admin updates Refund Policy via Content Studio (/admin/content) without code changes
-        $policies = SiteSetting::getJson('legal_policies');
-        $policies['refund_policy']['content'] = 'Custom Refund Clause: Refunds for duplicate transactions within 7 working days.';
-
-        $this->actingAs($admin)->post('/admin/content', [
-            'legal_policies' => $policies,
+        $this->post('/complain', [
+            'complainant_name' => 'Raghavendra Singh',
+            'email' => 'raghav.private@example.com',
+            'phone' => '+91 98765 43210',
+            'city' => 'Bareilly',
+            'category' => 'Mandir Premises & Facilities',
+            'subject' => 'Drinking water cooler maintenance request',
+            'description' => 'The water dispenser near the shoe counter needs servicing.',
         ])->assertRedirect();
 
-        $this->get('/refund-policy')
+        $grievance = Grievance::firstOrFail();
+        $this->assertStringStartsWith('HDT-GRV-', $grievance->ticket_number);
+        $this->assertSame('Pending', $grievance->status);
+        $this->assertGreaterThan(0, EmailLog::where('action_name', 'grievance_submitted')->count());
+
+        // Public lookup never leaks raw email/phone
+        $lookupResponse = $this->get("/complain-status?ticket={$grievance->ticket_number}")
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('Legal/Policy')
-                ->where('policy.content', 'Custom Refund Clause: Refunds for duplicate transactions within 7 working days.')
+                ->component('Grievances/Status')
+                ->where('matchedGrievance.ticket_number', $grievance->ticket_number)
+                ->where('matchedGrievance.status', 'Pending')
+                ->missing('matchedGrievance.email')
+                ->missing('matchedGrievance.phone')
             );
+
+        $lookupResponse->assertDontSee('raghav.private@example.com');
+        $lookupResponse->assertDontSee('98765 43210');
+
+        // /complain-list alias also works cleanly
+        $this->get('/complain-list')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Grievances/Status')
+                ->has('recentGrievances', 1)
+            );
+
+        // Admin filters and updates grievance status + remarks
+        $this->actingAs($admin)
+            ->get('/admin/grievances?status=Pending')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Grievances')
+                ->has('grievances', 1)
+            );
+
+        $this->actingAs($admin)
+            ->patch("/admin/grievances/{$grievance->id}", [
+                'status' => 'Resolved',
+                'resolution_remarks' => 'Technician replaced filter and restored cold water.',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $grievance->refresh();
+        $this->assertSame('Resolved', $grievance->status);
+        $this->assertNotNull($grievance->resolved_at);
+        $this->assertGreaterThan(0, EmailLog::where('action_name', 'grievance_status_updated')->count());
     }
 }

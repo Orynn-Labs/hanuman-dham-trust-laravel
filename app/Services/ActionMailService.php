@@ -7,6 +7,7 @@ use App\Models\AppointmentLetter;
 use App\Models\Certificate;
 use App\Models\Donation;
 use App\Models\EmailLog;
+use App\Models\Grievance;
 use App\Models\Inquiry;
 use App\Models\MemberProfile;
 use App\Models\MembershipApplication;
@@ -375,40 +376,83 @@ class ActionMailService
         return $count;
     }
 
-    public function sendCertificateIssuedEmail(Certificate $certificate): void
+    public function sendGrievanceSubmittedEmails(Grievance $grievance): void
     {
-        $certificate->loadMissing('user');
-        $recipientEmail = $certificate->recipient_email ?: $certificate->user?->email;
-        if (! $recipientEmail) {
-            return;
-        }
-
-        $pdfBinary = $this->documents->certificatePdf($certificate)->output();
-
         $this->deliver(
-            actionName: 'certificate_issued',
-            recipientEmail: $recipientEmail,
-            recipientName: $certificate->recipient_name,
+            actionName: 'grievance_submitted',
+            recipientEmail: $grievance->email,
+            recipientName: $grievance->complainant_name,
             mail: new TrustActionMail(
-                actionName: 'certificate_issued',
-                mailSubject: "{$certificate->title} ({$certificate->certificate_number}) — Hanuman Dham Trust",
-                heading: $certificate->title,
-                greeting: "Jai Shri Ram {$certificate->recipient_name},",
+                actionName: 'grievance_submitted',
+                mailSubject: "Grievance Registered ({$grievance->ticket_number}) — Hanuman Dham Trust",
+                heading: 'Complaint / Grievance Ticket Registered',
+                greeting: "Namaste {$grievance->complainant_name},",
                 lines: [
-                    'Shri Rameshwar Hanuman Dham Mandir Trust is honoured to present you with an official Award / Appreciation Certificate. Your signed PDF certificate with QR verification is attached.',
+                    'Your concern has been formally logged by Shri Rameshwar Hanuman Dham Mandir Trust Administration. Please save your ticket number below to track status updates online.',
                 ],
                 details: [
-                    'Certificate No.' => $certificate->certificate_number,
-                    'Category' => $certificate->category,
-                    'Issued Date' => optional($certificate->issued_date)->format('d M Y') ?? now()->format('d M Y'),
+                    'Ticket Number' => $grievance->ticket_number,
+                    'Category' => $grievance->category,
+                    'Subject' => $grievance->subject,
+                    'Status' => $grievance->status,
                 ],
-                ctaLabel: 'Verify Certificate Online',
-                ctaUrl: route('verify.certificate', ['certificateNumber' => $certificate->certificate_number]),
-                pdfBinary: $pdfBinary,
-                pdfFilename: "Certificate-{$certificate->certificate_number}.pdf",
+                ctaLabel: 'Track Complaint Status',
+                ctaUrl: route('grievances.status', ['ticket' => $grievance->ticket_number]),
             ),
-            relatedType: Certificate::class,
-            relatedId: $certificate->id,
+            relatedType: Grievance::class,
+            relatedId: $grievance->id,
+        );
+
+        $this->deliver(
+            actionName: 'grievance_admin_alert',
+            recipientEmail: $this->adminEmail(),
+            recipientName: 'Trust Admin',
+            mail: new TrustActionMail(
+                actionName: 'grievance_admin_alert',
+                mailSubject: "New Grievance Ticket {$grievance->ticket_number}: {$grievance->subject}",
+                heading: 'New Complaint / Grievance Submitted',
+                greeting: 'Admin Team,',
+                lines: [$grievance->description],
+                details: [
+                    'Ticket Number' => $grievance->ticket_number,
+                    'Complainant' => $grievance->complainant_name,
+                    'Email' => $grievance->email,
+                    'Phone' => $grievance->phone ?: 'N/A',
+                    'Category' => $grievance->category,
+                ],
+                ctaLabel: 'Review in Admin Console',
+                ctaUrl: route('admin.grievances.index'),
+            ),
+            relatedType: Grievance::class,
+            relatedId: $grievance->id,
+        );
+    }
+
+    public function sendGrievanceStatusUpdatedEmail(Grievance $grievance): void
+    {
+        $this->deliver(
+            actionName: 'grievance_status_updated',
+            recipientEmail: $grievance->email,
+            recipientName: $grievance->complainant_name,
+            mail: new TrustActionMail(
+                actionName: 'grievance_status_updated',
+                mailSubject: "Ticket {$grievance->ticket_number} Status Update ({$grievance->status})",
+                heading: "Grievance Status Updated: {$grievance->status}",
+                greeting: "Namaste {$grievance->complainant_name},",
+                lines: [
+                    'The Trust Administration has updated the status of your grievance ticket.',
+                ],
+                details: [
+                    'Ticket Number' => $grievance->ticket_number,
+                    'Subject' => $grievance->subject,
+                    'New Status' => $grievance->status,
+                    'Resolution Remarks' => $grievance->resolution_remarks ?: 'Reviewed by Trust Administration.',
+                ],
+                ctaLabel: 'View Ticket Status',
+                ctaUrl: route('grievances.status', ['ticket' => $grievance->ticket_number]),
+            ),
+            relatedType: Grievance::class,
+            relatedId: $grievance->id,
         );
     }
 

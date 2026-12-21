@@ -16,6 +16,7 @@ import {
   Mail,
   Menu,
   MessageSquare,
+  MessageSquareWarning,
   Quote,
   Settings,
   ShieldCheck,
@@ -86,6 +87,7 @@ export function PortalLayout({ children, portal, title }: PortalLayoutProps) {
     { href: "/admin/programs", label: "Programs & Seva", icon: Flame },
     { href: "/admin/content", label: "Content Studio (CMS)", icon: Settings },
     { href: "/admin/inquiries", label: "Contact Inquiries", icon: MessageSquare },
+    { href: "/admin/grievances", label: "Complaints & Grievances", icon: MessageSquareWarning },
     { href: "/admin/email-logs", label: "Email Action Logs", icon: Mail },
   ];
 
