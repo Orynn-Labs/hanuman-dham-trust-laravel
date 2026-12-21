@@ -9,7 +9,6 @@ import {
   ExternalLink,
   FileCheck2,
   Heart,
-  Landmark,
   Loader2,
   ShieldCheck,
   Smartphone,
@@ -92,6 +91,8 @@ export function DonateInteractive({
   );
   const user = props.auth?.user;
   const razorpayEnabled = Boolean(razorpay?.enabled && razorpay?.keyId);
+  const adminQrPath = (donationSettings?.upi_qr_path ?? "").trim();
+  const hasAdminQr = adminQrPath !== "";
 
   const [paymentTab, setPaymentTab] = useState<"online" | "manual">(
     razorpayEnabled ? "online" : "manual"
@@ -128,11 +129,10 @@ export function DonateInteractive({
   const [paymentStatus, setPaymentStatus] = useState<
     "idle" | "creating_order" | "checkout_open" | "verifying"
   >("idle");
-  const [paymentError, setPaymentError] = useState<string | null>(null);
   const [verifiedReceipt, setVerifiedReceipt] =
     useState<VerifiedPaymentResult | null>(null);
 
-  const isOnlineTab = razorpayEnabled && paymentTab === "online";
+  const isOnlineTab = paymentTab === "online";
   const selectedCampaign = campaignPrograms.find((p) => p.title === cause);
 
   const rawEffectiveAmount =
@@ -166,14 +166,6 @@ export function DonateInteractive({
     }
     return `upi://pay?${params.toString()}`;
   }, [upiId, accountName, cause, effectiveAmount]);
-
-  const upiQrUrl = useMemo(() => {
-    const params = new URLSearchParams({
-      amount: String(effectiveAmount >= 1 ? effectiveAmount : 0),
-      cause: cause.slice(0, 50),
-    });
-    return `/donate/upi-qr?${params.toString()}`;
-  }, [effectiveAmount, cause]);
 
   const markTouched = (field: DonateFieldName) => {
     setTouched((prev) => ({ ...prev, [field]: true }));
@@ -375,8 +367,20 @@ export function DonateInteractive({
   };
 
   const handleRazorpayPay = async () => {
+    if (!razorpayEnabled) {
+      const msg = t(
+        "Online Payment Gateway (Razorpay) is currently being activated. Please switch to Scan UPI QR / Bank Transfer to complete your offering right now."
+      );
+      dispatchToast({
+        variant: "warning",
+        title: t("Gateway Not Active Yet"),
+        message: msg,
+        duration: 6000,
+      });
+      return;
+    }
+
     setHasSubmitted(true);
-    setPaymentError(null);
     setVerifiedReceipt(null);
     setClearedServerFields({});
     setLocalServerErrors({});
@@ -390,7 +394,6 @@ export function DonateInteractive({
           : t("Please fix the :count highlighted fields before proceeding.", {
               count,
             });
-      setPaymentError(msg);
       dispatchToast({
         variant: "error",
         title: t("Check Form Details"),
@@ -416,14 +419,12 @@ export function DonateInteractive({
     try {
       const scriptReady = await loadRazorpayScript();
       if (!scriptReady || !window.Razorpay) {
-        const msg = t(
-          "Unable to load Razorpay Checkout. Please check your internet connection or use Direct UPI transfer."
-        );
-        setPaymentError(msg);
         dispatchToast({
           variant: "error",
           title: t("Checkout Unavailable"),
-          message: msg,
+          message: t(
+            "Unable to load Razorpay Checkout. Please check your internet connection or use Direct UPI transfer."
+          ),
         });
         return;
       }
@@ -465,15 +466,13 @@ export function DonateInteractive({
         }
 
         const firstErr = Object.values(mappedErrors)[0] ?? null;
-        const msg =
-          firstErr ||
-          orderRes.data.message ||
-          t("Unable to initiate online payment. Please try again.");
-        setPaymentError(msg);
         dispatchToast({
           variant: "error",
           title: t("Order Failed"),
-          message: msg,
+          message:
+            firstErr ||
+            orderRes.data.message ||
+            t("Unable to initiate online payment. Please try again."),
         });
         return;
       }
@@ -499,14 +498,12 @@ export function DonateInteractive({
                 error_reason: "checkout_dismissed",
                 error_description: "Donor closed the checkout window.",
               });
-              const msg = t(
-                "Payment checkout was closed before completion. You can try again anytime."
-              );
-              setPaymentError(msg);
               dispatchToast({
                 variant: "warning",
                 title: t("Payment Cancelled"),
-                message: msg,
+                message: t(
+                  "Payment checkout was closed before completion. You can try again anytime."
+                ),
               });
               setSubmitting(false);
               setPaymentStatus("idle");
@@ -537,22 +534,19 @@ export function DonateInteractive({
             );
 
             if (!verifyRes.ok || !verifyRes.data.receipt_number) {
-              const msg =
-                verifyRes.data.message ||
-                t(
-                  "Payment verification failed. If money was debited, please contact the Trust office with your payment ID: :id",
-                  { id: response.razorpay_payment_id }
-                );
-              setPaymentError(msg);
               dispatchToast({
                 variant: "error",
                 title: t("Verification Failed"),
-                message: msg,
+                message:
+                  verifyRes.data.message ||
+                  t(
+                    "Payment verification failed. If money was debited, please contact the Trust office with your payment ID: :id",
+                    { id: response.razorpay_payment_id }
+                  ),
                 duration: 8000,
               });
             } else {
               setVerifiedReceipt(verifyRes.data);
-              setPaymentError(null);
               dispatchToast({
                 variant: "success",
                 title: t("Payment Verified"),
@@ -564,15 +558,13 @@ export function DonateInteractive({
               });
             }
           } catch {
-            const msg = t(
-              "Network error while verifying payment. Please keep Payment ID :id and check your email shortly.",
-              { id: response.razorpay_payment_id }
-            );
-            setPaymentError(msg);
             dispatchToast({
               variant: "error",
               title: t("Verification Error"),
-              message: msg,
+              message: t(
+                "Network error while verifying payment. Please keep Payment ID :id and check your email shortly.",
+                { id: response.razorpay_payment_id }
+              ),
               duration: 8000,
             });
           } finally {
@@ -591,16 +583,14 @@ export function DonateInteractive({
           error_description: err.description,
           payment_id: err.metadata?.payment_id,
         });
-        const msg =
-          err.description ||
-          t(
-            "Payment failed at the bank/UPI gateway. No receipt was issued. Please try again."
-          );
-        setPaymentError(msg);
         dispatchToast({
           variant: "error",
           title: t("Payment Failed"),
-          message: msg,
+          message:
+            err.description ||
+            t(
+              "Payment failed at the bank/UPI gateway. No receipt was issued. Please try again."
+            ),
           duration: 7000,
         });
         setSubmitting(false);
@@ -617,14 +607,12 @@ export function DonateInteractive({
       });
       rzp.open();
     } catch {
-      const msg = t(
-        "Could not connect to the payment service. Please try again or use Direct UPI transfer."
-      );
-      setPaymentError(msg);
       dispatchToast({
         variant: "error",
         title: t("Connection Error"),
-        message: msg,
+        message: t(
+          "Could not connect to the payment service. Please try again or use Direct UPI transfer."
+        ),
       });
     } finally {
       if (!checkoutOpened) {
@@ -636,7 +624,6 @@ export function DonateInteractive({
 
   const handleConfirmPledge = () => {
     setHasSubmitted(true);
-    setPaymentError(null);
     setClearedServerFields({});
     setLocalServerErrors({});
 
@@ -649,7 +636,6 @@ export function DonateInteractive({
           : t("Please fix the :count highlighted fields before submitting.", {
               count,
             });
-      setPaymentError(msg);
       dispatchToast({
         variant: "error",
         title: t("Check Form Details"),
@@ -688,19 +674,16 @@ export function DonateInteractive({
         preserveScroll: true,
         onError: (errors) => {
           const firstErr = Object.values(errors)[0] ?? null;
-          const msg =
-            firstErr ||
-            t("Please review the highlighted fields and try again.");
-          setPaymentError(msg);
           dispatchToast({
             variant: "error",
             title: t("Submission Failed"),
-            message: msg,
+            message:
+              firstErr ||
+              t("Please review the highlighted fields and try again."),
           });
           focusFirstError(errors as Partial<Record<DonateFieldName, string>>);
         },
         onSuccess: () => {
-          setPaymentError(null);
           setTransactionRef("");
           setTouched({});
           setHasSubmitted(false);
@@ -757,12 +740,15 @@ export function DonateInteractive({
           </div>
         </div>
 
-        {/* Payment Method Switcher */}
-        {razorpayEnabled && (
+        {/* Payment Method Selector (Always Visible: Razorpay Gateway vs Admin/UPI QR) */}
+        <div className="space-y-2.5">
+          <div className="text-xs font-bold uppercase tracking-wider text-maroon">
+            {t("Choose Payment Option")}
+          </div>
           <div
             role="tablist"
             aria-label={t("Payment method")}
-            className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 rounded-2xl bg-surface/80 p-1.5 border border-border"
+            className="grid grid-cols-1 sm:grid-cols-2 gap-3"
           >
             <button
               type="button"
@@ -770,37 +756,119 @@ export function DonateInteractive({
               aria-selected={isOnlineTab}
               onClick={() => {
                 setPaymentTab("online");
-                setPaymentError(null);
                 setClearedServerFields({});
                 setLocalServerErrors({});
+                dispatchToast({
+                  variant: razorpayEnabled ? "info" : "warning",
+                  title: t("Online Payment Gateway"),
+                  message: razorpayEnabled
+                    ? t("Razorpay selected — pay instantly via UPI, Card, or NetBanking.")
+                    : t("Razorpay is not activated yet. You can switch to Scan UPI QR / Bank Transfer anytime."),
+                  duration: 3000,
+                });
               }}
-              className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all cursor-pointer ${
+              className={`flex items-start gap-3 rounded-2xl border p-3.5 text-left transition-all cursor-pointer ${
                 isOnlineTab
-                  ? "bg-white text-maroon shadow-sm border border-primary/25"
-                  : "text-muted hover:text-maroon"
+                  ? "border-primary bg-surface/80 shadow-xs ring-2 ring-primary/15"
+                  : "border-border bg-white hover:border-primary/40"
               }`}
             >
-              <CreditCard className="h-4 w-4 text-primary" />
-              {t("Instant Online (Razorpay / UPI)")}
+              <div
+                className={`mt-0.5 rounded-xl p-2 ${
+                  isOnlineTab ? "bg-primary text-white" : "bg-surface text-primary"
+                }`}
+              >
+                <CreditCard className="h-4 w-4" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-xs font-bold text-maroon">
+                    {t("Payment Gateway (Razorpay)")}
+                  </span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                      razorpayEnabled
+                        ? "bg-emerald-100 text-emerald-800"
+                        : "bg-amber-100 text-amber-800"
+                    }`}
+                  >
+                    {razorpayEnabled ? t("Live") : t("Setup Pending")}
+                  </span>
+                </div>
+                <p className="mt-0.5 text-[11px] text-muted leading-snug">
+                  {t("Instant UPI, Card & NetBanking with auto PDF receipt.")}
+                </p>
+              </div>
             </button>
+
             <button
               type="button"
               role="tab"
               aria-selected={!isOnlineTab}
               onClick={() => {
                 setPaymentTab("manual");
-                setPaymentError(null);
                 setClearedServerFields({});
                 setLocalServerErrors({});
+                dispatchToast({
+                  variant: "info",
+                  title: t("Scan UPI QR / Bank Transfer"),
+                  message: hasAdminQr
+                    ? t("Scan the official Trust QR code and submit your reference below.")
+                    : t("Scan the UPI QR code or transfer via bank and submit your pledge below."),
+                  duration: 3000,
+                });
               }}
-              className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all cursor-pointer ${
+              className={`flex items-start gap-3 rounded-2xl border p-3.5 text-left transition-all cursor-pointer ${
                 !isOnlineTab
-                  ? "bg-white text-maroon shadow-sm border border-primary/25"
-                  : "text-muted hover:text-maroon"
+                  ? "border-primary bg-surface/80 shadow-xs ring-2 ring-primary/15"
+                  : "border-border bg-white hover:border-primary/40"
               }`}
             >
-              <Landmark className="h-4 w-4 text-primary" />
-              {t("Direct UPI / Bank Transfer")}
+              <div
+                className={`mt-0.5 rounded-xl p-2 ${
+                  !isOnlineTab ? "bg-primary text-white" : "bg-surface text-primary"
+                }`}
+              >
+                <Smartphone className="h-4 w-4" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-xs font-bold text-maroon">
+                    {t("UPI QR / Bank Transfer")}
+                  </span>
+                  {hasAdminQr && (
+                    <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-bold uppercase text-maroon">
+                      {t("Official QR")}
+                    </span>
+                  )}
+                </div>
+                <p className="mt-0.5 text-[11px] text-muted leading-snug">
+                  {t("Scan QR directly in GPay/PhonePe/Paytm & confirm UTR.")}
+                </p>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        {isOnlineTab && !razorpayEnabled && (
+          <div
+            role="status"
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-950"
+          >
+            <div className="flex items-start gap-2.5">
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-amber-600" />
+              <span>
+                {t("Online Payment Gateway is currently being activated. Please use the UPI QR / Bank Transfer option to donate right now.")}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setPaymentTab("manual");
+              }}
+              className="shrink-0 rounded-full bg-maroon px-4 py-1.5 text-xs font-semibold text-white hover:bg-primary cursor-pointer"
+            >
+              {t("Switch to UPI QR")}
             </button>
           </div>
         )}
@@ -1141,16 +1209,6 @@ export function DonateInteractive({
 
         {/* Payment CTA */}
         <div className="space-y-4">
-          {paymentError && (
-            <div
-              role="alert"
-              className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs sm:text-sm text-red-800"
-            >
-              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-red-600" />
-              <span>{paymentError}</span>
-            </div>
-          )}
-
           {isOnlineTab ? (
             <>
               <button
@@ -1169,6 +1227,8 @@ export function DonateInteractive({
                   ? t("Verifying Payment & Issuing Receipt...")
                   : paymentStatus === "checkout_open"
                   ? t("Complete Payment in Razorpay Window...")
+                  : !razorpayEnabled
+                  ? t("Razorpay Gateway Not Active Yet")
                   : t("Pay ₹:amount Online (UPI / Card / NetBanking)", {
                       amount: effectiveAmount.toLocaleString("en-IN"),
                     })}
@@ -1284,45 +1344,77 @@ export function DonateInteractive({
             {t("Scan the QR code with any UPI app or transfer via NEFT/IMPS. Enter your transaction reference on the left for faster receipt issuance.")}
           </p>
 
-          {/* Dynamic UPI QR Code */}
-          <div className="mt-5 flex flex-col sm:flex-row items-center gap-4 rounded-2xl bg-white p-4 border border-border">
-            <img
-              src={upiQrUrl}
-              alt={t("Scan to pay ₹:amount via UPI", {
-                amount: effectiveAmount.toLocaleString("en-IN"),
-              })}
-              className="h-28 w-28 shrink-0 rounded-xl border border-border/80 p-1 bg-white"
-            />
-            <div className="space-y-2 text-center sm:text-left">
-              <div className="text-xs font-bold uppercase tracking-wider text-primary">
-                {t("Scan & Pay via UPI")}
+          {/* Admin-Uploaded Official UPI QR Code */}
+          {hasAdminQr ? (
+            <div className="mt-5 flex flex-col sm:flex-row items-center gap-4 rounded-2xl bg-white p-4 border border-border">
+              <img
+                src={adminQrPath}
+                alt={t("Official Trust UPI QR Code")}
+                className="h-32 w-32 shrink-0 rounded-xl border border-border/80 p-1 bg-white object-contain"
+              />
+              <div className="space-y-2 text-center sm:text-left">
+                <div className="text-xs font-bold uppercase tracking-wider text-primary">
+                  {t("Official Trust QR")}
+                </div>
+                <p className="text-xs text-muted leading-relaxed">
+                  {t("Scan with GPay, PhonePe, Paytm or BHIM and transfer ₹:amount, then enter your UTR/reference on the left.", {
+                    amount: effectiveAmount.toLocaleString("en-IN"),
+                  })}
+                </p>
+                <div>
+                  <a
+                    href={upiDeepLink}
+                    onClick={() => {
+                      dispatchToast({
+                        variant: "info",
+                        title: t("Opening UPI App"),
+                        message: t(
+                          "After completing payment of ₹:amount, enter your UTR reference on the left and click Confirm.",
+                          { amount: effectiveAmount.toLocaleString("en-IN") }
+                        ),
+                        duration: 5000,
+                      });
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-maroon px-3.5 py-1.5 text-xs font-semibold text-white hover:opacity-90"
+                  >
+                    <Smartphone className="h-3.5 w-3.5" />
+                    {t("Open UPI App")}
+                    <ExternalLink className="h-3 w-3 opacity-80" />
+                  </a>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="mt-5 rounded-2xl bg-white p-4 border border-dashed border-border space-y-2.5 text-center sm:text-left">
+              <div className="text-xs font-bold uppercase tracking-wider text-maroon">
+                {t("UPI QR Not Uploaded Yet")}
               </div>
               <p className="text-xs text-muted leading-relaxed">
-                {t("Pre-filled for ₹:amount. Works with GPay, PhonePe, Paytm & BHIM.", {
-                  amount: effectiveAmount.toLocaleString("en-IN"),
-                })}
+                {t("Use the UPI ID, Open UPI App button, or bank transfer details below to complete your contribution.")}
               </p>
-              <a
-                href={upiDeepLink}
-                onClick={() => {
-                  dispatchToast({
-                    variant: "info",
-                    title: t("Opening UPI App"),
-                    message: t(
-                      "After completing payment of ₹:amount, enter your UTR reference on the left and click Confirm.",
-                      { amount: effectiveAmount.toLocaleString("en-IN") }
-                    ),
-                    duration: 5000,
-                  });
-                }}
-                className="inline-flex items-center gap-1.5 rounded-full bg-maroon px-3.5 py-1.5 text-xs font-semibold text-white hover:opacity-90"
-              >
-                <Smartphone className="h-3.5 w-3.5" />
-                {t("Open UPI App")}
-                <ExternalLink className="h-3 w-3 opacity-80" />
-              </a>
+              <div>
+                <a
+                  href={upiDeepLink}
+                  onClick={() => {
+                    dispatchToast({
+                      variant: "info",
+                      title: t("Opening UPI App"),
+                      message: t(
+                        "After completing payment of ₹:amount, enter your UTR reference on the left and click Confirm.",
+                        { amount: effectiveAmount.toLocaleString("en-IN") }
+                      ),
+                      duration: 5000,
+                    });
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-maroon px-3.5 py-1.5 text-xs font-semibold text-white hover:opacity-90"
+                >
+                  <Smartphone className="h-3.5 w-3.5" />
+                  {t("Open UPI App")}
+                  <ExternalLink className="h-3 w-3 opacity-80" />
+                </a>
+              </div>
             </div>
-          </div>
+          )}
 
           <dl className="mt-4 space-y-3 text-sm">
             <div className="flex items-center justify-between gap-3 rounded-xl bg-white p-3.5 border border-border">

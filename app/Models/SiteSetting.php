@@ -259,6 +259,7 @@ class SiteSetting extends Model
             ],
             'donation_settings' => [
                 'upi_id' => 'hanumandhamtrust@upi',
+                'upi_qr_path' => '',
                 'account_name' => 'Shri Rameshwar Hanuman Dham Mandir Trust',
                 'bank_name' => 'State Bank of India (Bareilly Branch)',
                 'account_number' => 'XXXX XXXX XXXX',

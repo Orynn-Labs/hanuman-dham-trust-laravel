@@ -57,7 +57,6 @@ Route::get('/complain-list', [GrievanceController::class, 'statusLookup'])->name
 // Public Submissions
 Route::post('/contact', [InquiryController::class, 'store'])->name('contact.store');
 Route::post('/donate/pledge', [DonationPledgeController::class, 'store'])->name('donate.pledge');
-Route::get('/donate/upi-qr', [DonationPaymentController::class, 'upiQr'])->name('donate.upi-qr');
 Route::post('/donate/razorpay/order', [DonationPaymentController::class, 'createOrder'])
     ->middleware('throttle:30,1')
     ->name('donate.razorpay.order');
