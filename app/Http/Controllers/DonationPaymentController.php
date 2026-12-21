@@ -5,12 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Donation;
 use App\Models\DonationPledge;
 use App\Models\SiteSetting;
-use App\Services\DocumentService;
 use App\Services\RazorpayService;
 use App\Support\TrustCatalog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
@@ -288,34 +286,5 @@ class DonationPaymentController extends Controller
         }
 
         return response()->json(['status' => 'ok']);
-    }
-
-    public function upiQr(Request $request, DocumentService $documents): Response
-    {
-        $donationSettings = SiteSetting::getJson('donation_settings');
-        $upiId = trim((string) ($donationSettings['upi_id'] ?? 'hanumandhamtrust@upi'));
-        $payeeName = trim((string) ($donationSettings['account_name'] ?? TrustCatalog::TRUST_NAME));
-        $amount = max(0, min(10000000, $request->integer('amount')));
-        $cause = mb_substr(trim($request->string('cause')->toString() ?: 'Seva Donation'), 0, 50);
-
-        $params = [
-            'pa' => $upiId,
-            'pn' => $payeeName,
-            'cu' => 'INR',
-            'tn' => $cause,
-        ];
-        if ($amount > 0) {
-            $params['am'] = number_format($amount, 2, '.', '');
-        }
-
-        $upiUri = 'upi://pay?'.http_build_query($params, '', '&', PHP_QUERY_RFC3986);
-        $dataUri = $documents->makeQrDataUri($upiUri);
-        $base64 = preg_replace('/^data:image\/png;base64,/', '', $dataUri);
-        $pngBinary = base64_decode((string) $base64, true) ?: '';
-
-        return response($pngBinary, 200, [
-            'Content-Type' => 'image/png',
-            'Cache-Control' => 'public, max-age=300',
-        ]);
     }
 }

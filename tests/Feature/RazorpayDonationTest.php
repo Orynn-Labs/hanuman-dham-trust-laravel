@@ -5,13 +5,16 @@ namespace Tests\Feature;
 use App\Mail\TrustActionMail;
 use App\Models\Donation;
 use App\Models\Program;
+use App\Models\SiteSetting;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -349,14 +352,11 @@ class RazorpayDonationTest extends TestCase
         $this->assertSame('failed', $failedDonation->fresh()->gateway_status);
     }
 
-    public function test_upi_qr_endpoint_returns_png_and_admin_sees_gateway_status(): void
+    public function test_auto_qr_endpoint_removed_and_admin_sees_gateway_status(): void
     {
         $this->configureRazorpay();
 
-        $qrResponse = $this->get('/donate/upi-qr?amount=1100&cause=Annadan');
-        $qrResponse->assertOk();
-        $this->assertSame('image/png', $qrResponse->headers->get('Content-Type'));
-        $this->assertNotEmpty($qrResponse->getContent());
+        $this->get('/donate/upi-qr?amount=1100&cause=Annadan')->assertNotFound();
 
         $admin = User::create([
             'name' => 'Admin',
@@ -376,5 +376,68 @@ class RazorpayDonationTest extends TestCase
                 ->where('gateway.webhook_configured', true)
                 ->has('summary.total_online')
             );
+    }
+
+    public function test_admin_can_upload_and_remove_official_upi_qr_image(): void
+    {
+        Storage::fake('public');
+
+        $admin = User::create([
+            'name' => 'Admin QR',
+            'email' => 'admin-qr@example.com',
+            'password' => Hash::make('secret123'),
+            'role' => 'admin',
+            'is_active' => true,
+        ]);
+
+        $qrFile = UploadedFile::fake()->image('official-upi-qr.png', 300, 300);
+
+        $this->actingAs($admin)
+            ->post('/admin/content', [
+                'donation_settings' => [
+                    'upi_id' => 'trustqr@upi',
+                    'account_name' => 'Hanuman Dham Trust',
+                    'bank_name' => 'SBI',
+                    'account_number' => '1234567890',
+                    'ifsc_code' => 'SBIN0000123',
+                    'admin_notification_email' => 'seva@hanumandhamtrust.org',
+                ],
+                'upi_qr_file' => $qrFile,
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $settings = SiteSetting::getJson('donation_settings');
+        $this->assertStringStartsWith('/storage/donations/', (string) ($settings['upi_qr_path'] ?? ''));
+
+        $relativePath = ltrim(substr($settings['upi_qr_path'], strlen('/storage/')), '/');
+        Storage::disk('public')->assertExists($relativePath);
+
+        // Shared on /donate
+        $this->get('/donate')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Donate')
+                ->where('siteSettings.donation_settings.upi_qr_path', $settings['upi_qr_path'])
+            );
+
+        // Admin removes uploaded QR
+        $this->actingAs($admin)
+            ->post('/admin/content', [
+                'donation_settings' => [
+                    'upi_id' => 'trustqr@upi',
+                    'upi_qr_path' => '',
+                    'account_name' => 'Hanuman Dham Trust',
+                    'bank_name' => 'SBI',
+                    'account_number' => '1234567890',
+                    'ifsc_code' => 'SBIN0000123',
+                    'admin_notification_email' => 'seva@hanumandhamtrust.org',
+                ],
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertSame('', SiteSetting::getJson('donation_settings')['upi_qr_path']);
+        Storage::disk('public')->assertMissing($relativePath);
     }
 }

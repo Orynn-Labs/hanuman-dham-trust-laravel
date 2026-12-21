@@ -170,6 +170,13 @@ export default function AdminContentSettings({
   const [donationSettings, setDonationSettings] = useState(
     settings.donation_settings
   );
+  const [upiQrFile, setUpiQrFile] = useState<File | null>(null);
+  const upiQrPreviewUrl = useMemo(() => {
+    if (upiQrFile) {
+      return URL.createObjectURL(upiQrFile);
+    }
+    return donationSettings.upi_qr_path || "";
+  }, [upiQrFile, donationSettings.upi_qr_path]);
   const [legalPolicies, setLegalPolicies] = useState(
     settings.legal_policies ?? {
       terms_and_conditions: { title: "Terms & Conditions", title_hi: "", last_updated: "", content: "", content_hi: "" },
@@ -207,7 +214,10 @@ export default function AdminContentSettings({
           !deepEqual(mapLocation, baseline.map_location)
         );
       case "donation_settings":
-        return !deepEqual(donationSettings, baseline.donation_settings);
+        return (
+          !deepEqual(donationSettings, baseline.donation_settings) ||
+          Boolean(upiQrFile)
+        );
       case "legal_policies":
         return !deepEqual(legalPolicies, baseline.legal_policies);
       default:
@@ -229,6 +239,7 @@ export default function AdminContentSettings({
     socialLinks,
     mapLocation,
     donationSettings,
+    upiQrFile,
     legalPolicies,
   ]);
 
@@ -266,6 +277,10 @@ export default function AdminContentSettings({
         t
       );
       if (emailErr) return emailErr;
+      if (upiQrFile) {
+        const imgErr = validators.imageFile(4, false)(upiQrFile, t);
+        if (imgErr) return imgErr;
+      }
     }
     return null;
   };
@@ -310,6 +325,7 @@ export default function AdminContentSettings({
       appendFormData(payload, "map_location", mapLocation);
     } else if (activeSection === "donation_settings") {
       appendFormData(payload, "donation_settings", donationSettings);
+      if (upiQrFile) payload.append("upi_qr_file", upiQrFile);
     } else if (activeSection === "legal_policies") {
       appendFormData(payload, "legal_policies", legalPolicies);
     }
@@ -317,7 +333,16 @@ export default function AdminContentSettings({
     router.post("/admin/content", payload, {
       forceFormData: true,
       preserveScroll: true,
-      onSuccess: () => {
+      onSuccess: (page) => {
+        const freshSettings = (page.props as unknown as ContentSettingsProps)
+          ?.settings;
+        const syncedDonation =
+          activeSection === "donation_settings" && freshSettings?.donation_settings
+            ? freshSettings.donation_settings
+            : donationSettings;
+        if (activeSection === "donation_settings" && freshSettings?.donation_settings) {
+          setDonationSettings(freshSettings.donation_settings);
+        }
         setBaseline((prev) => ({
           ...prev,
           branding_media:
@@ -346,7 +371,7 @@ export default function AdminContentSettings({
             activeSection === "social_map" ? mapLocation : prev.map_location,
           donation_settings:
             activeSection === "donation_settings"
-              ? donationSettings
+              ? syncedDonation
               : prev.donation_settings,
           legal_policies:
             activeSection === "legal_policies"
@@ -355,6 +380,7 @@ export default function AdminContentSettings({
         }));
         if (activeSection === "branding_media") setBrandingFiles({});
         if (activeSection === "about_ngo") setPresidentPhoto(null);
+        if (activeSection === "donation_settings") setUpiQrFile(null);
       },
       onFinish: () => setSubmitting(false),
     });
@@ -1623,79 +1649,151 @@ export default function AdminContentSettings({
 
           {/* 8. DONATION & EMAIL SETTINGS */}
           {activeSection === "donation_settings" && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <input
-                type="text"
-                placeholder="UPI ID"
-                value={donationSettings.upi_id}
-                onChange={(e) =>
-                  setDonationSettings({
-                    ...donationSettings,
-                    upi_id: e.target.value,
-                  })
-                }
-                className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-              />
-              <input
-                type="text"
-                placeholder="Bank Name"
-                value={donationSettings.bank_name}
-                onChange={(e) =>
-                  setDonationSettings({
-                    ...donationSettings,
-                    bank_name: e.target.value,
-                  })
-                }
-                className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-              />
-              <input
-                type="text"
-                placeholder="Account Name"
-                value={donationSettings.account_name}
-                onChange={(e) =>
-                  setDonationSettings({
-                    ...donationSettings,
-                    account_name: e.target.value,
-                  })
-                }
-                className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-              />
-              <input
-                type="text"
-                placeholder="Account Number"
-                value={donationSettings.account_number}
-                onChange={(e) =>
-                  setDonationSettings({
-                    ...donationSettings,
-                    account_number: e.target.value,
-                  })
-                }
-                className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-              />
-              <input
-                type="text"
-                placeholder="IFSC Code"
-                value={donationSettings.ifsc_code}
-                onChange={(e) =>
-                  setDonationSettings({
-                    ...donationSettings,
-                    ifsc_code: e.target.value,
-                  })
-                }
-                className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-              />
-              <input
-                type="email"
-                placeholder="Admin Notification Email"
-                value={donationSettings.admin_notification_email}
-                onChange={(e) =>
-                  setDonationSettings({
-                    ...donationSettings,
-                    admin_notification_email: e.target.value,
-                  })
-                }
-                className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-              />
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <input
+                  type="text"
+                  placeholder="UPI ID"
+                  value={donationSettings.upi_id}
+                  onChange={(e) =>
+                    setDonationSettings({
+                      ...donationSettings,
+                      upi_id: e.target.value,
+                    })
+                  }
+                  className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
+                />
+                <input
+                  type="text"
+                  placeholder="Bank Name"
+                  value={donationSettings.bank_name}
+                  onChange={(e) =>
+                    setDonationSettings({
+                      ...donationSettings,
+                      bank_name: e.target.value,
+                    })
+                  }
+                  className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
+                />
+                <input
+                  type="text"
+                  placeholder="Account Name"
+                  value={donationSettings.account_name}
+                  onChange={(e) =>
+                    setDonationSettings({
+                      ...donationSettings,
+                      account_name: e.target.value,
+                    })
+                  }
+                  className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
+                />
+                <input
+                  type="text"
+                  placeholder="Account Number"
+                  value={donationSettings.account_number}
+                  onChange={(e) =>
+                    setDonationSettings({
+                      ...donationSettings,
+                      account_number: e.target.value,
+                    })
+                  }
+                  className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
+                />
+                <input
+                  type="text"
+                  placeholder="IFSC Code"
+                  value={donationSettings.ifsc_code}
+                  onChange={(e) =>
+                    setDonationSettings({
+                      ...donationSettings,
+                      ifsc_code: e.target.value,
+                    })
+                  }
+                  className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
+                />
+                <input
+                  type="email"
+                  placeholder="Admin Notification Email"
+                  value={donationSettings.admin_notification_email}
+                  onChange={(e) =>
+                    setDonationSettings({
+                      ...donationSettings,
+                      admin_notification_email: e.target.value,
+                    })
+                  }
+                  className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
+                />
+              </div>
+
+              {/* Official UPI QR Code Upload */}
+              <div className="rounded-2xl border border-border bg-surface/50 p-5 space-y-4">
+                <div>
+                  <h3 className="font-serif text-base font-bold text-maroon">
+                    {t("Official UPI QR Code Image")}
+                  </h3>
+                  <p className="text-xs text-muted mt-0.5">
+                    {t("Upload your bank/UPI scanner QR image (JPG, PNG, or WebP, max 4 MB). When uploaded, donors can scan this official QR on the Donate page alongside the Razorpay payment gateway option.")}
+                  </p>
+                </div>
+
+                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
+                  <div className="h-32 w-32 shrink-0 rounded-2xl border border-border bg-white p-2 flex items-center justify-center overflow-hidden">
+                    {upiQrPreviewUrl ? (
+                      <img
+                        src={upiQrPreviewUrl}
+                        alt={t("Official UPI QR preview")}
+                        className="h-full w-full object-contain"
+                      />
+                    ) : (
+                      <div className="text-center text-[11px] text-muted space-y-1">
+                        <ImageIcon className="h-6 w-6 mx-auto opacity-50" />
+                        <span>{t("No QR Uploaded")}</span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-2.5">
+                    <label className="inline-flex items-center gap-2 rounded-full bg-maroon px-4 py-2 text-xs font-semibold text-white hover:bg-primary cursor-pointer">
+                      <Upload className="h-3.5 w-3.5" />
+                      {upiQrPreviewUrl
+                        ? t("Replace QR Image")
+                        : t("Upload QR Image")}
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0] ?? null;
+                          setUpiQrFile(file);
+                        }}
+                      />
+                    </label>
+                    {upiQrFile && (
+                      <div className="text-xs text-emerald-700 font-medium">
+                        {t("Ready to publish:")} {upiQrFile.name}
+                      </div>
+                    )}
+                    {upiQrPreviewUrl && (
+                      <div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setUpiQrFile(null);
+                            setDonationSettings({
+                              ...donationSettings,
+                              upi_qr_path: "",
+                            });
+                          }}
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-red-700 hover:underline cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          {t("Remove uploaded QR")}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
             </div>
           )}
 

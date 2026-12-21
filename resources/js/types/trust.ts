@@ -139,6 +139,7 @@ export interface SiteSettingsMap {
   };
   donation_settings: {
     upi_id: string;
+    upi_qr_path?: string;
     account_name: string;
     bank_name: string;
     account_number: string;

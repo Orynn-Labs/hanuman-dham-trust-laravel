@@ -14,6 +14,7 @@ use App\Models\Testimonial;
 use App\Models\Video;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -577,8 +578,40 @@ class CmsManagementController extends Controller
             SiteSetting::setJson('map_location', $request->input('map_location', []));
         }
 
-        if ($request->has('donation_settings')) {
-            SiteSetting::setJson('donation_settings', $request->input('donation_settings', []));
+        if ($request->has('donation_settings') || $request->hasFile('upi_qr_file')) {
+            $request->validate([
+                'donation_settings' => ['nullable', 'array'],
+                'donation_settings.upi_id' => ['nullable', 'string', 'max:120'],
+                'donation_settings.upi_qr_path' => ['nullable', 'string', 'max:255'],
+                'donation_settings.account_name' => ['nullable', 'string', 'max:180'],
+                'donation_settings.bank_name' => ['nullable', 'string', 'max:180'],
+                'donation_settings.account_number' => ['nullable', 'string', 'max:80'],
+                'donation_settings.ifsc_code' => ['nullable', 'string', 'max:40'],
+                'donation_settings.admin_notification_email' => ['nullable', 'email', 'max:160'],
+                'upi_qr_file' => ['nullable', 'image', 'max:4096'],
+            ]);
+
+            $existing = SiteSetting::getJson('donation_settings');
+            $incoming = $request->input('donation_settings', []);
+            $merged = is_array($incoming) ? array_merge($existing, $incoming) : $existing;
+            $previousQrPath = (string) ($existing['upi_qr_path'] ?? '');
+
+            if ($request->hasFile('upi_qr_file')) {
+                $merged['upi_qr_path'] = '/storage/'.$request->file('upi_qr_file')->store('donations', 'public');
+            } else {
+                $merged['upi_qr_path'] = trim((string) ($merged['upi_qr_path'] ?? ''));
+            }
+
+            if (
+                $previousQrPath !== ''
+                && $previousQrPath !== $merged['upi_qr_path']
+                && str_starts_with($previousQrPath, '/storage/donations/')
+            ) {
+                $oldRelative = ltrim(substr($previousQrPath, strlen('/storage/')), '/');
+                Storage::disk('public')->delete($oldRelative);
+            }
+
+            SiteSetting::setJson('donation_settings', $merged);
         }
 
         if ($request->has('legal_policies')) {
