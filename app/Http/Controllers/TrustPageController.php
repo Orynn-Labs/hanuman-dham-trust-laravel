@@ -12,6 +12,7 @@ use App\Models\SiteSetting;
 use App\Models\TeamMember;
 use App\Models\Testimonial;
 use App\Models\Video;
+use App\Services\RazorpayService;
 use App\Support\TrustCatalog;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -197,13 +198,18 @@ class TrustPageController extends Controller
         ]);
     }
 
-    public function donate(Request $request): Response
+    public function donate(Request $request, RazorpayService $razorpay): Response
     {
         $amount = $request->integer('amount');
 
         return Inertia::render('Donate', [
             'initialAmount' => $amount > 0 ? $amount : 1100,
             'initialCause' => $request->string('cause')->toString() ?: 'General Trust Fund (Seva & Welfare)',
+            'razorpay' => [
+                'enabled' => $razorpay->isConfigured(),
+                'keyId' => $razorpay->isConfigured() ? $razorpay->keyId() : null,
+                'currency' => $razorpay->currency(),
+            ],
         ])->withViewData([
             'seo' => $this->seo(
                 $request,

@@ -21,6 +21,13 @@ class Donation extends Model
         'frequency',
         'cause',
         'payment_mode',
+        'gateway',
+        'gateway_order_id',
+        'gateway_payment_id',
+        'gateway_signature',
+        'gateway_method',
+        'gateway_status',
+        'gateway_meta',
         'transaction_ref',
         'cash_book_ref',
         'collected_by',
@@ -29,6 +36,7 @@ class Donation extends Model
         'show_in_donor_list',
         'hide_amount_publicly',
         'donated_at',
+        'payment_verified_at',
         'receipt_issued_at',
         'issued_by',
     ];
@@ -37,9 +45,11 @@ class Donation extends Model
     {
         return [
             'amount' => 'integer',
+            'gateway_meta' => 'array',
             'show_in_donor_list' => 'boolean',
             'hide_amount_publicly' => 'boolean',
             'donated_at' => 'datetime',
+            'payment_verified_at' => 'datetime',
             'receipt_issued_at' => 'datetime',
         ];
     }

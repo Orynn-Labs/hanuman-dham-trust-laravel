@@ -14,15 +14,22 @@ interface AdminDonationsProps {
   donations: DonationRecord[];
   summary: {
     total_verified: number;
+    total_online?: number;
     total_cash: number;
     pending_count: number;
     receipt_count: number;
+  };
+  gateway?: {
+    configured: boolean;
+    mode: "live" | "test" | "unconfigured";
+    webhook_configured: boolean;
   };
 }
 
 export default function AdminDonations({
   donations,
   summary,
+  gateway,
 }: AdminDonationsProps) {
   const { props } = usePage<SharedPageProps>();
   const { t } = useTranslation();
@@ -82,11 +89,17 @@ export default function AdminDonations({
       <Head title={t("Donations & Cash Receipts")} />
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         <div className="rounded-2xl border border-border bg-white p-5">
           <div className="text-xs text-muted font-semibold">{t("Total Verified")}</div>
           <div className="mt-1 font-serif text-2xl font-bold text-primary">
             ₹{summary.total_verified.toLocaleString("en-IN")}
+          </div>
+        </div>
+        <div className="rounded-2xl border border-border bg-white p-5">
+          <div className="text-xs text-muted font-semibold">{t("Online Verified")}</div>
+          <div className="mt-1 font-serif text-2xl font-bold text-sky-700">
+            ₹{(summary.total_online ?? Math.max(0, summary.total_verified - summary.total_cash)).toLocaleString("en-IN")}
           </div>
         </div>
         <div className="rounded-2xl border border-border bg-white p-5">
@@ -108,6 +121,37 @@ export default function AdminDonations({
           </div>
         </div>
       </div>
+
+      {/* Gateway Status Banner */}
+      {gateway && (
+        <div
+          className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-xs ${
+            gateway.configured
+              ? gateway.mode === "live"
+                ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+                : "border-sky-200 bg-sky-50 text-sky-900"
+              : "border-amber-200 bg-amber-50 text-amber-900"
+          }`}
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-bold uppercase tracking-wider">
+              {gateway.configured
+                ? gateway.mode === "live"
+                  ? t("Razorpay Live Mode Active")
+                  : t("Razorpay Test Mode Active")
+                : t("Razorpay Gateway Not Configured")}
+            </span>
+            <span>•</span>
+            <span>
+              {gateway.configured
+                ? gateway.webhook_configured
+                  ? t("Webhook signature verification enabled.")
+                  : t("Add RAZORPAY_WEBHOOK_SECRET in .env to enable automated webhook reconciliation.")
+                : t("Add RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET & RAZORPAY_WEBHOOK_SECRET in .env to enable instant UPI/Card checkout.")}
+            </span>
+          </div>
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted">
@@ -317,6 +361,16 @@ export default function AdminDonations({
                         Txn: {d.transaction_ref}
                       </div>
                     )}
+                    {d.gateway_payment_id && (
+                      <div className="text-[11px] font-normal text-sky-700">
+                        Rzp: {d.gateway_payment_id}
+                      </div>
+                    )}
+                    {d.gateway_order_id && !d.gateway_payment_id && (
+                      <div className="text-[11px] font-normal text-muted">
+                        Order: {d.gateway_order_id}
+                      </div>
+                    )}
                     {d.cash_book_ref && (
                       <div className="text-[11px] font-normal text-muted">
                         CB: {d.cash_book_ref}
@@ -331,9 +385,26 @@ export default function AdminDonations({
                   </td>
                   <td className="px-5 py-3.5 text-xs">
                     <div>{d.cause}</div>
-                    <span className="inline-block mt-0.5 rounded-full bg-surface px-2 py-0.5 font-semibold uppercase text-maroon">
-                      {d.payment_mode.replace("_", " ")}
-                    </span>
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                      <span className="inline-block rounded-full bg-surface px-2 py-0.5 font-semibold uppercase text-maroon">
+                        {d.payment_mode.replace("_", " ")}
+                      </span>
+                      {d.gateway === "razorpay" && (
+                        <span className="inline-block rounded-full bg-sky-100 px-2 py-0.5 font-semibold uppercase text-sky-800">
+                          {d.gateway_method ? `RZP ${d.gateway_method}` : "RAZORPAY"}
+                        </span>
+                      )}
+                      {d.status === "payment_failed" && (
+                        <span className="inline-block rounded-full bg-red-100 px-2 py-0.5 font-semibold text-red-700">
+                          {t("Failed")}
+                        </span>
+                      )}
+                      {d.status === "payment_pending" && (
+                        <span className="inline-block rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-800">
+                          {t("Awaiting Checkout")}
+                        </span>
+                      )}
+                    </div>
                   </td>
                   <td className="px-5 py-3.5 font-serif font-bold text-primary">
                     ₹{d.amount.toLocaleString("en-IN")}
@@ -378,6 +449,10 @@ export default function AdminDonations({
                           tooltipAlign="right"
                         />
                       </div>
+                    ) : d.status === "payment_failed" ? (
+                      <span className="text-xs font-medium text-red-700">
+                        {t("Payment Failed")}
+                      </span>
                     ) : (
                       <div className="inline-flex items-center justify-end">
                         <IconActionButton

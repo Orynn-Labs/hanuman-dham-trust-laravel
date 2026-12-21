@@ -10,11 +10,17 @@ import type { SharedPageProps } from "@/types/trust";
 interface DonateProps {
   initialAmount?: number;
   initialCause?: string;
+  razorpay?: {
+    enabled: boolean;
+    keyId: string | null;
+    currency: string;
+  };
 }
 
 export default function Donate({
   initialAmount = 1100,
   initialCause = "General Trust Fund (Seva & Welfare)",
+  razorpay,
 }: DonateProps) {
   const { props } = usePage<SharedPageProps>();
   const { t } = useTranslation();
@@ -49,6 +55,7 @@ export default function Donate({
         <DonateInteractive
           initialAmount={initialAmount}
           initialCause={initialCause}
+          razorpay={razorpay}
         />
       </div>
     </AppLayout>
