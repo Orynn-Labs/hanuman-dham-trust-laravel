@@ -977,6 +977,7 @@
       "resources/js/Pages/Grievances/Create.tsx",
       "resources/js/Pages/Grievances/Status.tsx",
       "resources/js/Pages/Home.tsx",
+      "resources/js/Pages/Legal/Policy.tsx",
       "resources/js/Pages/Member/AppointmentLetters.tsx",
       "resources/js/Pages/Member/Dashboard.tsx",
       "resources/js/Pages/Member/Donations.tsx",

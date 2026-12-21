@@ -12,6 +12,9 @@ export interface ProgramItem {
   schedule: string;
   beneficiaries: string;
   suggestedSevaInr: number;
+  goalAmount?: number | null;
+  raisedAmount?: number | null;
+  donorCount?: number | null;
   highlights: string[];
   iconName: "flame" | "utensils" | "heart" | "book" | "stethoscope" | "sparkles";
   image: string;

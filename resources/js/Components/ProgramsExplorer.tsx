@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowRight } from "lucide-react";
 import { PROGRAMS, type ProgramCategory } from "@/data/programs";
 import { AppImage } from "./AppImage";
+import { CampaignProgressBar } from "./CampaignProgressBar";
 import { ProgramIcon } from "./ProgramIcon";
 import { useTranslation } from "@/i18n/useTranslation";
 import type { SharedPageProps } from "@/types/trust";
@@ -106,6 +107,17 @@ export function ProgramsExplorer() {
                   <p className="mt-3 text-xs text-foreground/80 font-medium">
                     {t("Schedule:")} <span className="text-muted">{program.schedule}</span>
                   </p>
+
+                  {program.goalAmount && program.goalAmount > 0 && (
+                    <div className="mt-4">
+                      <CampaignProgressBar
+                        goalAmount={program.goalAmount}
+                        raisedAmount={program.raisedAmount}
+                        donorCount={program.donorCount}
+                        donateHref={`/donate?cause=${encodeURIComponent(program.title)}&amount=${program.suggestedSevaInr}`}
+                      />
+                    </div>
+                  )}
                 </div>
               </div>
 

@@ -180,11 +180,30 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-12 border-t border-amber-800/50 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-amber-200/75">
-          <p>
-            © {new Date().getFullYear()} {identity?.name || TRUST_INFO.name}. {t("All rights reserved.")}
-          </p>
-          <p>
+        <div className="mt-12 border-t border-amber-800/50 pt-6 flex flex-col gap-4 text-xs text-amber-200/75">
+          <div className="flex flex-wrap items-center justify-center sm:justify-between gap-3">
+            <p>
+              © {new Date().getFullYear()} {identity?.name || TRUST_INFO.name}. {t("All rights reserved.")}
+            </p>
+            <nav
+              aria-label={t("Legal Policies")}
+              className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-amber-100/85"
+            >
+              <Link href="/terms-and-conditions" className="hover:text-white transition-colors">
+                {t("Terms & Conditions")}
+              </Link>
+              <Link href="/privacy-policy" className="hover:text-white transition-colors">
+                {t("Privacy Policy")}
+              </Link>
+              <Link href="/refund-policy" className="hover:text-white transition-colors">
+                {t("Refund Policy")}
+              </Link>
+              <Link href="/disclaimer" className="hover:text-white transition-colors">
+                {t("Disclaimer")}
+              </Link>
+            </nav>
+          </div>
+          <p className="text-center sm:text-left text-amber-200/70">
             {t("Public Religious & Charitable Trust • Bareilly, Uttar Pradesh")}
           </p>
         </div>

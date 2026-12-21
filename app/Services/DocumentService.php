@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\AppointmentLetter;
+use App\Models\Certificate;
 use App\Models\Donation;
 use App\Models\MemberProfile;
 use App\Support\TrustCatalog;
@@ -104,6 +105,20 @@ class DocumentService
             'trustName' => TrustCatalog::TRUST_NAME,
             'trustAddress' => TrustCatalog::ADDRESS_FULL,
         ])->setPaper('a4', 'portrait');
+    }
+
+    public function certificatePdf(Certificate $certificate): DomPdfInstance
+    {
+        $verifyUrl = route('verify.certificate', ['certificateNumber' => $certificate->certificate_number]);
+
+        return Pdf::loadView('documents.certificate', [
+            'certificate' => $certificate,
+            'logoDataUri' => $this->resolveLocalImageDataUri('/images/trust-logo.jpg'),
+            'qrDataUri' => $this->makeQrDataUri($verifyUrl),
+            'verifyUrl' => $verifyUrl,
+            'trustName' => TrustCatalog::TRUST_NAME,
+            'trustAddress' => TrustCatalog::ADDRESS_FULL,
+        ])->setPaper('a4', 'landscape');
     }
 
     public function amountInIndianWords(int $number): string

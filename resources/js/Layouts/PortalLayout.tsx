@@ -1,6 +1,7 @@
 import { useEffect, ReactNode, useState } from "react";
 import { Link, router, usePage } from "@inertiajs/react";
 import {
+  Award,
   Bell,
   Calendar,
   FileBadge2,
@@ -58,6 +59,7 @@ export function PortalLayout({ children, portal, title }: PortalLayoutProps) {
     { href: "/member", label: "Overview", icon: LayoutDashboard },
     { href: "/member/id-card", label: "Ready-Made ID Card", icon: IdCard },
     { href: "/member/appointment-letters", label: "Appointment Letters", icon: FileBadge2 },
+    { href: "/member/certificates", label: "My Certificates", icon: Award },
     {
       href: "/member/notices",
       label: "Notices",
@@ -73,6 +75,7 @@ export function PortalLayout({ children, portal, title }: PortalLayoutProps) {
     { href: "/admin/membership-applications", label: "Membership Forms", icon: UserCheck },
     { href: "/admin/members", label: "Members & ID Cards", icon: IdCard },
     { href: "/admin/appointment-letters", label: "Appointment Letters", icon: FileBadge2 },
+    { href: "/admin/certificates", label: "Certificates", icon: Award },
     { href: "/admin/donations", label: "Donations & Cash Receipts", icon: HeartHandshake },
     { href: "/admin/notices", label: "Notice System", icon: Bell },
     { href: "/admin/events", label: "Upcoming Events", icon: Calendar },

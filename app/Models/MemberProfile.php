@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class MemberProfile extends Model
 {
@@ -42,6 +43,11 @@ class MemberProfile extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function renewals(): HasMany
+    {
+        return $this->hasMany(MembershipRenewal::class);
     }
 
     public static function generateMembershipNumber(): string

@@ -30,6 +30,10 @@ class SeoController extends Controller
             ['loc' => $baseUrl.'/transparency', 'changefreq' => 'monthly', 'priority' => '0.8'],
             ['loc' => $baseUrl.'/donate', 'changefreq' => 'monthly', 'priority' => '0.8'],
             ['loc' => $baseUrl.'/contact', 'changefreq' => 'monthly', 'priority' => '0.8'],
+            ['loc' => $baseUrl.'/terms-and-conditions', 'changefreq' => 'yearly', 'priority' => '0.4'],
+            ['loc' => $baseUrl.'/privacy-policy', 'changefreq' => 'yearly', 'priority' => '0.4'],
+            ['loc' => $baseUrl.'/refund-policy', 'changefreq' => 'yearly', 'priority' => '0.4'],
+            ['loc' => $baseUrl.'/disclaimer', 'changefreq' => 'yearly', 'priority' => '0.4'],
         ];
 
         $slugs = Program::where('is_published', true)->pluck('slug');

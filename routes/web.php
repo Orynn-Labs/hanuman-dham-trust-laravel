@@ -28,6 +28,10 @@ Route::get('/programs/{slug}', [TrustPageController::class, 'programDetail'])->n
 Route::get('/transparency', [TrustPageController::class, 'transparency'])->name('transparency');
 Route::get('/donate', [TrustPageController::class, 'donate'])->name('donate');
 Route::get('/contact', [TrustPageController::class, 'contact'])->name('contact');
+Route::get('/terms-and-conditions', fn (Request $r) => app(TrustPageController::class)->legalPolicy($r, 'terms_and_conditions'))->name('legal.terms');
+Route::get('/privacy-policy', fn (Request $r) => app(TrustPageController::class)->legalPolicy($r, 'privacy_policy'))->name('legal.privacy');
+Route::get('/refund-policy', fn (Request $r) => app(TrustPageController::class)->legalPolicy($r, 'refund_policy'))->name('legal.refund');
+Route::get('/disclaimer', fn (Request $r) => app(TrustPageController::class)->legalPolicy($r, 'disclaimer'))->name('legal.disclaimer');
 Route::post('/locale', [LocaleController::class, 'update'])->name('locale.update');
 
 // Public Content Modules
