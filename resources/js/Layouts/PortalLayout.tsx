@@ -18,6 +18,7 @@ import {
   MessageSquare,
   MessageSquareWarning,
   Quote,
+  RefreshCw,
   Settings,
   ShieldCheck,
   UserCheck,
@@ -73,6 +74,7 @@ export function PortalLayout({ children, portal, title }: PortalLayoutProps) {
   const adminLinks: NavItem[] = [
     { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
     { href: "/admin/membership-applications", label: "Membership Forms", icon: UserCheck },
+    { href: "/admin/renewals", label: "Member Renewals", icon: RefreshCw },
     { href: "/admin/members", label: "Members & ID Cards", icon: IdCard },
     { href: "/admin/appointment-letters", label: "Appointment Letters", icon: FileBadge2 },
     { href: "/admin/certificates", label: "Certificates", icon: Award },

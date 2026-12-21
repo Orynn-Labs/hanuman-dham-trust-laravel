@@ -11,6 +11,7 @@ use App\Models\Grievance;
 use App\Models\Inquiry;
 use App\Models\MemberProfile;
 use App\Models\MembershipApplication;
+use App\Models\MembershipRenewal;
 use App\Models\Notice;
 use App\Models\SiteSetting;
 use App\Models\User;
@@ -374,6 +375,111 @@ class ActionMailService
         $notice->update(['email_sent_at' => now()]);
 
         return $count;
+    }
+
+    public function sendMembershipRenewalSubmittedEmails(MembershipRenewal $renewal): void
+    {
+        $renewal->loadMissing(['user', 'memberProfile']);
+        $user = $renewal->user;
+        $profile = $renewal->memberProfile;
+        if (! $user || ! $profile) {
+            return;
+        }
+
+        if ($user->email) {
+            $this->deliver(
+                actionName: 'membership_renewal_submitted',
+                recipientEmail: $user->email,
+                recipientName: $user->name,
+                mail: new TrustActionMail(
+                    actionName: 'membership_renewal_submitted',
+                    mailSubject: "Membership Renewal Request Received ({$profile->membership_number})",
+                    heading: 'Membership Renewal Request Submitted',
+                    greeting: "Jai Shri Ram {$user->name},",
+                    lines: [
+                        'Your request to renew your Shri Rameshwar Hanuman Dham Mandir Trust membership has been logged for Admin review.',
+                    ],
+                    details: [
+                        'Membership ID' => $profile->membership_number,
+                        'Requested Extension' => "{$renewal->requested_years} Year(s)",
+                        'Current Valid Until' => optional($profile->valid_until)->format('d M Y') ?? 'Not set',
+                        'Reference / UTR' => $renewal->transaction_ref ?: 'N/A',
+                    ],
+                    ctaLabel: 'Open Member Portal',
+                    ctaUrl: route('member.dashboard'),
+                ),
+                relatedType: MembershipRenewal::class,
+                relatedId: $renewal->id,
+            );
+        }
+
+        $this->deliver(
+            actionName: 'membership_renewal_admin_alert',
+            recipientEmail: $this->adminEmail(),
+            recipientName: 'Trust Admin',
+            mail: new TrustActionMail(
+                actionName: 'membership_renewal_admin_alert',
+                mailSubject: "New Membership Renewal Request: {$user->name} ({$profile->membership_number})",
+                heading: 'Membership Renewal Request Pending Review',
+                greeting: 'Admin Team,',
+                lines: ['Please review and approve or reject the renewal request below.'],
+                details: [
+                    'Member Name' => $user->name,
+                    'Membership ID' => $profile->membership_number,
+                    'Requested Years' => (string) $renewal->requested_years,
+                    'Reference / UTR' => $renewal->transaction_ref ?: 'Not entered',
+                ],
+                ctaLabel: 'Review Member Renewals',
+                ctaUrl: route('admin.renewals.index'),
+            ),
+            relatedType: MembershipRenewal::class,
+            relatedId: $renewal->id,
+        );
+    }
+
+    public function sendMembershipRenewalStatusEmail(MembershipRenewal $renewal, bool $approved): void
+    {
+        $renewal->loadMissing(['user', 'memberProfile']);
+        $user = $renewal->user;
+        $profile = $renewal->memberProfile;
+        if (! $user || ! $profile || ! $user->email) {
+            return;
+        }
+
+        $actionName = $approved ? 'membership_renewal_approved' : 'membership_renewal_rejected';
+
+        $this->deliver(
+            actionName: $actionName,
+            recipientEmail: $user->email,
+            recipientName: $user->name,
+            mail: new TrustActionMail(
+                actionName: $actionName,
+                mailSubject: $approved
+                    ? "Membership Renewed ({$profile->membership_number}) — Hanuman Dham Trust"
+                    : "Membership Renewal Update ({$profile->membership_number}) — Hanuman Dham Trust",
+                heading: $approved ? 'Membership Renewal Approved' : 'Membership Renewal Update',
+                greeting: "Jai Shri Ram {$user->name},",
+                lines: $approved
+                    ? [
+                        'Your membership with Shri Rameshwar Hanuman Dham Mandir Trust has been renewed. Your updated validity is now live on your ID card and QR verification page.',
+                    ]
+                    : [
+                        'Your membership renewal request could not be approved at this time. Please review the remarks below or contact the Trust office.',
+                    ],
+                details: [
+                    'Membership ID' => $profile->membership_number,
+                    'Status' => strtoupper($renewal->status),
+                    'Valid Until' => optional($profile->valid_until)->format('d M Y') ?? 'N/A',
+                    'Admin Remarks' => $renewal->admin_remarks ?: ($approved ? 'Renewed and verified.' : 'Please contact office.'),
+                ],
+                ctaLabel: $approved ? 'Verify Updated ID Card' : 'Open Member Portal',
+                ctaUrl: $approved
+                    ? route('verify.member', ['membershipNumber' => $profile->membership_number])
+                    : route('member.dashboard'),
+            ),
+            relatedType: MembershipRenewal::class,
+            relatedId: $renewal->id,
+        );
     }
 
     public function sendGrievanceSubmittedEmails(Grievance $grievance): void

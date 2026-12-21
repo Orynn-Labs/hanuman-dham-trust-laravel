@@ -6,8 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\AppointmentLetter;
 use App\Models\Certificate;
 use App\Models\Donation;
+use App\Models\MembershipRenewal;
 use App\Models\Notice;
 use App\Models\NoticeRead;
+use App\Models\SiteSetting;
+use App\Services\ActionMailService;
 use App\Services\DocumentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -38,8 +41,29 @@ class MemberPortalController extends Controller
                 ->orWhere('donor_email', $user->email);
         });
 
+        $windowDays = (int) (SiteSetting::getJson('membership_settings')['renewal_window_days'] ?? 60);
+        $validUntil = $profile?->valid_until;
+        $daysRemaining = $validUntil
+            ? (int) now()->startOfDay()->diffInDays($validUntil->copy()->startOfDay(), false)
+            : null;
+        $isExpired = $daysRemaining !== null && $daysRemaining < 0;
+        $isExpiringSoon = $daysRemaining !== null && ! $isExpired && $daysRemaining <= $windowDays;
+
+        $latestRenewal = $profile
+            ? MembershipRenewal::where('member_profile_id', $profile->id)->orderByDesc('id')->first()
+            : null;
+
         return Inertia::render('Member/Dashboard', [
             'profile' => $profile,
+            'renewalInfo' => [
+                'window_days' => $windowDays,
+                'days_remaining' => $daysRemaining,
+                'is_expired' => $isExpired,
+                'is_expiring_soon' => $isExpiringSoon,
+                'needs_warning' => (bool) ($profile && $validUntil && ($isExpired || $isExpiringSoon)),
+                'has_pending' => $latestRenewal?->status === 'pending',
+                'latest_renewal' => $latestRenewal,
+            ],
             'notices' => $publishedNotices->map(fn (Notice $n) => [
                 'id' => $n->id,
                 'title' => $n->title,
@@ -239,6 +263,41 @@ class MemberPortalController extends Controller
         }
 
         return back()->with('success', 'Your member profile has been updated.');
+    }
+
+    public function requestRenewal(Request $request, ActionMailService $mailService): RedirectResponse
+    {
+        $user = $request->user();
+        $profile = $user->memberProfile;
+        abort_if(! $profile, 404);
+
+        $existingPending = MembershipRenewal::where('member_profile_id', $profile->id)
+            ->where('status', 'pending')
+            ->exists();
+
+        if ($existingPending) {
+            return back()->with('error', 'You already have a pending membership renewal request.');
+        }
+
+        $validated = $request->validate([
+            'requested_years' => ['required', 'integer', 'min:1', 'max:10'],
+            'transaction_ref' => ['nullable', 'string', 'max:120'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $renewal = MembershipRenewal::create([
+            'member_profile_id' => $profile->id,
+            'user_id' => $user->id,
+            'requested_years' => (int) $validated['requested_years'],
+            'transaction_ref' => $validated['transaction_ref'] ?? null,
+            'notes' => $validated['notes'] ?? null,
+            'previous_valid_until' => $profile->valid_until,
+            'status' => 'pending',
+        ]);
+
+        $mailService->sendMembershipRenewalSubmittedEmails($renewal);
+
+        return back()->with('success', 'Your membership renewal request has been submitted for admin review.');
     }
 
     public function certificates(Request $request): Response

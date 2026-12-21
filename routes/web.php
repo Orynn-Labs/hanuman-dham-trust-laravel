@@ -43,6 +43,7 @@ Route::get('/gallery', [PublicContentController::class, 'gallery'])->name('galle
 Route::get('/videos', [PublicContentController::class, 'videos'])->name('videos.index');
 Route::get('/donors', [PublicContentController::class, 'donors'])->name('donors.index');
 Route::get('/membership', [MembershipController::class, 'create'])->name('membership.apply');
+Route::get('/user-renewal', [MembershipController::class, 'showRenewalForm'])->name('membership.renewal');
 Route::get('/complain', [GrievanceController::class, 'create'])->name('grievances.create');
 Route::get('/complain-status', [GrievanceController::class, 'statusLookup'])->name('grievances.status');
 Route::get('/complain-list', [GrievanceController::class, 'statusLookup'])->name('grievances.list');
@@ -51,6 +52,7 @@ Route::get('/complain-list', [GrievanceController::class, 'statusLookup'])->name
 Route::post('/contact', [InquiryController::class, 'store'])->name('contact.store');
 Route::post('/donate/pledge', [DonationPledgeController::class, 'store'])->name('donate.pledge');
 Route::post('/membership', [MembershipController::class, 'store'])->name('membership.store');
+Route::post('/user-renewal', [MembershipController::class, 'handlePublicRenewal'])->name('membership.renewal.submit');
 Route::post('/complain', [GrievanceController::class, 'store'])->name('grievances.store');
 
 // Public Member & Document Verification
@@ -86,6 +88,7 @@ Route::prefix('member')->name('member.')->middleware(['auth', 'role:member'])->g
     Route::get('/donations/{donation}/receipt-pdf', [MemberPortalController::class, 'downloadDonationReceiptPdf'])->name('donations.receipt-pdf');
     Route::get('/profile', [MemberPortalController::class, 'profile'])->name('profile');
     Route::put('/profile', [MemberPortalController::class, 'updateProfile'])->name('profile.update');
+    Route::post('/renewal', [MemberPortalController::class, 'requestRenewal'])->name('renewal.request');
     Route::get('/certificates', [MemberPortalController::class, 'certificates'])->name('certificates');
     Route::get('/certificates/{certificate}/pdf', [MemberPortalController::class, 'downloadCertificatePdf'])->name('certificates.pdf');
 });
@@ -98,6 +101,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::get('/membership-applications', [MemberManagementController::class, 'applications'])->name('applications.index');
     Route::post('/membership-applications/{application}/approve', [MemberManagementController::class, 'approveApplication'])->name('applications.approve');
     Route::post('/membership-applications/{application}/reject', [MemberManagementController::class, 'rejectApplication'])->name('applications.reject');
+
+    Route::get('/renewals', [MemberManagementController::class, 'renewals'])->name('renewals.index');
+    Route::post('/renewals/settings', [MemberManagementController::class, 'updateRenewalSettings'])->name('renewals.settings');
+    Route::post('/renewals/{renewal}/approve', [MemberManagementController::class, 'approveRenewal'])->name('renewals.approve');
+    Route::post('/renewals/{renewal}/reject', [MemberManagementController::class, 'rejectRenewal'])->name('renewals.reject');
 
     Route::get('/members', [MemberManagementController::class, 'members'])->name('members.index');
     Route::post('/members', [MemberManagementController::class, 'storeMember'])->name('members.store');

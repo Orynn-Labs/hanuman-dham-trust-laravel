@@ -12,6 +12,7 @@ use App\Models\Event;
 use App\Models\Grievance;
 use App\Models\MemberProfile;
 use App\Models\MembershipApplication;
+use App\Models\MembershipRenewal;
 use App\Models\Notice;
 use App\Models\Program;
 use App\Models\SiteSetting;
@@ -685,6 +686,101 @@ class TrustPortalExpansionTest extends TestCase
         $this->assertSame('Urgent', $notice->category);
         $this->assertTrue($notice->is_pinned);
         $this->assertTrue($notice->is_public);
+    }
+
+    public function test_member_renewal_warning_submission_admin_approval_and_verification_validity(): void
+    {
+        Mail::fake();
+
+        $admin = User::create([
+            'name' => 'Renewal Admin',
+            'email' => 'renewal-admin@example.com',
+            'password' => Hash::make('secret123'),
+            'role' => 'admin',
+            'is_active' => true,
+        ]);
+
+        $memberUser = User::create([
+            'name' => 'Ramesh Sharma',
+            'email' => 'ramesh-renew@example.com',
+            'password' => Hash::make('secret123'),
+            'role' => 'member',
+            'is_active' => true,
+        ]);
+
+        $expiringDate = now()->addDays(15)->toDateString();
+        $profile = MemberProfile::create([
+            'user_id' => $memberUser->id,
+            'membership_number' => 'HDT-MEM-2025-0099',
+            'membership_tier' => 'Annual Member',
+            'designation' => 'Seva Member',
+            'date_of_birth' => '1990-05-10',
+            'valid_from' => now()->subYear()->toDateString(),
+            'valid_until' => $expiringDate,
+            'id_card_status' => 'issued',
+            'status' => 'active',
+        ]);
+
+        // Dashboard shows expiry warning
+        $this->actingAs($memberUser)
+            ->get('/member')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Member/Dashboard')
+                ->where('renewalInfo.needs_warning', true)
+                ->where('renewalInfo.is_expiring_soon', true)
+                ->where('renewalInfo.has_pending', false)
+            );
+
+        // Public lookup works on /user-renewal
+        $this->get('/user-renewal?membership_number=HDT-MEM-2025-0099&date_of_birth=1990-05-10')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Membership/Renewal')
+                ->where('found', true)
+                ->where('member.membership_number', 'HDT-MEM-2025-0099')
+            );
+
+        // Member submits renewal request from /member/renewal
+        $this->actingAs($memberUser)
+            ->post('/member/renewal', [
+                'requested_years' => 2,
+                'transaction_ref' => 'UTR-RENEW-2026',
+                'notes' => 'Renewing for 2 years',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $renewal = MembershipRenewal::firstOrFail();
+        $this->assertSame('pending', $renewal->status);
+        $this->assertGreaterThan(0, EmailLog::where('action_name', 'membership_renewal_submitted')->count());
+
+        // Admin approves renewal -> extends valid_until by 2 years and logs approval email
+        $this->actingAs($admin)
+            ->post("/admin/renewals/{$renewal->id}/approve", [
+                'years' => 2,
+                'admin_remarks' => 'Verified contribution and extended validity.',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $profile->refresh();
+        $renewal->refresh();
+
+        $expectedValidUntil = now()->addDays(15)->addYears(2)->toDateString();
+        $this->assertSame('approved', $renewal->status);
+        $this->assertSame($expectedValidUntil, $profile->valid_until->toDateString());
+        $this->assertSame('issued', $profile->id_card_status);
+        $this->assertGreaterThan(0, EmailLog::where('action_name', 'membership_renewal_approved')->count());
+
+        // Public QR verification reflects the newly extended validity date
+        $this->get("/verify/member/{$profile->membership_number}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Verify/Member')
+                ->where('found', true)
+                ->where('member.valid_until', \Illuminate\Support\Carbon::parse($expectedValidUntil)->format('d M Y'))
+            );
     }
 
     public function test_dedicated_grievance_submission_privacy_masked_lookup_and_admin_resolution(): void
