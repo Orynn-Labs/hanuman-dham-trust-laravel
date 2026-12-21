@@ -1,9 +1,11 @@
-import { FormEvent, useState } from "react";
-import { Head, router } from "@inertiajs/react";
+import { useState } from "react";
+import { Head, router, usePage } from "@inertiajs/react";
 import { Quote, Trash2 } from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
+import { BaseForm, FormField } from "@/Components/BaseForm";
+import { useValidatedForm, validators } from "@/hooks/useValidatedForm";
 import { useTranslation } from "@/i18n/useTranslation";
-import type { TestimonialItem } from "@/types/trust";
+import type { SharedPageProps, TestimonialItem } from "@/types/trust";
 
 interface AdminTestimonialsProps {
   testimonials: TestimonialItem[];
@@ -12,84 +14,100 @@ interface AdminTestimonialsProps {
 export default function AdminTestimonials({
   testimonials,
 }: AdminTestimonialsProps) {
+  const { props } = usePage<SharedPageProps>();
   const { t } = useTranslation();
-  const [form, setForm] = useState({
-    author_name: "",
-    role_or_city: "",
-    quote: "",
-    rating: "5",
+  const serverErrors = (props.errors ?? {}) as Record<string, string>;
+  const [submitting, setSubmitting] = useState(false);
+
+  const formCtrl = useValidatedForm({
+    initialValues: {
+      author_name: "",
+      role_or_city: "",
+      quote: "",
+      rating: "5",
+    },
+    rules: {
+      author_name: validators.compose(
+        validators.required(),
+        validators.minLength(2)
+      ),
+      quote: validators.compose(
+        validators.required(),
+        validators.minLength(10)
+      ),
+    },
+    serverErrors,
   });
 
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    router.post("/admin/testimonials", form, {
-      onSuccess: () =>
-        setForm({ author_name: "", role_or_city: "", quote: "", rating: "5" }),
+  const handleSubmit = formCtrl.handleSubmit((vals) => {
+    setSubmitting(true);
+    router.post("/admin/testimonials", vals, {
+      onSuccess: () => formCtrl.reset(),
+      onFinish: () => setSubmitting(false),
     });
-  };
+  });
 
   return (
     <PortalLayout portal="admin" title="Testimonials">
       <Head title={t("Testimonials")} />
 
-      <form
+      <BaseForm
+        title={t("Add Devotee / Member Testimonial")}
+        icon={Quote}
         onSubmit={handleSubmit}
-        className="rounded-3xl border border-border bg-white p-6 space-y-4 shadow-xs"
+        isDirty={formCtrl.isDirty}
+        isSubmitting={submitting}
+        submitLabel={t("Add Testimonial")}
+        validationBanner={formCtrl.validationBanner}
       >
-        <div className="flex items-center gap-2">
-          <Quote className="h-5 w-5 text-primary" />
-          <h2 className="font-serif text-lg font-bold text-maroon">
-            {t("Add Devotee / Member Testimonial")}
-          </h2>
-        </div>
-
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <input
-            type="text"
-            required
-            placeholder={t("Author Name *")}
-            value={form.author_name}
-            onChange={(e) =>
-              setForm({ ...form, author_name: e.target.value })
-            }
-            className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-          />
-          <input
-            type="text"
-            placeholder={t("Role or City (e.g. Bareilly)")}
-            value={form.role_or_city}
-            onChange={(e) =>
-              setForm({ ...form, role_or_city: e.target.value })
-            }
-            className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-          />
-          <select
-            value={form.rating}
-            onChange={(e) => setForm({ ...form, rating: e.target.value })}
-            className="rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm"
-          >
-            <option value="5">{t("5 Stars")}</option>
-            <option value="4">{t("4 Stars")}</option>
-            <option value="3">{t("3 Stars")}</option>
-          </select>
+          <FormField error={formCtrl.error("author_name")}>
+            <input
+              type="text"
+              placeholder={t("Author Name *")}
+              value={formCtrl.values.author_name}
+              onChange={(e) =>
+                formCtrl.setValue("author_name", e.target.value)
+              }
+              onBlur={() => formCtrl.touch("author_name")}
+              className={formCtrl.fieldClass("author_name")}
+            />
+          </FormField>
+          <FormField error={formCtrl.error("role_or_city")}>
+            <input
+              type="text"
+              placeholder={t("Role or City (e.g. Bareilly)")}
+              value={formCtrl.values.role_or_city}
+              onChange={(e) =>
+                formCtrl.setValue("role_or_city", e.target.value)
+              }
+              className={formCtrl.fieldClass("role_or_city")}
+            />
+          </FormField>
+          <FormField error={formCtrl.error("rating")}>
+            <select
+              value={formCtrl.values.rating}
+              onChange={(e) => formCtrl.setValue("rating", e.target.value)}
+              className={formCtrl.fieldClass("rating")}
+            >
+              <option value="5">{t("5 Stars")}</option>
+              <option value="4">{t("4 Stars")}</option>
+              <option value="3">{t("3 Stars")}</option>
+            </select>
+          </FormField>
         </div>
 
-        <textarea
-          required
-          rows={3}
-          placeholder={t("Testimonial Quote *")}
-          value={form.quote}
-          onChange={(e) => setForm({ ...form, quote: e.target.value })}
-          className="w-full rounded-xl border border-border px-3.5 py-2.5 text-sm"
-        />
-
-        <button
-          type="submit"
-          className="rounded-full bg-primary px-6 py-2.5 text-xs font-semibold text-white hover:bg-primary-hover cursor-pointer"
-        >
-          {t("Add Testimonial")}
-        </button>
-      </form>
+        <FormField error={formCtrl.error("quote")}>
+          <textarea
+            rows={3}
+            placeholder={t("Testimonial Quote *")}
+            value={formCtrl.values.quote}
+            onChange={(e) => formCtrl.setValue("quote", e.target.value)}
+            onBlur={() => formCtrl.touch("quote")}
+            className={formCtrl.fieldClass("quote")}
+          />
+        </FormField>
+      </BaseForm>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {testimonials.map((item) => (

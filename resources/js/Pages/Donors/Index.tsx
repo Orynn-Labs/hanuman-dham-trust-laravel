@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Head, Link, router, usePage } from "@inertiajs/react";
 import { Heart, Search, ShieldCheck } from "lucide-react";
 import { AppLayout } from "@/Layouts/AppLayout";
+import { BaseForm } from "@/Components/BaseForm";
 import { useTranslation } from "@/i18n/useTranslation";
 import type { DonorItem, SharedPageProps } from "@/types/trust";
 
@@ -29,8 +30,10 @@ export default function DonorsIndex({
   const copy = props.siteSettings?.pages_copy?.donors;
   const [search, setSearch] = useState(filters.search);
   const [cause, setCause] = useState(filters.cause);
+  const [appliedSearch, setAppliedSearch] = useState(filters.search);
 
   const applyFilter = (nextSearch: string, nextCause: string) => {
+    setAppliedSearch(nextSearch);
     router.get(
       "/donors",
       {
@@ -76,12 +79,36 @@ export default function DonorsIndex({
         </div>
 
         {/* Search & Cause Filter */}
-        <form
+        <BaseForm
+          variant="plain"
+          className="rounded-2xl border border-border bg-white p-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center"
           onSubmit={(e) => {
             e.preventDefault();
+            if (search === appliedSearch) return;
             applyFilter(search, cause);
           }}
-          className="rounded-2xl border border-border bg-white p-4 flex flex-col sm:flex-row gap-3"
+          isDirty={search !== appliedSearch}
+          submitLabel={t("Search")}
+          submitVariant="maroon"
+          submitPlacement="none"
+          footerRight={
+            <button
+              type="submit"
+              disabled={search === appliedSearch}
+              title={
+                search === appliedSearch
+                  ? t("Make a change to enable saving")
+                  : undefined
+              }
+              className={`rounded-xl bg-maroon px-6 py-2.5 text-sm font-semibold text-white transition-colors ${
+                search === appliedSearch
+                  ? "opacity-45 cursor-not-allowed"
+                  : "hover:bg-primary cursor-pointer"
+              }`}
+            >
+              {t("Search")}
+            </button>
+          }
         >
           <div className="relative flex-1">
             <Search className="h-4 w-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -108,13 +135,7 @@ export default function DonorsIndex({
               </option>
             ))}
           </select>
-          <button
-            type="submit"
-            className="rounded-xl bg-maroon px-6 py-2.5 text-sm font-semibold text-white hover:bg-primary transition-colors cursor-pointer"
-          >
-            {t("Search")}
-          </button>
-        </form>
+        </BaseForm>
 
         {/* Donors Table */}
         <div className="rounded-3xl border border-border bg-white overflow-hidden shadow-xs">

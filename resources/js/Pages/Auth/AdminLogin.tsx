@@ -1,30 +1,41 @@
-import { FormEvent, useState } from "react";
+import { useState } from "react";
 import { Head, Link, router, usePage } from "@inertiajs/react";
 import { Lock, ShieldCheck } from "lucide-react";
 import { AppLayout } from "@/Layouts/AppLayout";
+import { BaseForm, FormField } from "@/Components/BaseForm";
 import { TrustEmblem } from "@/Components/TrustEmblem";
+import { useValidatedForm, validators } from "@/hooks/useValidatedForm";
 import { useTranslation } from "@/i18n/useTranslation";
 import type { SharedPageProps } from "@/types/trust";
 
 export default function AdminLogin() {
   const { props } = usePage<SharedPageProps>();
   const { t } = useTranslation();
-  const errors = (props.errors ?? {}) as Record<string, string>;
-
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [remember, setRemember] = useState(false);
+  const serverErrors = (props.errors ?? {}) as Record<string, string>;
   const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
+  const formCtrl = useValidatedForm({
+    initialValues: {
+      email: "",
+      password: "",
+      remember: false,
+    },
+    rules: {
+      email: validators.compose(validators.required(), validators.email()),
+      password: validators.compose(
+        validators.required(),
+        validators.minLength(4)
+      ),
+    },
+    serverErrors,
+  });
+
+  const handleSubmit = formCtrl.handleSubmit((vals) => {
     setSubmitting(true);
-    router.post(
-      "/admin/login",
-      { email, password, remember },
-      { onFinish: () => setSubmitting(false) }
-    );
-  };
+    router.post("/admin/login", vals, {
+      onFinish: () => setSubmitting(false),
+    });
+  });
 
   return (
     <AppLayout>
@@ -46,56 +57,52 @@ export default function AdminLogin() {
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                {t("Admin Email")}
-              </label>
+          <BaseForm
+            variant="plain"
+            className="space-y-4"
+            onSubmit={handleSubmit}
+            isDirty={formCtrl.isDirty}
+            isSubmitting={submitting}
+            submitLabel={t("Sign In to Admin Console")}
+            submittingLabel={t("Signing In...")}
+            submitIcon={Lock}
+            submitVariant="maroon"
+            submitPlacement="full"
+            validationBanner={formCtrl.validationBanner}
+          >
+            <FormField label={t("Admin Email")} error={formCtrl.error("email")}>
               <input
                 type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                value={formCtrl.values.email}
+                onChange={(e) => formCtrl.setValue("email", e.target.value)}
+                onBlur={() => formCtrl.touch("email")}
                 placeholder="admin@hanumandhamtrust.org"
-                className="w-full rounded-xl border border-border px-4 py-2.5 text-sm focus:border-primary focus:outline-none"
+                className={formCtrl.fieldClass("email", "w-full rounded-xl border bg-white px-4 py-2.5 text-sm focus:outline-none")}
               />
-              {errors.email && (
-                <p className="text-xs text-red-600 mt-1">{errors.email}</p>
-              )}
-            </div>
+            </FormField>
 
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                {t("Password")}
-              </label>
+            <FormField label={t("Password")} error={formCtrl.error("password")}>
               <input
                 type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-xl border border-border px-4 py-2.5 text-sm focus:border-primary focus:outline-none"
+                value={formCtrl.values.password}
+                onChange={(e) => formCtrl.setValue("password", e.target.value)}
+                onBlur={() => formCtrl.touch("password")}
+                className={formCtrl.fieldClass("password", "w-full rounded-xl border bg-white px-4 py-2.5 text-sm focus:outline-none")}
               />
-            </div>
+            </FormField>
 
             <label className="flex items-center gap-2 text-xs text-muted cursor-pointer">
               <input
                 type="checkbox"
-                checked={remember}
-                onChange={(e) => setRemember(e.target.checked)}
+                checked={formCtrl.values.remember}
+                onChange={(e) =>
+                  formCtrl.setValue("remember", e.target.checked)
+                }
                 className="rounded border-border text-primary"
               />
               {t("Keep me signed in")}
             </label>
-
-            <button
-              type="submit"
-              disabled={submitting}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-maroon px-6 py-3 text-sm font-bold text-white hover:bg-primary transition-colors cursor-pointer disabled:opacity-60"
-            >
-              <Lock className="h-4 w-4" />
-              {submitting ? t("Signing In...") : t("Sign In to Admin Console")}
-            </button>
-          </form>
+          </BaseForm>
 
           <div className="pt-4 border-t border-border text-center text-xs text-muted">
             {t("Are you a Trust Member?")}{" "}

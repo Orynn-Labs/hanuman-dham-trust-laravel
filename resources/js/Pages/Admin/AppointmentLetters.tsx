@@ -1,11 +1,13 @@
-import { FormEvent, useState } from "react";
-import { Head, router } from "@inertiajs/react";
+import { useState } from "react";
+import { Head, router, usePage } from "@inertiajs/react";
 import { Download, Eye, FileBadge2 } from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
+import { BaseForm, FormField } from "@/Components/BaseForm";
 import { PdfViewerModal, type PdfViewerDocument } from "@/Components/PdfViewerModal";
 import { IconActionButton, IconActionLink } from "@/Components/IconActionButton";
+import { useValidatedForm, validators } from "@/hooks/useValidatedForm";
 import { useTranslation } from "@/i18n/useTranslation";
-import type { AppointmentLetterItem, MemberProfileItem } from "@/types/trust";
+import type { AppointmentLetterItem, MemberProfileItem, SharedPageProps } from "@/types/trust";
 
 interface AdminAppointmentLettersProps {
   letters: AppointmentLetterItem[];
@@ -21,118 +23,160 @@ export default function AdminAppointmentLetters({
   letters,
   members,
 }: AdminAppointmentLettersProps) {
+  const { props } = usePage<SharedPageProps>();
   const { t, locale } = useTranslation();
   const dateLocale = locale === "hi" ? "hi-IN" : "en-IN";
+  const serverErrors = (props.errors ?? {}) as Record<string, string>;
   const [previewDoc, setPreviewDoc] = useState<PdfViewerDocument | null>(null);
-  const [form, setForm] = useState({
-    user_id: members[0]?.id ? String(members[0].id) : "",
-    role_title: "",
-    department: "Charitable Welfare & Seva Committee",
-    effective_date: new Date().toISOString().slice(0, 10),
-    valid_until: "",
-    terms_summary:
-      "You are hereby appointed to serve in the designated role at Shri Rameshwar Hanuman Dham Mandir Trust, Madhinath, Bareilly and uphold all Trust bylaws and charitable duties.",
+  const [submitting, setSubmitting] = useState(false);
+
+  const formCtrl = useValidatedForm({
+    initialValues: {
+      user_id: members[0]?.id ? String(members[0].id) : "",
+      role_title: "",
+      department: "Charitable Welfare & Seva Committee",
+      effective_date: new Date().toISOString().slice(0, 10),
+      valid_until: "",
+      terms_summary:
+        "You are hereby appointed to serve in the designated role at Shri Rameshwar Hanuman Dham Mandir Trust, Madhinath, Bareilly and uphold all Trust bylaws and charitable duties.",
+    },
+    rules: {
+      user_id: validators.required("Please select a member."),
+      role_title: validators.compose(
+        validators.required(),
+        validators.minLength(2)
+      ),
+      effective_date: validators.required(),
+      terms_summary: validators.compose(
+        validators.required(),
+        validators.minLength(10)
+      ),
+    },
+    validate: (vals, _files, translate) => {
+      const extra: Record<string, string> = {};
+      if (
+        vals.valid_until &&
+        vals.effective_date &&
+        vals.valid_until < vals.effective_date
+      ) {
+        extra.valid_until = translate(
+          "Valid Until must be on or after the Effective Date."
+        );
+      }
+      return extra;
+    },
+    serverErrors,
   });
 
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    router.post("/admin/appointment-letters", form, {
-      onSuccess: () => setForm((f) => ({ ...f, role_title: "" })),
+  const handleSubmit = formCtrl.handleSubmit((vals) => {
+    setSubmitting(true);
+    router.post("/admin/appointment-letters", vals, {
+      onSuccess: () =>
+        formCtrl.reset({
+          ...vals,
+          role_title: "",
+          valid_until: "",
+        }),
+      onFinish: () => setSubmitting(false),
     });
-  };
+  });
 
   return (
     <PortalLayout portal="admin" title="Appointment Letters">
       <Head title={t("Appointment Letters")} />
 
-      <form
+      <BaseForm
+        title={t("Issue Official Appointment Letter")}
+        icon={FileBadge2}
         onSubmit={handleSubmit}
-        className="rounded-3xl border border-border bg-white p-6 space-y-4 shadow-xs"
+        isDirty={formCtrl.isDirty}
+        isSubmitting={submitting}
+        submitLabel={t("Generate, Issue & Email Letter PDF")}
+        validationBanner={formCtrl.validationBanner}
       >
-        <div className="flex items-center gap-2">
-          <FileBadge2 className="h-5 w-5 text-primary" />
-          <h2 className="font-serif text-lg font-bold text-maroon">
-            {t("Issue Official Appointment Letter")}
-          </h2>
-        </div>
-
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <select
-            required
-            value={form.user_id}
-            onChange={(e) => setForm({ ...form, user_id: e.target.value })}
-            className="rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm"
-          >
-            <option value="">{t("Select Member *")}</option>
-            {members.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.name} ({m.member_profile?.membership_number || m.email})
-              </option>
-            ))}
-          </select>
+          <FormField error={formCtrl.error("user_id")}>
+            <select
+              value={formCtrl.values.user_id}
+              onChange={(e) => formCtrl.setValue("user_id", e.target.value)}
+              onBlur={() => formCtrl.touch("user_id")}
+              className={formCtrl.fieldClass("user_id")}
+            >
+              <option value="">{t("Select Member *")}</option>
+              {members.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name} ({m.member_profile?.membership_number || m.email})
+                </option>
+              ))}
+            </select>
+          </FormField>
 
-          <input
-            type="text"
-            required
-            placeholder={t("Appointed Role / Designation *")}
-            value={form.role_title}
-            onChange={(e) => setForm({ ...form, role_title: e.target.value })}
-            className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-          />
+          <FormField error={formCtrl.error("role_title")}>
+            <input
+              type="text"
+              placeholder={t("Appointed Role / Designation *")}
+              value={formCtrl.values.role_title}
+              onChange={(e) => formCtrl.setValue("role_title", e.target.value)}
+              onBlur={() => formCtrl.touch("role_title")}
+              className={formCtrl.fieldClass("role_title")}
+            />
+          </FormField>
 
-          <input
-            type="text"
-            placeholder={t("Department / Committee")}
-            value={form.department}
-            onChange={(e) => setForm({ ...form, department: e.target.value })}
-            className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-          />
+          <FormField error={formCtrl.error("department")}>
+            <input
+              type="text"
+              placeholder={t("Department / Committee")}
+              value={formCtrl.values.department}
+              onChange={(e) => formCtrl.setValue("department", e.target.value)}
+              onBlur={() => formCtrl.touch("department")}
+              className={formCtrl.fieldClass("department")}
+            />
+          </FormField>
 
-          <input
-            type="date"
-            required
-            value={form.effective_date}
-            onChange={(e) =>
-              setForm({ ...form, effective_date: e.target.value })
-            }
-            className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-          />
+          <FormField error={formCtrl.error("effective_date")}>
+            <input
+              type="date"
+              value={formCtrl.values.effective_date}
+              onChange={(e) =>
+                formCtrl.setValue("effective_date", e.target.value)
+              }
+              onBlur={() => formCtrl.touch("effective_date")}
+              className={formCtrl.fieldClass("effective_date")}
+            />
+          </FormField>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-          <div className="sm:col-span-3">
+          <FormField className="sm:col-span-3" error={formCtrl.error("terms_summary")}>
             <textarea
-              required
               rows={2}
-              value={form.terms_summary}
+              value={formCtrl.values.terms_summary}
               onChange={(e) =>
-                setForm({ ...form, terms_summary: e.target.value })
+                formCtrl.setValue("terms_summary", e.target.value)
               }
-              className="w-full rounded-xl border border-border px-3.5 py-2.5 text-sm"
+              onBlur={() => formCtrl.touch("terms_summary")}
+              className={formCtrl.fieldClass("terms_summary")}
             />
-          </div>
-          <div>
+          </FormField>
+          <FormField error={formCtrl.error("valid_until")}>
             <label className="block text-[11px] font-semibold text-muted mb-1">
               {t("Valid Until (Optional)")}
             </label>
             <input
               type="date"
-              value={form.valid_until}
+              value={formCtrl.values.valid_until}
               onChange={(e) =>
-                setForm({ ...form, valid_until: e.target.value })
+                formCtrl.setValue("valid_until", e.target.value)
               }
-              className="w-full rounded-xl border border-border px-3.5 py-2 text-sm"
+              onBlur={() => formCtrl.touch("valid_until")}
+              className={formCtrl.fieldClass(
+                "valid_until",
+                "w-full rounded-xl border bg-white px-3.5 py-2 text-sm text-foreground focus:outline-none"
+              )}
             />
-          </div>
+          </FormField>
         </div>
-
-        <button
-          type="submit"
-          className="rounded-full bg-primary px-6 py-2.5 text-xs font-semibold text-white hover:bg-primary-hover cursor-pointer"
-        >
-          {t("Generate, Issue & Email Letter PDF")}
-        </button>
-      </form>
+      </BaseForm>
 
       <div className="rounded-3xl border border-border bg-white shadow-xs">
         <div className="overflow-x-auto lg:overflow-visible">

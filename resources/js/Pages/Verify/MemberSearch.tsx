@@ -1,4 +1,4 @@
-import { FormEvent, useState } from "react";
+import { useState } from "react";
 import { Head, Link, router, usePage } from "@inertiajs/react";
 import {
   Calendar,
@@ -9,6 +9,8 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { AppLayout } from "@/Layouts/AppLayout";
+import { BaseForm, FormField } from "@/Components/BaseForm";
+import { useValidatedForm, validators } from "@/hooks/useValidatedForm";
 import { useTranslation } from "@/i18n/useTranslation";
 import type { SharedPageProps } from "@/types/trust";
 
@@ -42,39 +44,41 @@ export default function MemberSearch({
 }: MemberSearchProps) {
   const { props } = usePage<SharedPageProps>();
   const { t } = useTranslation();
-  const errors = (props.errors ?? {}) as Record<string, string>;
+  const serverErrors = (props.errors ?? {}) as Record<string, string>;
   const copy = props.siteSettings?.pages_copy?.verification;
-
-  const [membershipNumber, setMembershipNumber] = useState(
-    filters.membership_number || ""
-  );
-  const [dateOfBirth, setDateOfBirth] = useState(filters.date_of_birth || "");
   const [submitting, setSubmitting] = useState(false);
+
+  const formCtrl = useValidatedForm({
+    initialValues: {
+      membership_number: filters.membership_number || "",
+      date_of_birth: filters.date_of_birth || "",
+    },
+    rules: {
+      membership_number: validators.compose(
+        validators.required(),
+        validators.minLength(4)
+      ),
+      date_of_birth: validators.required(),
+    },
+    serverErrors,
+  });
 
   const isActiveValid =
     found &&
     member?.status === "active" &&
     member?.id_card_status === "issued";
 
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = formCtrl.handleSubmit((vals) => {
     setSubmitting(true);
-    router.post(
-      "/member-verification",
-      {
-        membership_number: membershipNumber,
-        date_of_birth: dateOfBirth,
-      },
-      {
-        preserveScroll: true,
-        onFinish: () => setSubmitting(false),
-      }
-    );
-  };
+    router.post("/member-verification", vals, {
+      preserveScroll: true,
+      onSuccess: () => formCtrl.rebase(vals),
+      onFinish: () => setSubmitting(false),
+    });
+  });
 
   const handleReset = () => {
-    setMembershipNumber("");
-    setDateOfBirth("");
+    formCtrl.reset({ membership_number: "", date_of_birth: "" });
     router.get("/member-verification");
   };
 
@@ -96,73 +100,18 @@ export default function MemberSearch({
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <div>
-              <label
-                htmlFor="membership_number"
-                className="block text-xs font-bold uppercase tracking-wider text-maroon mb-2"
-              >
-                {t("ID Card Number *")}
-              </label>
-              <div className="relative">
-                <IdCard
-                  className="h-4 w-4 text-primary absolute left-3.5 top-1/2 -translate-y-1/2"
-                  aria-hidden="true"
-                />
-                <input
-                  id="membership_number"
-                  type="text"
-                  required
-                  value={membershipNumber}
-                  onChange={(e) => setMembershipNumber(e.target.value)}
-                  placeholder={t("Enter ID Card Number (e.g. HDT-MEM-2026-0001)")}
-                  className="w-full rounded-xl border border-border bg-surface/30 pl-10 pr-4 py-3 text-sm font-medium text-foreground placeholder:text-muted/70 focus:border-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/20"
-                />
-              </div>
-              {errors.membership_number && (
-                <p className="mt-1 text-xs text-red-600">
-                  {errors.membership_number}
-                </p>
-              )}
-            </div>
-
-            <div>
-              <label
-                htmlFor="date_of_birth"
-                className="block text-xs font-bold uppercase tracking-wider text-maroon mb-2"
-              >
-                {t("Date of Birth *")}
-              </label>
-              <div className="relative">
-                <Calendar
-                  className="h-4 w-4 text-primary absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                  aria-hidden="true"
-                />
-                <input
-                  id="date_of_birth"
-                  type="date"
-                  required
-                  value={dateOfBirth}
-                  onChange={(e) => setDateOfBirth(e.target.value)}
-                  className="w-full rounded-xl border border-border bg-surface/30 pl-10 pr-4 py-3 text-sm font-medium text-foreground focus:border-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/20"
-                />
-              </div>
-              {errors.date_of_birth && (
-                <p className="mt-1 text-xs text-red-600">
-                  {errors.date_of_birth}
-                </p>
-              )}
-            </div>
-
-            <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
-              <button
-                type="submit"
-                disabled={submitting}
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-8 py-3 text-sm font-bold text-white shadow-sm hover:bg-primary-hover transition-colors disabled:opacity-60 cursor-pointer"
-              >
-                {submitting ? t("Verifying...") : t("Submit")}
-              </button>
-              {searched && (
+          <BaseForm
+            variant="plain"
+            className="space-y-5"
+            onSubmit={handleSubmit}
+            isDirty={formCtrl.isDirty}
+            isSubmitting={submitting}
+            submitLabel={t("Submit")}
+            submittingLabel={t("Verifying...")}
+            submitClassName="px-8 py-3 text-sm font-bold"
+            validationBanner={formCtrl.validationBanner}
+            footerRight={
+              searched ? (
                 <button
                   type="button"
                   onClick={handleReset}
@@ -171,9 +120,62 @@ export default function MemberSearch({
                   <RotateCcw className="h-3.5 w-3.5" />
                   {t("Reset")}
                 </button>
-              )}
-            </div>
-          </form>
+              ) : undefined
+            }
+          >
+            <FormField
+              label={t("ID Card Number *")}
+              htmlFor="membership_number"
+              error={formCtrl.error("membership_number")}
+            >
+              <div className="relative">
+                <IdCard
+                  className="h-4 w-4 text-primary absolute left-3.5 top-1/2 -translate-y-1/2"
+                  aria-hidden="true"
+                />
+                <input
+                  id="membership_number"
+                  type="text"
+                  value={formCtrl.values.membership_number}
+                  onChange={(e) =>
+                    formCtrl.setValue("membership_number", e.target.value)
+                  }
+                  onBlur={() => formCtrl.touch("membership_number")}
+                  placeholder={t("Enter ID Card Number (e.g. HDT-MEM-2026-0001)")}
+                  className={formCtrl.fieldClass(
+                    "membership_number",
+                    "w-full rounded-xl border bg-surface/30 pl-10 pr-4 py-3 text-sm font-medium text-foreground placeholder:text-muted/70 focus:bg-white focus:outline-none"
+                  )}
+                />
+              </div>
+            </FormField>
+
+            <FormField
+              label={t("Date of Birth *")}
+              htmlFor="date_of_birth"
+              error={formCtrl.error("date_of_birth")}
+            >
+              <div className="relative">
+                <Calendar
+                  className="h-4 w-4 text-primary absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  aria-hidden="true"
+                />
+                <input
+                  id="date_of_birth"
+                  type="date"
+                  value={formCtrl.values.date_of_birth}
+                  onChange={(e) =>
+                    formCtrl.setValue("date_of_birth", e.target.value)
+                  }
+                  onBlur={() => formCtrl.touch("date_of_birth")}
+                  className={formCtrl.fieldClass(
+                    "date_of_birth",
+                    "w-full rounded-xl border bg-surface/30 pl-10 pr-4 py-3 text-sm font-medium text-foreground focus:bg-white focus:outline-none"
+                  )}
+                />
+              </div>
+            </FormField>
+          </BaseForm>
 
           {/* Verification Result */}
           {searched && (

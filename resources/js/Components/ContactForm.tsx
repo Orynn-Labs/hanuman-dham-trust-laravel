@@ -1,8 +1,11 @@
-import { FormEvent, useState } from "react";
-import { useForm, usePage } from "@inertiajs/react";
+import { useState } from "react";
+import { router, usePage } from "@inertiajs/react";
 import { CheckCircle2, Send } from "lucide-react";
+import { BaseForm, FormField } from "@/Components/BaseForm";
+import { useValidatedForm, validators } from "@/hooks/useValidatedForm";
 import { TRUST_INFO } from "@/data/trust";
 import { useTranslation } from "@/i18n/useTranslation";
+import type { SharedPageProps } from "@/types/trust";
 
 const INTEREST_OPTIONS = [
   "Volunteer for Seva / Bhandara",
@@ -17,33 +20,48 @@ interface ContactFormProps {
 }
 
 export function ContactForm({ initialInterest }: ContactFormProps) {
-  const { props } = usePage<{ flash?: { success?: string } }>();
+  const { props } = usePage<SharedPageProps>();
   const { t } = useTranslation();
   const [submittedVisible, setSubmittedVisible] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const serverErrors = (props.errors ?? {}) as Record<string, string>;
 
   const defaultInterest =
     initialInterest && INTEREST_OPTIONS.includes(initialInterest)
       ? initialInterest
       : "Volunteer for Seva / Bhandara";
 
-  const { data, setData, post, processing, errors, reset } = useForm({
-    name: "",
-    phone: "",
-    email: "",
-    interest: defaultInterest,
-    message: "",
+  const formCtrl = useValidatedForm({
+    initialValues: {
+      name: "",
+      phone: "",
+      email: "",
+      interest: defaultInterest,
+      message: "",
+    },
+    rules: {
+      name: validators.compose(validators.required(), validators.minLength(2)),
+      email: validators.compose(validators.required(), validators.email()),
+      phone: validators.phone(),
+      message: validators.compose(
+        validators.required(),
+        validators.minLength(10)
+      ),
+    },
+    serverErrors,
   });
 
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    post("/contact", {
+  const handleSubmit = formCtrl.handleSubmit((vals) => {
+    setSubmitting(true);
+    router.post("/contact", vals, {
       preserveScroll: true,
       onSuccess: () => {
-        reset();
+        formCtrl.reset();
         setSubmittedVisible(true);
       },
+      onFinish: () => setSubmitting(false),
     });
-  };
+  });
 
   if (submittedVisible && props.flash?.success) {
     return (
@@ -80,125 +98,120 @@ export function ContactForm({ initialInterest }: ContactFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex-1 flex flex-col justify-between gap-5">
+    <BaseForm
+      variant="plain"
+      className="flex-1 flex flex-col justify-between gap-5"
+      onSubmit={handleSubmit}
+      isDirty={formCtrl.isDirty}
+      isSubmitting={submitting}
+      submitLabel={t("Submit Inquiry")}
+      submittingLabel={t("Sending...")}
+      submitIcon={Send}
+      submitClassName="px-7 py-3.5 text-sm font-bold"
+      validationBanner={formCtrl.validationBanner}
+    >
       <div className="flex-1 flex flex-col gap-5">
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-        <div>
-          <label
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+          <FormField
+            label={t("Full Name *")}
             htmlFor="contact-name"
-            className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5"
+            error={formCtrl.error("name")}
           >
-            {t("Full Name *")}
-          </label>
-          <input
-            id="contact-name"
-            type="text"
-            required
-            value={data.name}
-            onChange={(e) => setData("name", e.target.value)}
-            placeholder={t("Your name")}
-            className="w-full rounded-xl border border-border bg-white px-4 py-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-          />
-          {errors.name && (
-            <p className="mt-1 text-xs text-red-700">{errors.name}</p>
-          )}
-        </div>
-        <div>
-          <label
+            <input
+              id="contact-name"
+              type="text"
+              value={formCtrl.values.name}
+              onChange={(e) => formCtrl.setValue("name", e.target.value)}
+              onBlur={() => formCtrl.touch("name")}
+              placeholder={t("Your name")}
+              className={formCtrl.fieldClass(
+                "name",
+                "w-full rounded-xl border bg-white px-4 py-3 text-sm text-foreground focus:outline-none"
+              )}
+            />
+          </FormField>
+          <FormField
+            label={t("Phone / WhatsApp")}
             htmlFor="contact-phone"
-            className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5"
+            error={formCtrl.error("phone")}
           >
-            {t("Phone / WhatsApp")}
-          </label>
-          <input
-            id="contact-phone"
-            type="tel"
-            value={data.phone}
-            onChange={(e) => setData("phone", e.target.value)}
-            placeholder="+91 98XXX XXXXX"
-            className="w-full rounded-xl border border-border bg-white px-4 py-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-          />
-          {errors.phone && (
-            <p className="mt-1 text-xs text-red-700">{errors.phone}</p>
-          )}
+            <input
+              id="contact-phone"
+              type="tel"
+              value={formCtrl.values.phone}
+              onChange={(e) => formCtrl.setValue("phone", e.target.value)}
+              onBlur={() => formCtrl.touch("phone")}
+              placeholder="+91 98XXX XXXXX"
+              className={formCtrl.fieldClass(
+                "phone",
+                "w-full rounded-xl border bg-white px-4 py-3 text-sm text-foreground focus:outline-none"
+              )}
+            />
+          </FormField>
         </div>
-      </div>
 
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-        <div>
-          <label
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+          <FormField
+            label={t("Email Address *")}
             htmlFor="contact-email"
-            className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5"
+            error={formCtrl.error("email")}
           >
-            {t("Email Address *")}
-          </label>
-          <input
-            id="contact-email"
-            type="email"
-            required
-            value={data.email}
-            onChange={(e) => setData("email", e.target.value)}
-            placeholder="you@example.com"
-            className="w-full rounded-xl border border-border bg-white px-4 py-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-          />
-          {errors.email && (
-            <p className="mt-1 text-xs text-red-700">{errors.email}</p>
-          )}
-        </div>
-        <div>
-          <label
+            <input
+              id="contact-email"
+              type="email"
+              value={formCtrl.values.email}
+              onChange={(e) => formCtrl.setValue("email", e.target.value)}
+              onBlur={() => formCtrl.touch("email")}
+              placeholder="you@example.com"
+              className={formCtrl.fieldClass(
+                "email",
+                "w-full rounded-xl border bg-white px-4 py-3 text-sm text-foreground focus:outline-none"
+              )}
+            />
+          </FormField>
+          <FormField
+            label={t("Purpose")}
             htmlFor="contact-interest"
-            className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5"
+            error={formCtrl.error("interest")}
           >
-            {t("Purpose")}
-          </label>
-          <select
-            id="contact-interest"
-            value={data.interest}
-            onChange={(e) => setData("interest", e.target.value)}
-            className="w-full rounded-xl border border-border bg-white px-4 py-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-          >
-            {INTEREST_OPTIONS.map((option) => (
-              <option key={option} value={option}>
-                {t(option)}
-              </option>
-            ))}
-          </select>
+            <select
+              id="contact-interest"
+              value={formCtrl.values.interest}
+              onChange={(e) => formCtrl.setValue("interest", e.target.value)}
+              className={formCtrl.fieldClass(
+                "interest",
+                "w-full rounded-xl border bg-white px-4 py-3 text-sm text-foreground focus:outline-none"
+              )}
+            >
+              {INTEREST_OPTIONS.map((option) => (
+                <option key={option} value={option}>
+                  {t(option)}
+                </option>
+              ))}
+            </select>
+          </FormField>
         </div>
-      </div>
 
-      <div className="flex-1 flex flex-col">
-        <label
+        <FormField
+          label={t("Message *")}
           htmlFor="contact-message"
-          className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5"
+          error={formCtrl.error("message")}
+          className="flex-1 flex flex-col"
         >
-          {t("Message *")}
-        </label>
-        <textarea
-          id="contact-message"
-          rows={5}
-          required
-          value={data.message}
-          onChange={(e) => setData("message", e.target.value)}
-          placeholder={t("How would you like to connect or volunteer with the Trust?")}
-          className="w-full flex-1 min-h-[140px] rounded-xl border border-border bg-white px-4 py-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-        />
-        {errors.message && (
-          <p className="mt-1 text-xs text-red-700">{errors.message}</p>
-        )}
+          <textarea
+            id="contact-message"
+            rows={5}
+            value={formCtrl.values.message}
+            onChange={(e) => formCtrl.setValue("message", e.target.value)}
+            onBlur={() => formCtrl.touch("message")}
+            placeholder={t("How would you like to connect or volunteer with the Trust?")}
+            className={formCtrl.fieldClass(
+              "message",
+              "w-full flex-1 min-h-[140px] rounded-xl border bg-white px-4 py-3 text-sm text-foreground focus:outline-none"
+            )}
+          />
+        </FormField>
       </div>
-      </div>
-
-      <div>
-        <button
-          type="submit"
-          disabled={processing}
-          className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-7 py-3.5 text-sm font-bold text-white shadow-sm hover:bg-primary-hover transition-colors disabled:opacity-60 cursor-pointer"
-        >
-          <Send className="h-4 w-4" aria-hidden="true" />
-          {processing ? t("Sending...") : t("Submit Inquiry")}
-        </button>
-      </div>
-    </form>
+    </BaseForm>
   );
 }

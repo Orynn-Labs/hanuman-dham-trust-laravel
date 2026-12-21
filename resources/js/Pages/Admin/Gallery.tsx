@@ -1,108 +1,130 @@
-import { FormEvent, useState } from "react";
-import { Head, router } from "@inertiajs/react";
+import { useState } from "react";
+import { Head, router, usePage } from "@inertiajs/react";
 import { Image as ImageIcon, Trash2 } from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
+import { BaseForm, FormField } from "@/Components/BaseForm";
+import { useValidatedForm, validators } from "@/hooks/useValidatedForm";
 import { useTranslation } from "@/i18n/useTranslation";
-import type { GalleryItem } from "@/types/trust";
+import type { GalleryItem, SharedPageProps } from "@/types/trust";
 
 interface AdminGalleryProps {
   items: GalleryItem[];
 }
 
 export default function AdminGallery({ items }: AdminGalleryProps) {
+  const { props } = usePage<SharedPageProps>();
   const { t } = useTranslation();
-  const [title, setTitle] = useState("");
-  const [caption, setCaption] = useState("");
-  const [category, setCategory] = useState("Mandir Darshan");
-  const [isFeatured, setIsFeatured] = useState(true);
-  const [image, setImage] = useState<File | null>(null);
+  const serverErrors = (props.errors ?? {}) as Record<string, string>;
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
+  const formCtrl = useValidatedForm({
+    initialValues: {
+      title: "",
+      caption: "",
+      category: "Mandir Darshan",
+      is_featured: true,
+    },
+    rules: {
+      title: validators.compose(validators.required(), validators.minLength(2)),
+      category: validators.required(),
+    },
+    fileRules: {
+      image: validators.imageFile(4, true),
+    },
+    serverErrors,
+  });
+
+  const handleSubmit = formCtrl.handleSubmit((vals, files) => {
+    const image = files.image;
     if (!image) return;
+    setSubmitting(true);
+
     const payload = new FormData();
-    payload.append("title", title);
-    payload.append("caption", caption);
-    payload.append("category", category);
-    payload.append("is_featured", isFeatured ? "1" : "0");
+    payload.append("title", vals.title);
+    payload.append("caption", vals.caption);
+    payload.append("category", vals.category);
+    payload.append("is_featured", vals.is_featured ? "1" : "0");
     payload.append("image", image);
 
     router.post("/admin/gallery", payload, {
       forceFormData: true,
-      onSuccess: () => {
-        setTitle("");
-        setCaption("");
-        setImage(null);
-      },
+      onSuccess: () => formCtrl.reset(),
+      onFinish: () => setSubmitting(false),
     });
-  };
+  });
 
   return (
     <PortalLayout portal="admin" title="Photo Gallery">
       <Head title={t("Manage Photo Gallery")} />
 
-      <form
+      <BaseForm
+        title={t("Upload Photo to Gallery")}
+        icon={ImageIcon}
         onSubmit={handleSubmit}
-        className="rounded-3xl border border-border bg-white p-6 space-y-4 shadow-xs"
-      >
-        <div className="flex items-center gap-2">
-          <ImageIcon className="h-5 w-5 text-primary" />
-          <h2 className="font-serif text-lg font-bold text-maroon">
-            {t("Upload Photo to Gallery")}
-          </h2>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <input
-            type="text"
-            required
-            placeholder={t("Photo Title *")}
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-          />
-          <input
-            type="text"
-            required
-            placeholder={t("Category (e.g. Festivals)")}
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-          />
-          <input
-            type="file"
-            required
-            accept="image/*"
-            onChange={(e) => setImage(e.target.files?.[0] ?? null)}
-            className="rounded-xl border border-border px-3 py-2 text-xs"
-          />
-        </div>
-
-        <input
-          type="text"
-          placeholder={t("Caption (Optional)")}
-          value={caption}
-          onChange={(e) => setCaption(e.target.value)}
-          className="w-full rounded-xl border border-border px-3.5 py-2.5 text-sm"
-        />
-
-        <div className="flex items-center justify-between">
+        isDirty={formCtrl.isDirty}
+        isSubmitting={submitting}
+        submitLabel={t("Upload Photo")}
+        validationBanner={formCtrl.validationBanner}
+        footerLeft={
           <label className="inline-flex items-center gap-2 text-xs text-maroon cursor-pointer">
             <input
               type="checkbox"
-              checked={isFeatured}
-              onChange={(e) => setIsFeatured(e.target.checked)}
+              checked={formCtrl.values.is_featured}
+              onChange={(e) =>
+                formCtrl.setValue("is_featured", e.target.checked)
+              }
             />
             {t("Feature on Home page")}
           </label>
-          <button
-            type="submit"
-            className="rounded-full bg-primary px-6 py-2.5 text-xs font-semibold text-white hover:bg-primary-hover cursor-pointer"
-          >
-            {t("Upload Photo")}
-          </button>
+        }
+      >
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <FormField error={formCtrl.error("title")}>
+            <input
+              type="text"
+              placeholder={t("Photo Title *")}
+              value={formCtrl.values.title}
+              onChange={(e) => formCtrl.setValue("title", e.target.value)}
+              onBlur={() => formCtrl.touch("title")}
+              className={formCtrl.fieldClass("title")}
+            />
+          </FormField>
+          <FormField error={formCtrl.error("category")}>
+            <input
+              type="text"
+              placeholder={t("Category (e.g. Festivals)")}
+              value={formCtrl.values.category}
+              onChange={(e) => formCtrl.setValue("category", e.target.value)}
+              onBlur={() => formCtrl.touch("category")}
+              className={formCtrl.fieldClass("category")}
+            />
+          </FormField>
+          <FormField error={formCtrl.error("image")}>
+            <input
+              key={formCtrl.resetKey}
+              type="file"
+              accept="image/*"
+              onChange={(e) =>
+                formCtrl.setFile("image", e.target.files?.[0] ?? null)
+              }
+              className={formCtrl.fieldClass(
+                "image",
+                "w-full rounded-xl border bg-white px-3 py-2 text-xs text-foreground focus:outline-none"
+              )}
+            />
+          </FormField>
         </div>
-      </form>
+
+        <FormField error={formCtrl.error("caption")}>
+          <input
+            type="text"
+            placeholder={t("Caption (Optional)")}
+            value={formCtrl.values.caption}
+            onChange={(e) => formCtrl.setValue("caption", e.target.value)}
+            className={formCtrl.fieldClass("caption")}
+          />
+        </FormField>
+      </BaseForm>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
         {items.map((item) => (

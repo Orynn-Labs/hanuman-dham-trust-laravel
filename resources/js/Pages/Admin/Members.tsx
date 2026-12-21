@@ -1,9 +1,11 @@
-import { FormEvent, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Head, router, usePage } from "@inertiajs/react";
 import { Download, Eye, IdCard, Plus, Power, Upload } from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
+import { BaseForm, FormField } from "@/Components/BaseForm";
 import { PdfViewerModal } from "@/Components/PdfViewerModal";
 import { IconActionButton, IconActionLink } from "@/Components/IconActionButton";
+import { useValidatedForm, validators } from "@/hooks/useValidatedForm";
 import { useTranslation } from "@/i18n/useTranslation";
 import type { MemberProfileItem, SharedPageProps } from "@/types/trust";
 
@@ -32,15 +34,28 @@ const INITIAL_FORM = {
 export default function AdminMembers({ members }: AdminMembersProps) {
   const { props } = usePage<SharedPageProps>();
   const { t } = useTranslation();
-  const errors = (props.errors ?? {}) as Record<string, string>;
+  const serverErrors = (props.errors ?? {}) as Record<string, string>;
   const issuedProfileId = props.flash?.issued_profile_id;
 
   const [showAdd, setShowAdd] = useState(false);
-  const [form, setForm] = useState(INITIAL_FORM);
-  const [photo, setPhoto] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [previewMember, setPreviewMember] = useState<MemberProfileItem | null>(null);
+
+  const formCtrl = useValidatedForm({
+    initialValues: INITIAL_FORM,
+    rules: {
+      name: validators.compose(validators.required(), validators.minLength(2)),
+      email: validators.compose(validators.required(), validators.email()),
+      designation: validators.required(),
+      phone: validators.phone(),
+      pincode: validators.pincode(),
+    },
+    fileRules: {
+      photo: validators.imageFile(2, false),
+    },
+    serverErrors,
+  });
 
   useEffect(() => {
     if (!issuedProfileId) return;
@@ -50,31 +65,29 @@ export default function AdminMembers({ members }: AdminMembersProps) {
     }
   }, [issuedProfileId, members]);
 
-  const handleAddMember = (e: FormEvent) => {
-    e.preventDefault();
+  const handleAddMember = formCtrl.handleSubmit((vals, files) => {
     setSubmitting(true);
 
     const payload = new FormData();
-    Object.entries(form).forEach(([k, v]) => {
+    Object.entries(vals).forEach(([k, v]) => {
       if (v !== "") {
-        payload.append(k, v);
+        payload.append(k, String(v));
       }
     });
-    if (photo) {
-      payload.append("photo", photo);
+    if (files.photo) {
+      payload.append("photo", files.photo);
     }
 
     router.post("/admin/members", payload, {
       forceFormData: true,
       onSuccess: () => {
         setShowAdd(false);
-        setForm(INITIAL_FORM);
-        setPhoto(null);
+        formCtrl.reset(INITIAL_FORM);
         setPreviewUrl(null);
       },
       onFinish: () => setSubmitting(false),
     });
-  };
+  });
 
   const issueCard = (profile: MemberProfileItem) => {
     router.post(`/admin/members/${profile.id}/issue-id-card`, {
@@ -105,14 +118,17 @@ export default function AdminMembers({ members }: AdminMembersProps) {
       </div>
 
       {showAdd && (
-        <form
+        <BaseForm
+          className="p-6 sm:p-8 space-y-6"
+          title={t("Register Member & Generate Ready-Made ID Card")}
           onSubmit={handleAddMember}
-          className="rounded-3xl border border-border bg-white p-6 sm:p-8 space-y-6 shadow-xs"
+          isDirty={formCtrl.isDirty}
+          isSubmitting={submitting}
+          submitLabel={t("Create Member & Email ID Card")}
+          submittingLabel={t("Creating Member & Issuing ID Card...")}
+          submitVariant="maroon"
+          validationBanner={formCtrl.validationBanner}
         >
-          <h2 className="font-serif text-xl font-bold text-maroon">
-            {t("Register Member & Generate Ready-Made ID Card")}
-          </h2>
-
           {/* Top Row: ID Photo Preview + Category & Designation */}
           <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center pb-6 border-b border-border">
             <div className="md:col-span-4 flex items-center gap-4">
@@ -132,12 +148,13 @@ export default function AdminMembers({ members }: AdminMembersProps) {
                   <Upload className="h-3.5 w-3.5" />
                   {t("Upload ID Photo")}
                   <input
+                    key={formCtrl.resetKey}
                     type="file"
                     accept="image/*"
                     className="hidden"
                     onChange={(e) => {
                       const file = e.target.files?.[0] ?? null;
-                      setPhoto(file);
+                      formCtrl.setFile("photo", file);
                       setPreviewUrl(file ? URL.createObjectURL(file) : null);
                     }}
                   />
@@ -145,255 +162,186 @@ export default function AdminMembers({ members }: AdminMembersProps) {
                 <p className="mt-1.5 text-[11px] text-muted">
                   {t("Used on Ready-Made Member ID Card (max 2MB).")}
                 </p>
-                {errors.photo && (
-                  <p className="text-xs text-red-600 mt-1">{errors.photo}</p>
+                {formCtrl.error("photo") && (
+                  <p role="alert" className="text-xs font-medium text-red-600 mt-1">
+                    {formCtrl.error("photo")}
+                  </p>
                 )}
               </div>
             </div>
 
             <div className="md:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                  {t("Membership Category *")}
-                </label>
+              <FormField label={t("Membership Category *")} error={formCtrl.error("membership_tier")}>
                 <select
-                  value={form.membership_tier}
+                  value={formCtrl.values.membership_tier}
                   onChange={(e) =>
-                    setForm({ ...form, membership_tier: e.target.value })
+                    formCtrl.setValue("membership_tier", e.target.value)
                   }
-                  className="w-full rounded-xl border border-border bg-white px-4 py-2.5 text-sm focus:border-primary focus:outline-none"
+                  className={formCtrl.fieldClass("membership_tier")}
                 >
                   <option value="Seva Volunteer">{t("Seva Volunteer")}</option>
                   <option value="Annual Member">{t("Annual Member")}</option>
                   <option value="Life Member">{t("Life Member")}</option>
                   <option value="Trustee">{t("Trustee")}</option>
                 </select>
-              </div>
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                  {t("Designation / Role *")}
-                </label>
+              </FormField>
+              <FormField label={t("Designation / Role *")} error={formCtrl.error("designation")}>
                 <input
                   type="text"
-                  required
                   placeholder={t("e.g. Seva Member, Coordinator")}
-                  value={form.designation}
+                  value={formCtrl.values.designation}
                   onChange={(e) =>
-                    setForm({ ...form, designation: e.target.value })
+                    formCtrl.setValue("designation", e.target.value)
                   }
-                  className="w-full rounded-xl border border-border px-4 py-2.5 text-sm focus:border-primary focus:outline-none"
+                  onBlur={() => formCtrl.touch("designation")}
+                  className={formCtrl.fieldClass("designation")}
                 />
-                {errors.designation && (
-                  <p className="text-xs text-red-600 mt-1">
-                    {errors.designation}
-                  </p>
-                )}
-              </div>
+              </FormField>
             </div>
           </div>
 
           {/* Personal Info */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                {t("Full Name *")}
-              </label>
+            <FormField label={t("Full Name *")} error={formCtrl.error("name")}>
               <input
                 type="text"
-                required
-                value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
-                className="w-full rounded-xl border border-border px-4 py-2.5 text-sm focus:border-primary focus:outline-none"
+                value={formCtrl.values.name}
+                onChange={(e) => formCtrl.setValue("name", e.target.value)}
+                onBlur={() => formCtrl.touch("name")}
+                className={formCtrl.fieldClass("name")}
               />
-              {errors.name && (
-                <p className="text-xs text-red-600 mt-1">{errors.name}</p>
-              )}
-            </div>
+            </FormField>
 
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                {t("Father's / Spouse's Name")}
-              </label>
+            <FormField label={t("Father's / Spouse's Name")} error={formCtrl.error("father_or_spouse_name")}>
               <input
                 type="text"
-                value={form.father_or_spouse_name}
+                value={formCtrl.values.father_or_spouse_name}
                 onChange={(e) =>
-                  setForm({ ...form, father_or_spouse_name: e.target.value })
+                  formCtrl.setValue("father_or_spouse_name", e.target.value)
                 }
-                className="w-full rounded-xl border border-border px-4 py-2.5 text-sm focus:border-primary focus:outline-none"
+                className={formCtrl.fieldClass("father_or_spouse_name")}
               />
-            </div>
+            </FormField>
 
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                {t("Email Address *")}
-              </label>
+            <FormField label={t("Email Address *")} error={formCtrl.error("email")}>
               <input
                 type="email"
-                required
-                value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })}
-                className="w-full rounded-xl border border-border px-4 py-2.5 text-sm focus:border-primary focus:outline-none"
+                value={formCtrl.values.email}
+                onChange={(e) => formCtrl.setValue("email", e.target.value)}
+                onBlur={() => formCtrl.touch("email")}
+                className={formCtrl.fieldClass("email")}
               />
-              {errors.email && (
-                <p className="text-xs text-red-600 mt-1">{errors.email}</p>
-              )}
-            </div>
+            </FormField>
 
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                {t("Phone / WhatsApp")}
-              </label>
+            <FormField label={t("Phone / WhatsApp")} error={formCtrl.error("phone")}>
               <input
                 type="text"
-                value={form.phone}
-                onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                className="w-full rounded-xl border border-border px-4 py-2.5 text-sm focus:border-primary focus:outline-none"
+                value={formCtrl.values.phone}
+                onChange={(e) => formCtrl.setValue("phone", e.target.value)}
+                onBlur={() => formCtrl.touch("phone")}
+                className={formCtrl.fieldClass("phone")}
               />
-            </div>
+            </FormField>
 
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                {t("Date of Birth")}
-              </label>
+            <FormField label={t("Date of Birth")} error={formCtrl.error("date_of_birth")}>
               <input
                 type="date"
-                value={form.date_of_birth}
+                value={formCtrl.values.date_of_birth}
                 onChange={(e) =>
-                  setForm({ ...form, date_of_birth: e.target.value })
+                  formCtrl.setValue("date_of_birth", e.target.value)
                 }
-                className="w-full rounded-xl border border-border px-4 py-2.5 text-sm focus:border-primary focus:outline-none"
+                className={formCtrl.fieldClass("date_of_birth")}
               />
-              {errors.date_of_birth && (
-                <p className="text-xs text-red-600 mt-1">
-                  {errors.date_of_birth}
-                </p>
-              )}
-            </div>
+            </FormField>
 
             <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                  {t("Gender")}
-                </label>
+              <FormField label={t("Gender")} error={formCtrl.error("gender")}>
                 <select
-                  value={form.gender}
-                  onChange={(e) => setForm({ ...form, gender: e.target.value })}
-                  className="w-full rounded-xl border border-border bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none"
+                  value={formCtrl.values.gender}
+                  onChange={(e) => formCtrl.setValue("gender", e.target.value)}
+                  className={formCtrl.fieldClass("gender")}
                 >
                   <option value="Male">{t("Male")}</option>
                   <option value="Female">{t("Female")}</option>
                   <option value="Other">{t("Other")}</option>
                 </select>
-              </div>
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                  {t("Blood Group")}
-                </label>
+              </FormField>
+              <FormField label={t("Blood Group")} error={formCtrl.error("blood_group")}>
                 <input
                   type="text"
                   placeholder={t("e.g. O+")}
-                  value={form.blood_group}
+                  value={formCtrl.values.blood_group}
                   onChange={(e) =>
-                    setForm({ ...form, blood_group: e.target.value })
+                    formCtrl.setValue("blood_group", e.target.value)
                   }
-                  className="w-full rounded-xl border border-border px-3 py-2.5 text-sm focus:border-primary focus:outline-none"
+                  className={formCtrl.fieldClass("blood_group")}
                 />
-              </div>
+              </FormField>
             </div>
 
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                {t("Occupation")}
-              </label>
+            <FormField label={t("Occupation")} error={formCtrl.error("occupation")}>
               <input
                 type="text"
-                value={form.occupation}
+                value={formCtrl.values.occupation}
                 onChange={(e) =>
-                  setForm({ ...form, occupation: e.target.value })
+                  formCtrl.setValue("occupation", e.target.value)
                 }
-                className="w-full rounded-xl border border-border px-4 py-2.5 text-sm focus:border-primary focus:outline-none"
+                className={formCtrl.fieldClass("occupation")}
               />
-            </div>
+            </FormField>
 
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                {t("ID Card Valid Until (Optional)")}
-              </label>
+            <FormField label={t("ID Card Valid Until (Optional)")} error={formCtrl.error("valid_until")}>
               <input
                 type="date"
-                value={form.valid_until}
+                value={formCtrl.values.valid_until}
                 onChange={(e) =>
-                  setForm({ ...form, valid_until: e.target.value })
+                  formCtrl.setValue("valid_until", e.target.value)
                 }
-                className="w-full rounded-xl border border-border px-4 py-2.5 text-sm focus:border-primary focus:outline-none"
+                className={formCtrl.fieldClass("valid_until")}
               />
-            </div>
+            </FormField>
           </div>
 
           {/* Address */}
           <div className="space-y-4">
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                {t("Residential Address")}
-              </label>
+            <FormField label={t("Residential Address")} error={formCtrl.error("address")}>
               <textarea
                 rows={2}
-                value={form.address}
-                onChange={(e) => setForm({ ...form, address: e.target.value })}
-                className="w-full rounded-xl border border-border px-4 py-2.5 text-sm focus:border-primary focus:outline-none"
+                value={formCtrl.values.address}
+                onChange={(e) => formCtrl.setValue("address", e.target.value)}
+                className={formCtrl.fieldClass("address")}
               />
-            </div>
+            </FormField>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                  {t("City")}
-                </label>
+              <FormField label={t("City")} error={formCtrl.error("city")}>
                 <input
                   type="text"
-                  value={form.city}
-                  onChange={(e) => setForm({ ...form, city: e.target.value })}
-                  className="w-full rounded-xl border border-border px-4 py-2.5 text-sm focus:border-primary focus:outline-none"
+                  value={formCtrl.values.city}
+                  onChange={(e) => formCtrl.setValue("city", e.target.value)}
+                  className={formCtrl.fieldClass("city")}
                 />
-              </div>
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                  {t("State")}
-                </label>
+              </FormField>
+              <FormField label={t("State")} error={formCtrl.error("state")}>
                 <input
                   type="text"
-                  value={form.state}
-                  onChange={(e) => setForm({ ...form, state: e.target.value })}
-                  className="w-full rounded-xl border border-border px-4 py-2.5 text-sm focus:border-primary focus:outline-none"
+                  value={formCtrl.values.state}
+                  onChange={(e) => formCtrl.setValue("state", e.target.value)}
+                  className={formCtrl.fieldClass("state")}
                 />
-              </div>
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-maroon mb-1.5">
-                  {t("Pincode")}
-                </label>
+              </FormField>
+              <FormField label={t("Pincode")} error={formCtrl.error("pincode")}>
                 <input
                   type="text"
-                  value={form.pincode}
-                  onChange={(e) =>
-                    setForm({ ...form, pincode: e.target.value })
-                  }
-                  className="w-full rounded-xl border border-border px-4 py-2.5 text-sm focus:border-primary focus:outline-none"
+                  value={formCtrl.values.pincode}
+                  onChange={(e) => formCtrl.setValue("pincode", e.target.value)}
+                  onBlur={() => formCtrl.touch("pincode")}
+                  className={formCtrl.fieldClass("pincode")}
                 />
-              </div>
+              </FormField>
             </div>
           </div>
-
-          <button
-            type="submit"
-            disabled={submitting}
-            className="rounded-full bg-maroon px-6 py-3 text-xs font-semibold text-white hover:bg-primary transition-colors cursor-pointer disabled:opacity-60"
-          >
-            {submitting
-              ? t("Creating Member & Issuing ID Card...")
-              : t("Create Member & Email ID Card")}
-          </button>
-        </form>
+        </BaseForm>
       )}
 
       <div className="rounded-3xl border border-border bg-white shadow-xs">

@@ -1,9 +1,12 @@
-import { FormEvent, useState } from "react";
-import { Head, router } from "@inertiajs/react";
+import { useState } from "react";
+import { Head, router, usePage } from "@inertiajs/react";
 import { Flame, Pencil, Plus, Save, Trash2, Upload } from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
+import { BaseForm, FormField } from "@/Components/BaseForm";
 import { IconActionButton } from "@/Components/IconActionButton";
+import { useValidatedForm, validators } from "@/hooks/useValidatedForm";
 import { useTranslation } from "@/i18n/useTranslation";
+import type { SharedPageProps } from "@/types/trust";
 
 interface ProgramRow {
   id: number;
@@ -44,17 +47,39 @@ const EMPTY_PROGRAM = {
 };
 
 export default function AdminPrograms({ programs }: AdminProgramsProps) {
+  const { props } = usePage<SharedPageProps>();
   const { t } = useTranslation();
+  const serverErrors = (props.errors ?? {}) as Record<string, string>;
   const [editingId, setEditingId] = useState<number | null>(null);
   const [showCreate, setShowCreate] = useState(false);
-  const [form, setForm] = useState(EMPTY_PROGRAM);
-  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+
+  const formCtrl = useValidatedForm({
+    initialValues: EMPTY_PROGRAM,
+    rules: {
+      title: validators.compose(validators.required(), validators.minLength(2)),
+      category: validators.required(),
+      suggested_seva_inr: validators.compose(
+        validators.required(),
+        validators.minNumber(1)
+      ),
+      short_description: validators.compose(
+        validators.required(),
+        validators.minLength(5)
+      ),
+      sort_order: validators.minNumber(0),
+    },
+    fileRules: {
+      image: validators.imageFile(4, false),
+    },
+    serverErrors,
+  });
 
   const startEdit = (p: ProgramRow) => {
     setShowCreate(false);
     setEditingId(p.id);
-    setForm({
+    formCtrl.reset({
       title: p.title,
       hindi_title: p.hindi_title || "",
       category: p.category,
@@ -68,41 +93,39 @@ export default function AdminPrograms({ programs }: AdminProgramsProps) {
       image_alt: p.image_alt || "",
       sort_order: String(p.sort_order),
     });
-    setImageFile(null);
     setPreviewUrl(p.image_path || null);
   };
 
   const startCreate = () => {
     setEditingId(null);
     setShowCreate(true);
-    setForm(EMPTY_PROGRAM);
-    setImageFile(null);
+    formCtrl.reset(EMPTY_PROGRAM);
     setPreviewUrl(null);
   };
 
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = formCtrl.handleSubmit((vals, files) => {
+    setSubmitting(true);
     const payload = new FormData();
-    payload.append("title", form.title);
-    payload.append("hindi_title", form.hindi_title);
-    payload.append("category", form.category);
-    payload.append("short_description", form.short_description);
-    payload.append("overview", form.overview);
-    payload.append("schedule", form.schedule);
-    payload.append("beneficiaries", form.beneficiaries);
-    payload.append("suggested_seva_inr", form.suggested_seva_inr);
-    payload.append("icon_name", form.icon_name);
-    payload.append("image_alt", form.image_alt);
-    payload.append("sort_order", form.sort_order);
+    payload.append("title", vals.title);
+    payload.append("hindi_title", vals.hindi_title);
+    payload.append("category", vals.category);
+    payload.append("short_description", vals.short_description);
+    payload.append("overview", vals.overview);
+    payload.append("schedule", vals.schedule);
+    payload.append("beneficiaries", vals.beneficiaries);
+    payload.append("suggested_seva_inr", vals.suggested_seva_inr);
+    payload.append("icon_name", vals.icon_name);
+    payload.append("image_alt", vals.image_alt);
+    payload.append("sort_order", vals.sort_order);
 
-    const lines = form.highlights_text
+    const lines = vals.highlights_text
       .split("\n")
       .map((s) => s.trim())
       .filter(Boolean);
     lines.forEach((line, idx) => payload.append(`highlights[${idx}]`, line));
 
-    if (imageFile) {
-      payload.append("image", imageFile);
+    if (files.image) {
+      payload.append("image", files.image);
     }
 
     const url = editingId ? `/admin/programs/${editingId}` : "/admin/programs";
@@ -111,10 +134,11 @@ export default function AdminPrograms({ programs }: AdminProgramsProps) {
       onSuccess: () => {
         setEditingId(null);
         setShowCreate(false);
-        setImageFile(null);
+        formCtrl.reset(EMPTY_PROGRAM);
       },
+      onFinish: () => setSubmitting(false),
     });
-  };
+  });
 
   const isFormOpen = showCreate || editingId !== null;
 
@@ -137,17 +161,12 @@ export default function AdminPrograms({ programs }: AdminProgramsProps) {
       </div>
 
       {isFormOpen && (
-        <form
-          onSubmit={handleSubmit}
-          className="rounded-3xl border border-amber-300 bg-white p-6 space-y-5 shadow-xs"
-        >
-          <div className="flex items-center justify-between border-b border-border pb-3">
-            <div className="flex items-center gap-2">
-              <Flame className="h-5 w-5 text-primary" />
-              <h2 className="font-serif text-lg font-bold text-maroon">
-                {editingId ? t("Edit Program & Image") : t("Create New Program")}
-              </h2>
-            </div>
+        <BaseForm
+          variant="highlight"
+          className="space-y-5"
+          title={editingId ? t("Edit Program & Image") : t("Create New Program")}
+          icon={Flame}
+          headerAction={
             <button
               type="button"
               onClick={() => {
@@ -158,8 +177,15 @@ export default function AdminPrograms({ programs }: AdminProgramsProps) {
             >
               {t("Cancel")}
             </button>
-          </div>
-
+          }
+          onSubmit={handleSubmit}
+          isDirty={formCtrl.isDirty}
+          isSubmitting={submitting}
+          submitLabel={editingId ? t("Update Program") : t("Create Program")}
+          submitIcon={Save}
+          submitVariant="maroon"
+          validationBanner={formCtrl.validationBanner}
+        >
           <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
             <div className="md:col-span-4 space-y-2">
               <div className="aspect-[16/10] w-full rounded-2xl border border-border bg-surface overflow-hidden">
@@ -179,91 +205,82 @@ export default function AdminPrograms({ programs }: AdminProgramsProps) {
                 <Upload className="h-3.5 w-3.5" />
                 {t("Change Program Image")}
                 <input
+                  key={formCtrl.resetKey}
                   type="file"
                   accept="image/*"
                   className="hidden"
                   onChange={(e) => {
                     const file = e.target.files?.[0] ?? null;
-                    setImageFile(file);
+                    formCtrl.setFile("image", file);
                     if (file) setPreviewUrl(URL.createObjectURL(file));
                   }}
                 />
               </label>
+              {formCtrl.error("image") && (
+                <p role="alert" className="text-xs font-medium text-red-600">
+                  {formCtrl.error("image")}
+                </p>
+              )}
             </div>
 
             <div className="md:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-bold uppercase text-maroon mb-1">
-                  {t("Title *")}
-                </label>
+              <FormField label={t("Title *")} error={formCtrl.error("title")} labelClassName="block text-xs font-bold uppercase text-maroon mb-1">
                 <input
                   type="text"
-                  required
-                  value={form.title}
-                  onChange={(e) => setForm({ ...form, title: e.target.value })}
-                  className="w-full rounded-xl border border-border px-3.5 py-2 text-sm"
+                  value={formCtrl.values.title}
+                  onChange={(e) => formCtrl.setValue("title", e.target.value)}
+                  onBlur={() => formCtrl.touch("title")}
+                  className={formCtrl.fieldClass("title", "w-full rounded-xl border bg-white px-3.5 py-2 text-sm focus:outline-none")}
                 />
-              </div>
-              <div>
-                <label className="block text-xs font-bold uppercase text-maroon mb-1">
-                  {t("Hindi Title")}
-                </label>
+              </FormField>
+              <FormField label={t("Hindi Title")} error={formCtrl.error("hindi_title")} labelClassName="block text-xs font-bold uppercase text-maroon mb-1">
                 <input
                   type="text"
-                  value={form.hindi_title}
+                  value={formCtrl.values.hindi_title}
                   onChange={(e) =>
-                    setForm({ ...form, hindi_title: e.target.value })
+                    formCtrl.setValue("hindi_title", e.target.value)
                   }
-                  className="w-full rounded-xl border border-border px-3.5 py-2 text-sm"
+                  className={formCtrl.fieldClass("hindi_title", "w-full rounded-xl border bg-white px-3.5 py-2 text-sm focus:outline-none")}
                 />
-              </div>
-              <div>
-                <label className="block text-xs font-bold uppercase text-maroon mb-1">
-                  {t("Category *")}
-                </label>
+              </FormField>
+              <FormField label={t("Category *")} error={formCtrl.error("category")} labelClassName="block text-xs font-bold uppercase text-maroon mb-1">
                 <select
-                  value={form.category}
+                  value={formCtrl.values.category}
                   onChange={(e) =>
-                    setForm({
-                      ...form,
-                      category: e.target.value as ProgramRow["category"],
-                    })
+                    formCtrl.setValue(
+                      "category",
+                      e.target.value as ProgramRow["category"]
+                    )
                   }
-                  className="w-full rounded-xl border border-border bg-white px-3.5 py-2 text-sm"
+                  className={formCtrl.fieldClass("category", "w-full rounded-xl border bg-white px-3.5 py-2 text-sm focus:outline-none")}
                 >
                   <option value="Religious Seva">{t("Religious Seva")}</option>
                   <option value="Charitable Welfare">{t("Charitable Welfare")}</option>
                 </select>
-              </div>
+              </FormField>
               <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold uppercase text-maroon mb-1">
-                    {t("Suggested INR *")}
-                  </label>
+                <FormField label={t("Suggested INR *")} error={formCtrl.error("suggested_seva_inr")} labelClassName="block text-xs font-bold uppercase text-maroon mb-1">
                   <input
                     type="number"
-                    required
                     min={1}
-                    value={form.suggested_seva_inr}
+                    value={formCtrl.values.suggested_seva_inr}
                     onChange={(e) =>
-                      setForm({ ...form, suggested_seva_inr: e.target.value })
+                      formCtrl.setValue("suggested_seva_inr", e.target.value)
                     }
-                    className="w-full rounded-xl border border-border px-3 py-2 text-sm"
+                    onBlur={() => formCtrl.touch("suggested_seva_inr")}
+                    className={formCtrl.fieldClass("suggested_seva_inr", "w-full rounded-xl border bg-white px-3 py-2 text-sm focus:outline-none")}
                   />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold uppercase text-maroon mb-1">
-                    {t("Icon")}
-                  </label>
+                </FormField>
+                <FormField label={t("Icon")} error={formCtrl.error("icon_name")} labelClassName="block text-xs font-bold uppercase text-maroon mb-1">
                   <select
-                    value={form.icon_name}
+                    value={formCtrl.values.icon_name}
                     onChange={(e) =>
-                      setForm({
-                        ...form,
-                        icon_name: e.target.value as ProgramRow["icon_name"],
-                      })
+                      formCtrl.setValue(
+                        "icon_name",
+                        e.target.value as ProgramRow["icon_name"]
+                      )
                     }
-                    className="w-full rounded-xl border border-border bg-white px-3 py-2 text-sm"
+                    className={formCtrl.fieldClass("icon_name", "w-full rounded-xl border bg-white px-3 py-2 text-sm focus:outline-none")}
                   >
                     <option value="flame">{t("Flame")}</option>
                     <option value="utensils">{t("Utensils")}</option>
@@ -272,115 +289,88 @@ export default function AdminPrograms({ programs }: AdminProgramsProps) {
                     <option value="stethoscope">{t("Medical")}</option>
                     <option value="sparkles">{t("Sparkles")}</option>
                   </select>
-                </div>
+                </FormField>
               </div>
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-bold uppercase text-maroon mb-1">
-                {t("Short Description *")}
-              </label>
-              <textarea
-                required
-                rows={2}
-                value={form.short_description}
-                onChange={(e) =>
-                  setForm({ ...form, short_description: e.target.value })
-                }
-                className="w-full rounded-xl border border-border px-3.5 py-2 text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold uppercase text-maroon mb-1">
-                {t("Full Overview")}
-              </label>
+            <FormField label={t("Short Description *")} error={formCtrl.error("short_description")} labelClassName="block text-xs font-bold uppercase text-maroon mb-1">
               <textarea
                 rows={2}
-                value={form.overview}
-                onChange={(e) => setForm({ ...form, overview: e.target.value })}
-                className="w-full rounded-xl border border-border px-3.5 py-2 text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold uppercase text-maroon mb-1">
-                {t("Schedule")}
-              </label>
-              <input
-                type="text"
-                value={form.schedule}
-                onChange={(e) => setForm({ ...form, schedule: e.target.value })}
-                className="w-full rounded-xl border border-border px-3.5 py-2 text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold uppercase text-maroon mb-1">
-                {t("Beneficiaries")}
-              </label>
-              <input
-                type="text"
-                value={form.beneficiaries}
+                value={formCtrl.values.short_description}
                 onChange={(e) =>
-                  setForm({ ...form, beneficiaries: e.target.value })
+                  formCtrl.setValue("short_description", e.target.value)
                 }
-                className="w-full rounded-xl border border-border px-3.5 py-2 text-sm"
+                onBlur={() => formCtrl.touch("short_description")}
+                className={formCtrl.fieldClass("short_description", "w-full rounded-xl border bg-white px-3.5 py-2 text-sm focus:outline-none")}
               />
-            </div>
+            </FormField>
+            <FormField label={t("Full Overview")} error={formCtrl.error("overview")} labelClassName="block text-xs font-bold uppercase text-maroon mb-1">
+              <textarea
+                rows={2}
+                value={formCtrl.values.overview}
+                onChange={(e) => formCtrl.setValue("overview", e.target.value)}
+                className={formCtrl.fieldClass("overview", "w-full rounded-xl border bg-white px-3.5 py-2 text-sm focus:outline-none")}
+              />
+            </FormField>
+            <FormField label={t("Schedule")} error={formCtrl.error("schedule")} labelClassName="block text-xs font-bold uppercase text-maroon mb-1">
+              <input
+                type="text"
+                value={formCtrl.values.schedule}
+                onChange={(e) => formCtrl.setValue("schedule", e.target.value)}
+                className={formCtrl.fieldClass("schedule", "w-full rounded-xl border bg-white px-3.5 py-2 text-sm focus:outline-none")}
+              />
+            </FormField>
+            <FormField label={t("Beneficiaries")} error={formCtrl.error("beneficiaries")} labelClassName="block text-xs font-bold uppercase text-maroon mb-1">
+              <input
+                type="text"
+                value={formCtrl.values.beneficiaries}
+                onChange={(e) =>
+                  formCtrl.setValue("beneficiaries", e.target.value)
+                }
+                className={formCtrl.fieldClass("beneficiaries", "w-full rounded-xl border bg-white px-3.5 py-2 text-sm focus:outline-none")}
+              />
+            </FormField>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="sm:col-span-2">
-              <label className="block text-xs font-bold uppercase text-maroon mb-1">
-                {t("Key Highlights (one per line)")}
-              </label>
+            <FormField className="sm:col-span-2" label={t("Key Highlights (one per line)")} error={formCtrl.error("highlights_text")} labelClassName="block text-xs font-bold uppercase text-maroon mb-1">
               <textarea
                 rows={3}
-                value={form.highlights_text}
+                value={formCtrl.values.highlights_text}
                 onChange={(e) =>
-                  setForm({ ...form, highlights_text: e.target.value })
+                  formCtrl.setValue("highlights_text", e.target.value)
                 }
-                className="w-full rounded-xl border border-border px-3.5 py-2 text-sm"
+                className={formCtrl.fieldClass("highlights_text", "w-full rounded-xl border bg-white px-3.5 py-2 text-sm focus:outline-none")}
               />
-            </div>
+            </FormField>
             <div className="space-y-3">
-              <div>
-                <label className="block text-xs font-bold uppercase text-maroon mb-1">
-                  {t("Image Alt Text")}
-                </label>
+              <FormField label={t("Image Alt Text")} error={formCtrl.error("image_alt")} labelClassName="block text-xs font-bold uppercase text-maroon mb-1">
                 <input
                   type="text"
-                  value={form.image_alt}
+                  value={formCtrl.values.image_alt}
                   onChange={(e) =>
-                    setForm({ ...form, image_alt: e.target.value })
+                    formCtrl.setValue("image_alt", e.target.value)
                   }
-                  className="w-full rounded-xl border border-border px-3.5 py-2 text-sm"
+                  className={formCtrl.fieldClass("image_alt", "w-full rounded-xl border bg-white px-3.5 py-2 text-sm focus:outline-none")}
                 />
-              </div>
-              <div>
-                <label className="block text-xs font-bold uppercase text-maroon mb-1">
-                  {t("Sort Order")}
-                </label>
+              </FormField>
+              <FormField label={t("Sort Order")} error={formCtrl.error("sort_order")} labelClassName="block text-xs font-bold uppercase text-maroon mb-1">
                 <input
                   type="number"
-                  value={form.sort_order}
+                  min={0}
+                  value={formCtrl.values.sort_order}
                   onChange={(e) =>
-                    setForm({ ...form, sort_order: e.target.value })
+                    formCtrl.setValue("sort_order", e.target.value)
                   }
-                  className="w-full rounded-xl border border-border px-3.5 py-2 text-sm"
+                  onBlur={() => formCtrl.touch("sort_order")}
+                  className={formCtrl.fieldClass("sort_order", "w-full rounded-xl border bg-white px-3.5 py-2 text-sm focus:outline-none")}
                 />
-              </div>
+              </FormField>
             </div>
           </div>
-
-          <button
-            type="submit"
-            className="inline-flex items-center gap-2 rounded-full bg-maroon px-6 py-2.5 text-xs font-semibold text-white hover:bg-primary cursor-pointer"
-          >
-            <Save className="h-4 w-4" />
-            {editingId ? t("Update Program") : t("Create Program")}
-          </button>
-        </form>
+        </BaseForm>
       )}
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">

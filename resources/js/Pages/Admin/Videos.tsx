@@ -1,7 +1,9 @@
-import { FormEvent, useState } from "react";
+import { useState } from "react";
 import { Head, router, usePage } from "@inertiajs/react";
 import { Trash2, Video } from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
+import { BaseForm, FormField } from "@/Components/BaseForm";
+import { useValidatedForm, validators } from "@/hooks/useValidatedForm";
 import { useTranslation } from "@/i18n/useTranslation";
 import type { SharedPageProps, VideoItem } from "@/types/trust";
 
@@ -12,90 +14,94 @@ interface AdminVideosProps {
 export default function AdminVideos({ videos }: AdminVideosProps) {
   const { props } = usePage<SharedPageProps>();
   const { t } = useTranslation();
-  const errors = (props.errors ?? {}) as Record<string, string>;
+  const serverErrors = (props.errors ?? {}) as Record<string, string>;
+  const [submitting, setSubmitting] = useState(false);
 
-  const [form, setForm] = useState({
-    title: "",
-    youtube_url: "",
-    category: "Aarti & Bhajan",
-    description: "",
-    is_featured: true,
+  const formCtrl = useValidatedForm({
+    initialValues: {
+      title: "",
+      youtube_url: "",
+      category: "Aarti & Bhajan",
+      description: "",
+      is_featured: true,
+    },
+    rules: {
+      title: validators.compose(validators.required(), validators.minLength(2)),
+      youtube_url: validators.compose(
+        validators.required(),
+        validators.youtubeUrl()
+      ),
+      category: validators.required(),
+    },
+    serverErrors,
   });
 
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    router.post("/admin/videos", form, {
-      onSuccess: () =>
-        setForm({
-          title: "",
-          youtube_url: "",
-          category: "Aarti & Bhajan",
-          description: "",
-          is_featured: true,
-        }),
+  const handleSubmit = formCtrl.handleSubmit((vals) => {
+    setSubmitting(true);
+    router.post("/admin/videos", vals, {
+      onSuccess: () => formCtrl.reset(),
+      onFinish: () => setSubmitting(false),
     });
-  };
+  });
 
   return (
     <PortalLayout portal="admin" title="YouTube Videos">
       <Head title={t("Manage YouTube Videos")} />
 
-      <form
+      <BaseForm
+        title={t("Add YouTube Video")}
+        icon={Video}
         onSubmit={handleSubmit}
-        className="rounded-3xl border border-border bg-white p-6 space-y-4 shadow-xs"
+        isDirty={formCtrl.isDirty}
+        isSubmitting={submitting}
+        submitLabel={t("Add Video")}
+        validationBanner={formCtrl.validationBanner}
       >
-        <div className="flex items-center gap-2">
-          <Video className="h-5 w-5 text-primary" />
-          <h2 className="font-serif text-lg font-bold text-maroon">
-            {t("Add YouTube Video")}
-          </h2>
-        </div>
-
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <input
-            type="text"
-            required
-            placeholder={t("Video Title *")}
-            value={form.title}
-            onChange={(e) => setForm({ ...form, title: e.target.value })}
-            className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-          />
-          <input
-            type="text"
-            required
-            placeholder={t("YouTube URL (watch?v=... or youtu.be/...) *")}
-            value={form.youtube_url}
-            onChange={(e) => setForm({ ...form, youtube_url: e.target.value })}
-            className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-          />
-          <input
-            type="text"
-            required
-            placeholder={t("Category")}
-            value={form.category}
-            onChange={(e) => setForm({ ...form, category: e.target.value })}
-            className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-          />
+          <FormField error={formCtrl.error("title")}>
+            <input
+              type="text"
+              placeholder={t("Video Title *")}
+              value={formCtrl.values.title}
+              onChange={(e) => formCtrl.setValue("title", e.target.value)}
+              onBlur={() => formCtrl.touch("title")}
+              className={formCtrl.fieldClass("title")}
+            />
+          </FormField>
+          <FormField error={formCtrl.error("youtube_url")}>
+            <input
+              type="text"
+              placeholder={t("YouTube URL (watch?v=... or youtu.be/...) *")}
+              value={formCtrl.values.youtube_url}
+              onChange={(e) =>
+                formCtrl.setValue("youtube_url", e.target.value)
+              }
+              onBlur={() => formCtrl.touch("youtube_url")}
+              className={formCtrl.fieldClass("youtube_url")}
+            />
+          </FormField>
+          <FormField error={formCtrl.error("category")}>
+            <input
+              type="text"
+              placeholder={t("Category")}
+              value={formCtrl.values.category}
+              onChange={(e) => formCtrl.setValue("category", e.target.value)}
+              onBlur={() => formCtrl.touch("category")}
+              className={formCtrl.fieldClass("category")}
+            />
+          </FormField>
         </div>
-        {errors.youtube_url && (
-          <p className="text-xs text-red-600">{errors.youtube_url}</p>
-        )}
 
-        <textarea
-          rows={2}
-          placeholder={t("Description")}
-          value={form.description}
-          onChange={(e) => setForm({ ...form, description: e.target.value })}
-          className="w-full rounded-xl border border-border px-3.5 py-2.5 text-sm"
-        />
-
-        <button
-          type="submit"
-          className="rounded-full bg-primary px-6 py-2.5 text-xs font-semibold text-white hover:bg-primary-hover cursor-pointer"
-        >
-          {t("Add Video")}
-        </button>
-      </form>
+        <FormField error={formCtrl.error("description")}>
+          <textarea
+            rows={2}
+            placeholder={t("Description")}
+            value={formCtrl.values.description}
+            onChange={(e) => formCtrl.setValue("description", e.target.value)}
+            className={formCtrl.fieldClass("description")}
+          />
+        </FormField>
+      </BaseForm>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
         {videos.map((v) => (

@@ -1,148 +1,176 @@
-import { FormEvent, useState } from "react";
-import { Head, router } from "@inertiajs/react";
+import { useState } from "react";
+import { Head, router, usePage } from "@inertiajs/react";
 import { Activity, Trash2 } from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
+import { BaseForm, FormField } from "@/Components/BaseForm";
+import { useValidatedForm, validators } from "@/hooks/useValidatedForm";
 import { useTranslation } from "@/i18n/useTranslation";
-import type { ActivityItem } from "@/types/trust";
+import type { ActivityItem, SharedPageProps } from "@/types/trust";
 
 interface AdminActivitiesProps {
   activities: ActivityItem[];
 }
 
 export default function AdminActivities({ activities }: AdminActivitiesProps) {
+  const { props } = usePage<SharedPageProps>();
   const { t, locale } = useTranslation();
   const dateLocale = locale === "hi" ? "hi-IN" : "en-IN";
-  const [form, setForm] = useState({
-    title: "",
-    category: "Seva Drive",
-    summary: "",
-    body: "",
-    activity_date: new Date().toISOString().slice(0, 10),
-    location: "Madhinath, Bareilly",
-    beneficiaries_count: "",
-    is_featured: true,
-  });
-  const [image, setImage] = useState<File | null>(null);
+  const serverErrors = (props.errors ?? {}) as Record<string, string>;
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
+  const formCtrl = useValidatedForm({
+    initialValues: {
+      title: "",
+      category: "Seva Drive",
+      summary: "",
+      body: "",
+      activity_date: new Date().toISOString().slice(0, 10),
+      location: "Madhinath, Bareilly",
+      beneficiaries_count: "",
+      is_featured: true,
+    },
+    rules: {
+      title: validators.compose(validators.required(), validators.minLength(3)),
+      category: validators.required(),
+      activity_date: validators.required(),
+      summary: validators.compose(validators.required(), validators.minLength(5)),
+      beneficiaries_count: validators.minNumber(0),
+    },
+    fileRules: {
+      image: validators.imageFile(4, false),
+    },
+    serverErrors,
+  });
+
+  const handleSubmit = formCtrl.handleSubmit((vals, files) => {
+    setSubmitting(true);
     const payload = new FormData();
-    Object.entries(form).forEach(([k, v]) =>
-      payload.append(k, typeof v === "boolean" ? (v ? "1" : "0") : v)
+    Object.entries(vals).forEach(([k, v]) =>
+      payload.append(k, typeof v === "boolean" ? (v ? "1" : "0") : String(v))
     );
-    if (image) payload.append("image", image);
+    if (files.image) payload.append("image", files.image);
 
     router.post("/admin/activities", payload, {
       forceFormData: true,
-      onSuccess: () => {
-        setForm((f) => ({ ...f, title: "", summary: "", body: "" }));
-        setImage(null);
-      },
+      onSuccess: () => formCtrl.reset(),
+      onFinish: () => setSubmitting(false),
     });
-  };
+  });
 
   return (
     <PortalLayout portal="admin" title="Latest & Recent Activities">
       <Head title={t("Manage Activities")} />
 
-      <form
+      <BaseForm
+        title={t("Publish Activity Update")}
+        icon={Activity}
         onSubmit={handleSubmit}
-        className="rounded-3xl border border-border bg-white p-6 space-y-4 shadow-xs"
+        isDirty={formCtrl.isDirty}
+        isSubmitting={submitting}
+        submitLabel={t("Publish Activity")}
+        validationBanner={formCtrl.validationBanner}
       >
-        <div className="flex items-center gap-2">
-          <Activity className="h-5 w-5 text-primary" />
-          <h2 className="font-serif text-lg font-bold text-maroon">
-            {t("Publish Activity Update")}
-          </h2>
-        </div>
-
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <input
-            type="text"
-            required
-            placeholder={t("Activity Headline *")}
-            value={form.title}
-            onChange={(e) => setForm({ ...form, title: e.target.value })}
-            className="sm:col-span-2 rounded-xl border border-border px-3.5 py-2.5 text-sm"
-          />
-          <input
-            type="text"
-            required
-            placeholder={t("Category (e.g. Annadan Seva)")}
-            value={form.category}
-            onChange={(e) => setForm({ ...form, category: e.target.value })}
-            className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-          />
-          <input
-            type="date"
-            required
-            value={form.activity_date}
-            onChange={(e) =>
-              setForm({ ...form, activity_date: e.target.value })
-            }
-            className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-          />
-          <input
-            type="text"
-            placeholder={t("Location")}
-            value={form.location}
-            onChange={(e) => setForm({ ...form, location: e.target.value })}
-            className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-          />
-          <input
-            type="number"
-            placeholder={t("Beneficiaries Count")}
-            value={form.beneficiaries_count}
-            onChange={(e) =>
-              setForm({ ...form, beneficiaries_count: e.target.value })
-            }
-            className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
-          />
+          <FormField className="sm:col-span-2" error={formCtrl.error("title")}>
+            <input
+              type="text"
+              placeholder={t("Activity Headline *")}
+              value={formCtrl.values.title}
+              onChange={(e) => formCtrl.setValue("title", e.target.value)}
+              onBlur={() => formCtrl.touch("title")}
+              className={formCtrl.fieldClass("title")}
+            />
+          </FormField>
+          <FormField error={formCtrl.error("category")}>
+            <input
+              type="text"
+              placeholder={t("Category (e.g. Annadan Seva)")}
+              value={formCtrl.values.category}
+              onChange={(e) => formCtrl.setValue("category", e.target.value)}
+              onBlur={() => formCtrl.touch("category")}
+              className={formCtrl.fieldClass("category")}
+            />
+          </FormField>
+          <FormField error={formCtrl.error("activity_date")}>
+            <input
+              type="date"
+              value={formCtrl.values.activity_date}
+              onChange={(e) =>
+                formCtrl.setValue("activity_date", e.target.value)
+              }
+              onBlur={() => formCtrl.touch("activity_date")}
+              className={formCtrl.fieldClass("activity_date")}
+            />
+          </FormField>
+          <FormField error={formCtrl.error("location")}>
+            <input
+              type="text"
+              placeholder={t("Location")}
+              value={formCtrl.values.location}
+              onChange={(e) => formCtrl.setValue("location", e.target.value)}
+              className={formCtrl.fieldClass("location")}
+            />
+          </FormField>
+          <FormField error={formCtrl.error("beneficiaries_count")}>
+            <input
+              type="number"
+              min={0}
+              placeholder={t("Beneficiaries Count")}
+              value={formCtrl.values.beneficiaries_count}
+              onChange={(e) =>
+                formCtrl.setValue("beneficiaries_count", e.target.value)
+              }
+              onBlur={() => formCtrl.touch("beneficiaries_count")}
+              className={formCtrl.fieldClass("beneficiaries_count")}
+            />
+          </FormField>
         </div>
 
-        <textarea
-          required
-          rows={2}
-          placeholder={t("Short Summary *")}
-          value={form.summary}
-          onChange={(e) => setForm({ ...form, summary: e.target.value })}
-          className="w-full rounded-xl border border-border px-3.5 py-2.5 text-sm"
-        />
+        <FormField error={formCtrl.error("summary")}>
+          <textarea
+            rows={2}
+            placeholder={t("Short Summary *")}
+            value={formCtrl.values.summary}
+            onChange={(e) => formCtrl.setValue("summary", e.target.value)}
+            onBlur={() => formCtrl.touch("summary")}
+            className={formCtrl.fieldClass("summary")}
+          />
+        </FormField>
 
-        <textarea
-          rows={3}
-          placeholder={t("Full Report Details (Optional)")}
-          value={form.body}
-          onChange={(e) => setForm({ ...form, body: e.target.value })}
-          className="w-full rounded-xl border border-border px-3.5 py-2.5 text-sm"
-        />
+        <FormField error={formCtrl.error("body")}>
+          <textarea
+            rows={3}
+            placeholder={t("Full Report Details (Optional)")}
+            value={formCtrl.values.body}
+            onChange={(e) => formCtrl.setValue("body", e.target.value)}
+            className={formCtrl.fieldClass("body")}
+          />
+        </FormField>
 
         <div className="flex flex-wrap items-center gap-4">
-          <input
-            type="file"
-            accept="image/*"
-            onChange={(e) => setImage(e.target.files?.[0] ?? null)}
-            className="text-xs"
-          />
+          <FormField error={formCtrl.error("image")}>
+            <input
+              key={formCtrl.resetKey}
+              type="file"
+              accept="image/*"
+              onChange={(e) =>
+                formCtrl.setFile("image", e.target.files?.[0] ?? null)
+              }
+              className="text-xs"
+            />
+          </FormField>
           <label className="inline-flex items-center gap-2 text-xs text-maroon cursor-pointer">
             <input
               type="checkbox"
-              checked={form.is_featured}
+              checked={formCtrl.values.is_featured}
               onChange={(e) =>
-                setForm({ ...form, is_featured: e.target.checked })
+                formCtrl.setValue("is_featured", e.target.checked)
               }
             />
             {t("Feature as Latest Activity Spotlight")}
           </label>
         </div>
-
-        <button
-          type="submit"
-          className="rounded-full bg-primary px-6 py-2.5 text-xs font-semibold text-white hover:bg-primary-hover cursor-pointer"
-        >
-          {t("Publish Activity")}
-        </button>
-      </form>
+      </BaseForm>
 
       <div className="space-y-3">
         {activities.map((a) => (
