@@ -935,4 +935,54 @@ class TrustPortalExpansionTest extends TestCase
         $this->assertNotNull($grievance->resolved_at);
         $this->assertGreaterThan(0, EmailLog::where('action_name', 'grievance_status_updated')->count());
     }
+
+    public function test_admin_sidebar_badges_are_shared_for_admins_and_null_for_members(): void
+    {
+        $admin = User::create([
+            'name' => 'Sidebar Admin',
+            'email' => 'sidebar-admin@example.com',
+            'password' => Hash::make('secret123'),
+            'role' => 'admin',
+            'is_active' => true,
+        ]);
+
+        $member = User::create([
+            'name' => 'Sidebar Member',
+            'email' => 'sidebar-member@example.com',
+            'password' => Hash::make('secret123'),
+            'role' => 'member',
+            'is_active' => true,
+        ]);
+
+        MembershipApplication::create([
+            'name' => 'Pending Applicant',
+            'email' => 'pending-app@example.com',
+            'phone' => '9876543210',
+            'address' => '181 Madhinath, Bareilly',
+            'city' => 'Bareilly',
+            'state' => 'Uttar Pradesh',
+            'pincode' => '243001',
+            'membership_tier' => 'Seva Volunteer',
+            'status' => 'pending',
+        ]);
+
+        \Illuminate\Support\Facades\Cache::forget('admin_sidebar_badges_v1');
+
+        $this->actingAs($admin)
+            ->get('/admin')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('auth.user.admin_badges.applications', 1)
+                ->has('auth.user.admin_badges.renewals')
+                ->has('auth.user.admin_badges.donations')
+                ->has('auth.user.admin_badges.grievances')
+            );
+
+        $this->actingAs($member)
+            ->get('/member')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('auth.user.admin_badges', null)
+            );
+    }
 }

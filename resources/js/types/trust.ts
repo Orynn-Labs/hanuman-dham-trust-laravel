@@ -6,6 +6,12 @@ export interface AuthUser {
   phone: string | null;
   membership_number?: string | null;
   unread_notices_count?: number;
+  admin_badges?: {
+    applications: number;
+    renewals: number;
+    donations: number;
+    grievances: number;
+  } | null;
 }
 
 export interface ProgramItem {

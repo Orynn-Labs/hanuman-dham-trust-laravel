@@ -3,6 +3,9 @@
 namespace App\Http\Middleware;
 
 use App\Models\Donation;
+use App\Models\Grievance;
+use App\Models\MembershipApplication;
+use App\Models\MembershipRenewal;
 use App\Models\Notice;
 use App\Models\Program;
 use App\Models\SiteSetting;
@@ -51,6 +54,16 @@ class HandleInertiaRequests extends Middleware
                     'phone' => $user->phone,
                     'membership_number' => $user->memberProfile?->membership_number,
                     'unread_notices_count' => $unreadNoticesCount,
+                    'admin_badges' => $user->isAdmin() ? Cache::remember(
+                        'admin_sidebar_badges_v1',
+                        now()->addSeconds(60),
+                        fn () => [
+                            'applications' => MembershipApplication::where('status', 'pending')->count(),
+                            'renewals' => MembershipRenewal::where('status', 'pending')->count(),
+                            'donations' => Donation::whereIn('status', ['pledged', 'payment_pending'])->count(),
+                            'grievances' => Grievance::whereIn('status', ['Pending', 'In Review'])->count(),
+                        ]
+                    ) : null,
                 ] : null,
             ],
             'siteSettings' => fn () => SiteSetting::publicSettings(),

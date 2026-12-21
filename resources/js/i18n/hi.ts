@@ -1183,4 +1183,13 @@ export const HI_TRANSLATIONS: Record<string, string> = {
   "Financial Reports": "वित्तीय रिपोर्ट",
   "Content Studio (CMS)": "सामग्री स्टूडियो (CMS)",
   "Contact Inquiries": "संपर्क पूछताछ",
+  "Core": "मुख्य",
+  "Membership & Credentials": "सदस्यता एवं प्रमाण पत्र",
+  "Finance & Donations": "वित्त एवं दान",
+  "Content & Media": "सामग्री एवं मीडिया",
+  "Support & Governance": "सहायता एवं प्रशासन",
+  "Search menu...": "मेनू खोजें...",
+  "No matching menu items": "कोई मेल खाता मेनू विकल्प नहीं",
+  "Collapse sidebar": "साइडबार संक्षिप्त करें",
+  "Expand sidebar": "साइडबार विस्तृत करें",
 };
