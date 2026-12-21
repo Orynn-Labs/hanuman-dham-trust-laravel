@@ -6,10 +6,13 @@ use App\Models\Activity;
 use App\Models\Donation;
 use App\Models\Event;
 use App\Models\GalleryItem;
+use App\Models\PressNote;
 use App\Models\Video;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class PublicContentController extends Controller
 {
@@ -175,5 +178,40 @@ class PublicContentController extends Controller
                 'total_receipts' => $totalReceipts,
             ],
         ]);
+    }
+
+    public function pressNotes(Request $request): Response
+    {
+        $defaultTab = $request->is('press-notes') ? 'press_note' : 'all';
+        $tab = $request->string('tab')->toString() ?: $defaultTab;
+        if (! in_array($tab, ['all', 'news_room', 'press_note'], true)) {
+            $tab = 'all';
+        }
+
+        $items = PressNote::where('is_published', true)
+            ->when($tab !== 'all', fn ($q) => $q->where('type', $tab))
+            ->orderByDesc('published_date')
+            ->orderByDesc('id')
+            ->get();
+
+        return Inertia::render('PressNotes/Index', [
+            'items' => $items,
+            'activeTab' => $tab,
+        ]);
+    }
+
+    public function pressNoteAttachment(Request $request, PressNote $pressNote): BinaryFileResponse
+    {
+        abort_if(! $pressNote->is_published || ! $pressNote->attachment_path, 404);
+
+        $relativePath = ltrim(str_replace('/storage/', '', $pressNote->attachment_path), '/');
+        abort_if(! Storage::disk('public')->exists($relativePath), 404);
+
+        $fullPath = Storage::disk('public')->path($relativePath);
+        if ($request->boolean('preview')) {
+            return response()->file($fullPath);
+        }
+
+        return response()->download($fullPath, basename($relativePath));
     }
 }

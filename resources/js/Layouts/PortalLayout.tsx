@@ -1,6 +1,7 @@
 import { useEffect, ReactNode, useState } from "react";
 import { Link, router, usePage } from "@inertiajs/react";
 import {
+  Award,
   Bell,
   Calendar,
   FileBadge2,
@@ -15,6 +16,7 @@ import {
   Mail,
   Menu,
   MessageSquare,
+  MessageSquareWarning,
   Quote,
   RefreshCw,
   Settings,
@@ -58,6 +60,7 @@ export function PortalLayout({ children, portal, title }: PortalLayoutProps) {
     { href: "/member", label: "Overview", icon: LayoutDashboard },
     { href: "/member/id-card", label: "Ready-Made ID Card", icon: IdCard },
     { href: "/member/appointment-letters", label: "Appointment Letters", icon: FileBadge2 },
+    { href: "/member/certificates", label: "My Certificates", icon: Award },
     {
       href: "/member/notices",
       label: "Notices",
@@ -74,6 +77,7 @@ export function PortalLayout({ children, portal, title }: PortalLayoutProps) {
     { href: "/admin/renewals", label: "Member Renewals", icon: RefreshCw },
     { href: "/admin/members", label: "Members & ID Cards", icon: IdCard },
     { href: "/admin/appointment-letters", label: "Appointment Letters", icon: FileBadge2 },
+    { href: "/admin/certificates", label: "Certificates", icon: Award },
     { href: "/admin/donations", label: "Donations & Cash Receipts", icon: HeartHandshake },
     { href: "/admin/notices", label: "Notice System", icon: Bell },
     { href: "/admin/events", label: "Upcoming Events", icon: Calendar },
@@ -85,6 +89,7 @@ export function PortalLayout({ children, portal, title }: PortalLayoutProps) {
     { href: "/admin/programs", label: "Programs & Seva", icon: Flame },
     { href: "/admin/content", label: "Content Studio (CMS)", icon: Settings },
     { href: "/admin/inquiries", label: "Contact Inquiries", icon: MessageSquare },
+    { href: "/admin/grievances", label: "Complaints & Grievances", icon: MessageSquareWarning },
     { href: "/admin/email-logs", label: "Email Action Logs", icon: Mail },
   ];
 

@@ -24,7 +24,7 @@ export function FloatingActions() {
         </Link>
 
         <Link
-          href="/contact?interest=File+a+Complaint+%2F+Grievance"
+          href="/complain"
           className="inline-flex items-center gap-2 rounded-full border border-white/80 bg-primary px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-primary/25 transition-all hover:-translate-y-0.5 hover:bg-primary-hover sm:px-5 sm:py-2.5 sm:text-sm"
         >
           <MessageSquareWarning className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
