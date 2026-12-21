@@ -18,6 +18,7 @@ createInertiaApp({
       import.meta.glob<PageModule>("./Pages/**/*.tsx")
     );
     return mod.default;
+
   },
   setup({ el, App, props }) {
     if (el) {
