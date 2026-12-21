@@ -142,6 +142,18 @@ export interface SiteSettingsMap {
     ifsc_code: string;
     admin_notification_email: string;
   };
+  legal_policies?: Record<
+    "terms_and_conditions" | "privacy_policy" | "refund_policy" | "disclaimer",
+    LegalPolicyEntry
+  >;
+}
+
+export interface LegalPolicyEntry {
+  title: string;
+  title_hi?: string;
+  last_updated?: string;
+  content: string;
+  content_hi?: string;
 }
 
 export interface SharedPageProps {

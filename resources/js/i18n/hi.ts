@@ -764,4 +764,21 @@ export const HI_TRANSLATIONS: Record<string, string> = {
   "Please select a member.": "कृपया एक सदस्य चुनें।",
   "Valid Until must be on or after the Effective Date.": "वैधता तिथि प्रभावी तिथि के बराबर या उसके बाद की होनी चाहिए।",
   "Passwords do not match.": "पासवर्ड मेल नहीं खाते।",
+
+  // Legal Policy Pages (#3)
+  "Legal Policies": "कानूनी नीतियां",
+  "Terms & Conditions": "नियम एवं शर्तें",
+  "Privacy Policy": "गोपनीयता नीति",
+  "Refund Policy": "धनवापसी नीति",
+  "Refund & Cancellation Policy": "धनवापसी एवं रद्दीकरण नीति",
+  "Disclaimer": "अस्वीकरण",
+  "Statutory & Payment Compliance": "वैधानिक एवं भुगतान अनुपालन",
+  "Last Updated:": "अंतिम अद्यतन:",
+  "Compliance & Queries:": "अनुपालन एवं पूछताछ:",
+  "Legal & Compliance Policies": "कानूनी एवं अनुपालन नीतियां",
+  "Terms, Privacy, Refund & Disclaimer": "नियम, गोपनीयता, धनवापसी एवं अस्वीकरण",
+  "Policy Title (English)": "नीति शीर्षक (अंग्रेज़ी)",
+  "Policy Title (Hindi)": "नीति शीर्षक (हिंदी)",
+  "Policy Content (English)": "नीति सामग्री (अंग्रेज़ी)",
+  "Policy Content (Hindi)": "नीति सामग्री (हिंदी)",
 };

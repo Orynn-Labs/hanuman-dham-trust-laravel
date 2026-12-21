@@ -684,4 +684,52 @@ class TrustPortalExpansionTest extends TestCase
         $this->assertTrue($notice->is_pinned);
         $this->assertTrue($notice->is_public);
     }
+
+    public function test_legal_policy_pages_render_in_sitemap_and_can_be_updated_from_cms_settings(): void
+    {
+        $admin = User::create([
+            'name' => 'Compliance Admin',
+            'email' => 'compliance-admin@example.com',
+            'password' => Hash::make('secret123'),
+            'role' => 'admin',
+            'is_active' => true,
+        ]);
+
+        foreach ([
+            '/terms-and-conditions' => 'terms_and_conditions',
+            '/privacy-policy' => 'privacy_policy',
+            '/refund-policy' => 'refund_policy',
+            '/disclaimer' => 'disclaimer',
+        ] as $url => $policyKey) {
+            $this->get($url)
+                ->assertOk()
+                ->assertInertia(fn (Assert $page) => $page
+                    ->component('Legal/Policy')
+                    ->where('policyKey', $policyKey)
+                );
+        }
+
+        // All four policy pages indexed in sitemap.xml
+        $sitemap = $this->get('/sitemap.xml');
+        $sitemap->assertOk();
+        $sitemap->assertSee('/terms-and-conditions');
+        $sitemap->assertSee('/privacy-policy');
+        $sitemap->assertSee('/refund-policy');
+        $sitemap->assertSee('/disclaimer');
+
+        // Admin updates Refund Policy via Content Studio (/admin/content) without code changes
+        $policies = SiteSetting::getJson('legal_policies');
+        $policies['refund_policy']['content'] = 'Custom Refund Clause: Refunds for duplicate transactions within 7 working days.';
+
+        $this->actingAs($admin)->post('/admin/content', [
+            'legal_policies' => $policies,
+        ])->assertRedirect();
+
+        $this->get('/refund-policy')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Legal/Policy')
+                ->where('policy.content', 'Custom Refund Clause: Refunds for duplicate transactions within 7 working days.')
+            );
+    }
 }

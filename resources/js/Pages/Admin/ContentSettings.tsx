@@ -32,7 +32,8 @@ type StudioSection =
   | "pages_copy"
   | "transparency_legal"
   | "social_map"
-  | "donation_settings";
+  | "donation_settings"
+  | "legal_policies";
 
 const STUDIO_NAV: Array<{
   id: StudioSection;
@@ -87,6 +88,12 @@ const STUDIO_NAV: Array<{
     label: "Donation & Email Settings",
     desc: "UPI, Bank & Admin alert email",
     icon: HeartHandshake,
+  },
+  {
+    id: "legal_policies",
+    label: "Legal & Compliance Policies",
+    desc: "Terms, Privacy, Refund & Disclaimer",
+    icon: FileText,
   },
 ];
 
@@ -163,6 +170,14 @@ export default function AdminContentSettings({
   const [donationSettings, setDonationSettings] = useState(
     settings.donation_settings
   );
+  const [legalPolicies, setLegalPolicies] = useState(
+    settings.legal_policies ?? {
+      terms_and_conditions: { title: "Terms & Conditions", title_hi: "", last_updated: "", content: "", content_hi: "" },
+      privacy_policy: { title: "Privacy Policy", title_hi: "", last_updated: "", content: "", content_hi: "" },
+      refund_policy: { title: "Refund & Cancellation Policy", title_hi: "", last_updated: "", content: "", content_hi: "" },
+      disclaimer: { title: "Disclaimer", title_hi: "", last_updated: "", content: "", content_hi: "" },
+    }
+  );
 
   const isSectionDirty = useMemo(() => {
     switch (activeSection) {
@@ -193,6 +208,8 @@ export default function AdminContentSettings({
         );
       case "donation_settings":
         return !deepEqual(donationSettings, baseline.donation_settings);
+      case "legal_policies":
+        return !deepEqual(legalPolicies, baseline.legal_policies);
       default:
         return false;
     }
@@ -212,6 +229,7 @@ export default function AdminContentSettings({
     socialLinks,
     mapLocation,
     donationSettings,
+    legalPolicies,
   ]);
 
   const validateActiveSection = (): string | null => {
@@ -292,6 +310,8 @@ export default function AdminContentSettings({
       appendFormData(payload, "map_location", mapLocation);
     } else if (activeSection === "donation_settings") {
       appendFormData(payload, "donation_settings", donationSettings);
+    } else if (activeSection === "legal_policies") {
+      appendFormData(payload, "legal_policies", legalPolicies);
     }
 
     router.post("/admin/content", payload, {
@@ -328,6 +348,10 @@ export default function AdminContentSettings({
             activeSection === "donation_settings"
               ? donationSettings
               : prev.donation_settings,
+          legal_policies:
+            activeSection === "legal_policies"
+              ? legalPolicies
+              : prev.legal_policies,
         }));
         if (activeSection === "branding_media") setBrandingFiles({});
         if (activeSection === "about_ngo") setPresidentPhoto(null);
@@ -1672,6 +1696,87 @@ export default function AdminContentSettings({
                 }
                 className="rounded-xl border border-border px-3.5 py-2.5 text-sm"
               />
+            </div>
+          )}
+
+          {/* 9. LEGAL & COMPLIANCE POLICIES */}
+          {activeSection === "legal_policies" && (
+            <div className="space-y-6">
+              {(
+                [
+                  { key: "terms_and_conditions", route: "/terms-and-conditions" },
+                  { key: "privacy_policy", route: "/privacy-policy" },
+                  { key: "refund_policy", route: "/refund-policy" },
+                  { key: "disclaimer", route: "/disclaimer" },
+                ] as const
+              ).map(({ key, route }) => {
+                const entry = legalPolicies[key];
+                const updateEntry = (patch: Partial<typeof entry>) =>
+                  setLegalPolicies({
+                    ...legalPolicies,
+                    [key]: { ...entry, ...patch },
+                  });
+
+                return (
+                  <div
+                    key={key}
+                    className="rounded-2xl border border-border/80 bg-surface/30 p-4 space-y-3"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-serif text-base font-bold text-maroon">
+                        {t(entry.title)}
+                      </span>
+                      <span className="font-mono text-[11px] text-primary">
+                        {route}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <input
+                        type="text"
+                        placeholder={t("Policy Title (English)")}
+                        value={entry.title}
+                        onChange={(e) => updateEntry({ title: e.target.value })}
+                        className="rounded-xl border border-border bg-white px-3 py-2 text-sm"
+                      />
+                      <input
+                        type="text"
+                        placeholder={t("Policy Title (Hindi)")}
+                        value={entry.title_hi || ""}
+                        onChange={(e) =>
+                          updateEntry({ title_hi: e.target.value })
+                        }
+                        className="rounded-xl border border-border bg-white px-3 py-2 text-sm"
+                      />
+                      <input
+                        type="date"
+                        value={entry.last_updated || ""}
+                        onChange={(e) =>
+                          updateEntry({ last_updated: e.target.value })
+                        }
+                        className="rounded-xl border border-border bg-white px-3 py-2 text-sm"
+                      />
+                    </div>
+
+                    <textarea
+                      rows={4}
+                      placeholder={t("Policy Content (English)")}
+                      value={entry.content}
+                      onChange={(e) => updateEntry({ content: e.target.value })}
+                      className="w-full rounded-xl border border-border bg-white px-3 py-2 text-sm"
+                    />
+                    <textarea
+                      rows={3}
+                      placeholder={t("Policy Content (Hindi)")}
+                      value={entry.content_hi || ""}
+                      onChange={(e) =>
+                        updateEntry({ content_hi: e.target.value })
+                      }
+                      className="w-full rounded-xl border border-border bg-white px-3 py-2 text-sm"
+                    />
+                  </div>
+                );
+              })}
             </div>
           )}
         </BaseForm>
