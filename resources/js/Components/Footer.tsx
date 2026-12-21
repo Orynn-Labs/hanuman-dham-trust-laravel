@@ -86,6 +86,16 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/complain" className="hover:text-white transition-colors">
+                  {t("File a Complaint")}
+                </Link>
+              </li>
+              <li>
+                <Link href="/complain-status" className="hover:text-white transition-colors">
+                  {t("Track Complaint Status")}
+                </Link>
+              </li>
+              <li>
                 <Link href="/membership" className="hover:text-white transition-colors">
                   {t("Membership Application Form")}
                 </Link>
