@@ -765,7 +765,6 @@ export const HI_TRANSLATIONS: Record<string, string> = {
   "Valid Until must be on or after the Effective Date.": "वैधता तिथि प्रभावी तिथि के बराबर या उसके बाद की होनी चाहिए।",
   "Passwords do not match.": "पासवर्ड मेल नहीं खाते।",
 
-<<<<<<< HEAD
   // News Room & Press Notes (#8)
   "News Room & Press Notes": "समाचार कक्ष और प्रेस विज्ञप्तियाँ",
   "Media & Official Statements": "मीडिया कवरेज एवं आधिकारिक विज्ञप्तियाँ",
@@ -794,7 +793,7 @@ export const HI_TRANSLATIONS: Record<string, string> = {
   "Only image or PDF files are allowed.": "केवल चित्र या पीडीएफ फ़ाइलें ही अनुमत हैं।",
   "File size must not exceed :max MB.": "फ़ाइल का आकार :max MB से अधिक नहीं होना चाहिए।",
   "Delete": "हटाएं",
-=======
+
   // Self-Service Member Renewal (#7)
   "Member Renewals": "सदस्यता नवीनीकरण",
   "Expiry Warning Window Setting": "समाप्ति चेतावनी अवधि सेटिंग",
@@ -888,5 +887,4 @@ export const HI_TRANSLATIONS: Record<string, string> = {
   "In Review": "समीक्षाधीन",
   "Resolved": "सुलझा हुआ",
   "Closed": "बंद",
->>>>>>> main
 };

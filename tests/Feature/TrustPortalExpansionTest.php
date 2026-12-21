@@ -689,7 +689,6 @@ class TrustPortalExpansionTest extends TestCase
         $this->assertTrue($notice->is_public);
     }
 
-<<<<<<< HEAD
     public function test_admin_can_manage_news_room_and_press_notes_and_public_can_view_attachments(): void
     {
         Storage::fake('public');
@@ -697,21 +696,11 @@ class TrustPortalExpansionTest extends TestCase
         $admin = User::create([
             'name' => 'Press Admin',
             'email' => 'press-admin@example.com',
-=======
-    public function test_member_renewal_warning_submission_admin_approval_and_verification_validity(): void
-    {
-        Mail::fake();
-
-        $admin = User::create([
-            'name' => 'Renewal Admin',
-            'email' => 'renewal-admin@example.com',
->>>>>>> main
             'password' => Hash::make('secret123'),
             'role' => 'admin',
             'is_active' => true,
         ]);
 
-<<<<<<< HEAD
         $pdfFile = UploadedFile::fake()->create('press-release.pdf', 120, 'application/pdf');
         $imgFile = UploadedFile::fake()->image('amar-ujala-clipping.jpg');
 
@@ -774,7 +763,20 @@ class TrustPortalExpansionTest extends TestCase
             ->delete("/admin/press-notes/{$pressNote->id}")
             ->assertRedirect();
         $this->assertDatabaseMissing('press_notes', ['id' => $pressNote->id]);
-=======
+    }
+
+    public function test_member_renewal_warning_submission_admin_approval_and_verification_validity(): void
+    {
+        Mail::fake();
+
+        $admin = User::create([
+            'name' => 'Renewal Admin',
+            'email' => 'renewal-admin@example.com',
+            'password' => Hash::make('secret123'),
+            'role' => 'admin',
+            'is_active' => true,
+        ]);
+
         $memberUser = User::create([
             'name' => 'Ramesh Sharma',
             'email' => 'ramesh-renew@example.com',
@@ -932,6 +934,5 @@ class TrustPortalExpansionTest extends TestCase
         $this->assertSame('Resolved', $grievance->status);
         $this->assertNotNull($grievance->resolved_at);
         $this->assertGreaterThan(0, EmailLog::where('action_name', 'grievance_status_updated')->count());
->>>>>>> main
     }
 }
