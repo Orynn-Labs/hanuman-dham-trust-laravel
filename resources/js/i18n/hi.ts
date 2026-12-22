@@ -1213,4 +1213,32 @@ export const HI_TRANSLATIONS: Record<string, string> = {
   "Serving food, educational kits, winter garments, and health support across communities—including marginalized sections, women, and children.": "वंचित वर्गों, महिलाओं और बच्चों सहित सभी समुदयों को भोजन, शिक्षण सामग्री, शीतकालीन वस्त्र और स्वास्थ्य सहायता प्रदान करना।",
   "Accountable Stewardship": "पारदर्शी और उत्तरदायी प्रबंधन",
   "Operating in strict accordance with Income Tax statutory conditions u/s 332(8) and 354(4), ensuring 100% alignment with charitable objectives.": "आयकर अधिनियम की धारा 332(8) और 354(4) की वैधानिक शर्तों के पूर्ण अनुपालन के साथ 100% धर्मार्थ उद्देश्यों के अनुरूप कार्य।",
+
+  // Default Management Team (Fallback for seeded team_members)
+  "Shri Ramakant Tripathi": "श्री रमाकांत त्रिपाठी",
+  "President & Managing Trustee": "अध्यक्ष एवं प्रबंध न्यासी",
+  "Guiding daily Mandir worship, public charitable governance, and spiritual initiatives in Madhinath, Bareilly.": "मढ़ीनाथ, बरेली में दैनिक मंदिर पूजा, सार्वजनिक धर्मार्थ प्रशासन और आध्यात्मिक पहलों का मार्गदर्शन।",
+  "Shri Devendra Kumar Sharma": "श्री देवेंद्र कुमार शर्मा",
+  "General Secretary": "महासचिव",
+  "Oversees Trust administration, membership outreach, and volunteer coordination across Bareilly.": "बरेली भर में ट्रस्ट प्रशासन, सदस्यता विस्तार और स्वयंसेवक समन्वय का संचालन।",
+  "Smt. Sunita Agarwal": "श्रीमती सुनीता अग्रवाल",
+  "Treasurer & Compliance Lead": "कोषाध्यक्ष एवं अनुपालन प्रमुख",
+  "Maintains audited books of accounts, Section 354(4) donor receipts, and statutory compliance.": "अंकेक्षित लेखा-जोखा, धारा 354(4) दानदाता रसीदें और वैधानिक अनुपालन का रखरखाव।",
+  "Shri Raghavendra Mishra": "श्री राघवेंद्र मिश्र",
+  "Annadan & Bhandara Coordinator": "अन्नदान एवं भंडारा समन्वयक",
+  "Leads Tuesday/Saturday Bhandara seva and festival prasad distribution for devotees and needy families.": "भक्तों और जरूरतमंद परिवारों के लिए मंगल/शनिवार भंडारा सेवा और उत्सव प्रसाद वितरण का नेतृत्व।",
+
+  // Transparency & Statutory Compliance Defaults
+  "Shri Rameshwar Hanuman Dham Mandir Trust operates with complete legal and financial accountability. Below are our verified Income Tax Department registrations and governance commitments.": "श्री रामेश्वर हनुमान धाम मंदिर ट्रस्ट पूर्ण कानूनी एवं वित्तीय जवाबदेही के साथ कार्य करता है। नीचे हमारे सत्यापित आयकर विभाग पंजीकरण और शासन संकल्प प्रस्तुत हैं।",
+  "Public Religious and Charitable": "सार्वजनिक धार्मिक एवं धर्मार्थ",
+  "Form No. 106 (Rule 181)": "प्रपत्र संख्या 106 (नियम 181)",
+  "Provisional Registration u/s 332(8)": "धारा 332(8) के अंतर्गत अनंतिम पंजीकरण",
+  "Provisional Approval u/s 354(4)": "धारा 354(4) के अंतर्गत अनंतिम अनुमोदन",
+  "Recognizes the Trust as a registered Public Religious and Charitable non-profit organization.": "ट्रस्ट को एक पंजीकृत सार्वजनिक धार्मिक एवं धर्मार्थ गैर-लाभकारी संस्था के रूप में मान्यता प्रदान करता है।",
+  "Enables eligible donors to claim applicable income-tax deductions on charitable contributions.": "पात्र दानदाताओं को धर्मार्थ योगदान पर लागू आयकर कटौती का दावा करने में सक्षम बनाता है।",
+  "All Trust income is applied exclusively toward public religious and charitable objects without private benefit.": "ट्रस्ट की समस्त आय बिना किसी निजी लाभ के पूर्णतः सार्वजनिक धार्मिक एवं धर्मार्थ उद्देश्यों में ही व्यय की जाती है।",
+  "Charitable welfare serves the community without discrimination, including support for Scheduled Castes, Scheduled Tribes, backward classes, women, and children.": "धर्मार्थ कल्याण कार्य अनुसूचित जाति, अनुसूचित जनजाति, पिछड़े वर्ग, महिलाओं और बच्चों सहित संपूर्ण समाज की बिना किसी भेदभाव के सेवा करते हैं।",
+  "Dedicated books of accounts are maintained and audited in compliance with statutory guidelines.": "वैधानिक दिशानिर्देशों के अनुपालन में समर्पित लेखा पुस्तकें संधारित एवं अंकेक्षित की जाती हैं।",
+  "Any incidental activity remains strictly aligned with the Trust's public charitable objectives.": "कोई भी आनुषंगिक गतिविधि ट्रस्ट के सार्वजनिक धर्मार्थ उद्देश्यों के पूर्णतः अनुरूप रहती है।",
+  "Audited annual financial statements and activity summaries for TY 2026-27 to TY 2028-29 will be published here after each tax year closes, ensuring open access for devotees and donors.": "प्रत्येक कर वर्ष की समाप्ति के बाद कर वर्ष 2026-27 से 2028-29 तक के अंकेक्षित वार्षिक वित्तीय विवरण और गतिविधि सारांश भक्तों एवं दानदाताओं के लिए यहाँ प्रकाशित किए जाएंगे।",
 };

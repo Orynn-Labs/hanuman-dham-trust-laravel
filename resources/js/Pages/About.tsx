@@ -239,17 +239,17 @@ export default function About({
                     className="h-20 w-20 rounded-2xl object-cover border-2 border-primary/40"
                   />
                   <h3 className="mt-4 font-serif text-lg font-bold text-maroon">
-                    {pick(person.name, person.name_hi)}
+                    {pick(t(person.name), person.name_hi)}
                   </h3>
                   <p className="text-xs font-semibold uppercase tracking-wider text-primary mt-0.5">
-                    {pick(person.designation, person.designation_hi)}
+                    {pick(t(person.designation), person.designation_hi)}
                   </p>
                   <span className="mt-1 inline-block w-fit rounded-full bg-white border border-border px-2.5 py-0.5 text-[11px] font-medium text-muted">
-                    {person.role_group}
+                    {t(person.role_group)}
                   </span>
                   {(person.bio || person.bio_hi) && (
                     <p className="mt-3 text-sm text-muted leading-relaxed">
-                      {pick(person.bio, person.bio_hi)}
+                      {pick(person.bio ? t(person.bio) : "", person.bio_hi)}
                     </p>
                   )}
                 </div>

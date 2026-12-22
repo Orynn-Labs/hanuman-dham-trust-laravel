@@ -85,7 +85,7 @@ export function Navbar() {
             {identity?.invocation || TRUST_INFO.invocation}
           </span>
           <span className="hidden sm:inline opacity-90">
-            • {identity?.tagline || t("Registered Public Religious & Charitable Trust • Madhinath, Bareilly")}
+            • {t(identity?.tagline || "Registered Public Religious & Charitable Trust • Madhinath, Bareilly")}
           </span>
         </div>
         <div className="flex items-center gap-3 text-[11px] font-semibold">

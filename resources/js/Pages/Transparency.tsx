@@ -31,16 +31,17 @@ export default function Transparency() {
         <Reveal>
           <div className="max-w-3xl">
             <span className="text-xs font-bold uppercase tracking-widest text-primary">
-              {copy?.kicker || t("Public Accountability")}
+              {t(copy?.kicker || "Public Accountability")}
             </span>
             <h1 className="mt-2 font-serif text-3xl sm:text-5xl font-bold text-maroon leading-tight">
-              {copy?.heading || t("Transparency & Statutory Compliance")}
+              {t(copy?.heading || "Transparency & Statutory Compliance")}
             </h1>
             <p className="mt-4 text-base sm:text-lg text-muted leading-relaxed">
-              {copy?.subtitle ||
-                t(":name operates with complete legal and financial accountability. Below are our verified Income Tax Department registrations and governance commitments.", {
-                  name: identity?.name || TRUST_INFO.name,
-                })}
+              {copy?.subtitle
+                ? t(copy.subtitle)
+                : t(":name operates with complete legal and financial accountability. Below are our verified Income Tax Department registrations and governance commitments.", {
+                    name: identity?.name || TRUST_INFO.name,
+                  })}
             </p>
           </div>
         </Reveal>
@@ -53,7 +54,7 @@ export default function Transparency() {
                 {t("Registered Name")}
               </span>
               <p className="mt-1 font-serif text-base font-bold text-maroon">
-                {identity?.name || TRUST_INFO.name}
+                {t(identity?.name || TRUST_INFO.name)}
               </p>
             </div>
             <div>
@@ -61,7 +62,7 @@ export default function Transparency() {
                 {t("Nature of Activities")}
               </span>
               <p className="mt-1 text-base font-semibold text-foreground">
-                {legal?.nature_of_activities || TRUST_INFO.legal.natureOfActivities}
+                {t(legal?.nature_of_activities || TRUST_INFO.legal.natureOfActivities)}
               </p>
             </div>
             <div>
@@ -100,15 +101,15 @@ export default function Transparency() {
                       <ShieldCheck className="h-6 w-6" aria-hidden="true" />
                     </div>
                     <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-maroon">
-                      {reg.form}
+                      {t(reg.form)}
                     </span>
                   </div>
 
                   <h3 className="mt-5 font-serif text-xl font-bold text-maroon">
-                    {reg.title}
+                    {t(reg.title)}
                   </h3>
                   <p className="mt-2 text-sm text-muted leading-relaxed">
-                    {reg.purpose}
+                    {t(reg.purpose)}
                   </p>
 
                   <dl className="mt-6 space-y-3 border-t border-border pt-5 text-sm">
@@ -159,7 +160,7 @@ export default function Transparency() {
                         className="h-5 w-5 text-primary shrink-0 mt-0.5"
                         aria-hidden="true"
                       />
-                      <span>{item}</span>
+                      <span>{t(item)}</span>
                     </li>
                   ))}
                 </ul>
@@ -176,13 +177,14 @@ export default function Transparency() {
                     aria-hidden="true"
                   />
                   <h2 className="font-serif text-2xl font-bold text-maroon">
-                    {legal?.annual_reports_heading || t("Annual Reports & Audit Statements")}
+                    {t(legal?.annual_reports_heading || "Annual Reports & Audit Statements")}
                   </h2>
                   <p className="mt-3 text-sm text-muted leading-relaxed">
-                    {legal?.annual_reports_body ||
-                      t("Audited annual financial statements and activity summaries for :period will be published here after each tax year closes, ensuring open access for devotees and donors.", {
-                        period: validityPeriod,
-                      })}
+                    {legal?.annual_reports_body
+                      ? t(legal.annual_reports_body)
+                      : t("Audited annual financial statements and activity summaries for :period will be published here after each tax year closes, ensuring open access for devotees and donors.", {
+                          period: validityPeriod,
+                        })}
                   </p>
                 </div>
 
