@@ -143,13 +143,6 @@ export default function Home({
               <Reveal delay={0.22}>
                 <div className="flex flex-wrap items-center gap-3 pt-2">
                   <Link
-                    href="/donate"
-                    className="inline-flex items-center gap-2 rounded-full bg-amber-500 px-6 py-3.5 text-sm sm:text-base font-bold text-stone-950 shadow-lg transition-all hover:bg-amber-400 hover:-translate-y-0.5"
-                  >
-                    <Heart className="h-4 w-4" aria-hidden="true" />
-                    {t(home?.hero_primary_cta || "Support a Seva")}
-                  </Link>
-                  <Link
                     href="/membership"
                     className="inline-flex items-center gap-2 rounded-full border border-amber-200/40 bg-white/10 backdrop-blur-sm px-6 py-3.5 text-sm sm:text-base font-semibold text-white transition-all hover:bg-white/20"
                   >
