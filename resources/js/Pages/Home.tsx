@@ -110,7 +110,7 @@ export default function Home({
                     className="h-4 w-4 text-amber-400 shrink-0"
                     aria-hidden="true"
                   />
-                  <span>{identity?.address_full || TRUST_INFO.address.full}</span>
+                  <span>{t(identity?.address_full || TRUST_INFO.address.full)}</span>
                 </div>
               </Reveal>
 
@@ -128,7 +128,7 @@ export default function Home({
 
               <Reveal delay={0.16}>
                 <p className="max-w-2xl text-base sm:text-lg text-amber-50/90 leading-relaxed">
-                  {aboutNgo?.intro || (
+                  {pick(aboutNgo?.intro, aboutNgo?.intro_hi) || (
                     <>
                       <strong className="text-white">{TRUST_INFO.name}</strong> is a registered{" "}
                       <span className="text-amber-200 font-medium">
@@ -358,10 +358,10 @@ export default function Home({
                 <Target className="h-5 w-5 text-primary shrink-0 mt-0.5" />
                 <div>
                   <h3 className="font-serif text-sm font-bold text-maroon">
-                    {pick(obj.title, obj.title_hi)}
+                    {pick(t(obj.title), obj.title_hi)}
                   </h3>
                   <p className="mt-1 text-xs text-muted leading-relaxed">
-                    {pick(obj.description, obj.description_hi)}
+                    {pick(t(obj.description), obj.description_hi)}
                   </p>
                 </div>
               </div>

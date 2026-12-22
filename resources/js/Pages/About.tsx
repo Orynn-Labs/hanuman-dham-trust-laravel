@@ -169,10 +169,10 @@ export default function About({
                 </div>
                 <div>
                   <h3 className="font-serif text-lg font-bold text-maroon">
-                    {pick(obj.title, obj.title_hi)}
+                    {pick(t(obj.title), obj.title_hi)}
                   </h3>
                   <p className="mt-1.5 text-sm text-muted leading-relaxed">
-                    {pick(obj.description, obj.description_hi)}
+                    {pick(t(obj.description), obj.description_hi)}
                   </p>
                 </div>
               </div>
@@ -195,10 +195,10 @@ export default function About({
                   <div className="h-full rounded-2xl border border-border bg-white p-6 shadow-xs">
                     <Icon className="h-8 w-8 text-primary mb-4" aria-hidden="true" />
                     <h3 className="font-serif text-xl font-bold text-maroon">
-                      {pick(pillar.title, "title_hi" in pillar ? pillar.title_hi : undefined)}
+                      {pick(t(pillar.title), "title_hi" in pillar ? pillar.title_hi : undefined)}
                     </h3>
                     <p className="mt-2 text-sm text-muted leading-relaxed">
-                      {pick(pillar.description, "description_hi" in pillar ? pillar.description_hi : undefined)}
+                      {pick(t(pillar.description), "description_hi" in pillar ? pillar.description_hi : undefined)}
                     </p>
                   </div>
                 </StaggerCard>
