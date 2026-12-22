@@ -391,10 +391,10 @@ export default function Home({
                   <CountUp target={metric.value} suffix={metric.suffix} />
                 </div>
                 <h3 className="mt-2 font-semibold text-maroon text-base">
-                  {metric.label}
+                  {t(metric.label)}
                 </h3>
                 <p className="mt-1.5 text-sm text-muted leading-relaxed">
-                  {metric.detail}
+                  {t(metric.detail)}
                 </p>
               </div>
             </StaggerCard>
@@ -441,7 +441,7 @@ export default function Home({
                   <div className="p-6 flex-1 flex flex-col justify-between">
                     <div>
                       <div className="text-xs font-semibold text-primary">
-                        {latestActivity.category} •{" "}
+                        {t(latestActivity.category)} •{" "}
                         {new Date(latestActivity.activity_date).toLocaleDateString(dateLocale, {
                           day: "2-digit",
                           month: "short",
@@ -449,15 +449,15 @@ export default function Home({
                         })}
                       </div>
                       <h3 className="mt-2 font-serif text-2xl font-bold text-maroon">
-                        {pick(latestActivity.title, latestActivity.title_hi)}
+                        {pick(t(latestActivity.title), latestActivity.title_hi)}
                       </h3>
                       <p className="mt-2 text-sm text-muted leading-relaxed">
-                        {pick(latestActivity.summary, latestActivity.summary_hi)}
+                        {pick(t(latestActivity.summary), latestActivity.summary_hi)}
                       </p>
                     </div>
                     <div className="mt-5 pt-4 border-t border-border flex items-center justify-between">
                       <span className="text-xs text-muted">
-                        {pick(latestActivity.location || "Madhinath, Bareilly", latestActivity.location_hi)}
+                        {pick(t(latestActivity.location || "Madhinath, Bareilly"), latestActivity.location_hi)}
                       </span>
                       <Link
                         href={`/activities/${latestActivity.slug}`}
@@ -487,17 +487,17 @@ export default function Home({
                     />
                     <div className="min-w-0">
                       <span className="text-[11px] font-bold uppercase tracking-wider text-primary">
-                        {act.category} •{" "}
+                        {t(act.category)} •{" "}
                         {new Date(act.activity_date).toLocaleDateString(dateLocale, {
                           day: "2-digit",
                           month: "short",
                         })}
                       </span>
                       <h4 className="font-serif text-base font-bold text-maroon truncate">
-                        {act.title}
+                        {pick(t(act.title), act.title_hi)}
                       </h4>
                       <p className="mt-1 text-xs text-muted line-clamp-2">
-                        {act.summary}
+                        {pick(t(act.summary), act.summary_hi)}
                       </p>
                     </div>
                   </Link>

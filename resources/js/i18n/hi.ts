@@ -1241,4 +1241,32 @@ export const HI_TRANSLATIONS: Record<string, string> = {
   "Dedicated books of accounts are maintained and audited in compliance with statutory guidelines.": "वैधानिक दिशानिर्देशों के अनुपालन में समर्पित लेखा पुस्तकें संधारित एवं अंकेक्षित की जाती हैं।",
   "Any incidental activity remains strictly aligned with the Trust's public charitable objectives.": "कोई भी आनुषंगिक गतिविधि ट्रस्ट के सार्वजनिक धर्मार्थ उद्देश्यों के पूर्णतः अनुरूप रहती है।",
   "Audited annual financial statements and activity summaries for TY 2026-27 to TY 2028-29 will be published here after each tax year closes, ensuring open access for devotees and donors.": "प्रत्येक कर वर्ष की समाप्ति के बाद कर वर्ष 2026-27 से 2028-29 तक के अंकेक्षित वार्षिक वित्तीय विवरण और गतिविधि सारांश भक्तों एवं दानदाताओं के लिए यहाँ प्रकाशित किए जाएंगे।",
+
+  // Home Impact Metrics
+  "Weekly Prasad & Annadan Meals": "साप्ताहिक प्रसाद एवं अन्नदान भोजन",
+  "Nourishing devotees and underserved families in Bareilly": "बरेली में भक्तों और जरूरतमंद परिवारों का पोषण",
+  "Days of Nitya Pooja & Aarti": "नित्य पूजा एवं आरती के दिन",
+  "Uninterrupted morning and evening temple worship": "प्रातः एवं संध्या अनवरत मंदिर पूजा-अर्चना",
+  "Public Welfare Application": "जन कल्याण में विनियोग",
+  "Funds strictly directed to religious & charitable objects": "धनराशि पूर्णतः धार्मिक एवं धर्मार्थ उद्देश्यों में समर्पित",
+  "Active Seva Volunteers": "सक्रिय सेवा स्वयंसेवक",
+  "Community members serving across festivals and welfare drives": "उत्सवों और कल्याण अभियानों में सेवारत समाजसेवी सदस्य",
+
+  // Activity Categories & Default Seeded Activities
+  "Welfare Drive": "कल्याण अभियान",
+  "Annadan Seva": "अन्नदान सेवा",
+  "Gau Seva": "गौ सेवा",
+  "Education Aid": "शिक्षा सहायता",
+  "Health Camp": "स्वास्थ्य शिविर",
+  "Winter Kambal & Vastra Daan Drive Across Bareilly": "बरेली भर में शीतकालीन कंबल एवं वस्त्र दान अभियान",
+  "Distributed 350 warm woollen blankets and hot sattvic khichdi prasad to elderly residents and night-shelter families.": "बुजुर्ग नागरिकों और रैन-बसेरा परिवारों को 350 गर्म ऊनी कंबल और गरमागरम सात्विक खिचड़ी प्रसाद वितरित किया गया।",
+  "Madhinath & Bareilly Junction Area": "मढ़ीनाथ एवं बरेली जंक्शन क्षेत्र",
+  "Mangalwar Community Annadan Serving 600+ Devotees": "मंगलवार सामुदायिक अन्नदान में 600+ भक्तों को प्रसाद सेवा",
+  "Freshly prepared sattvic Bhandara meals served respectfully after Sandhya Maha Aarti at the Dham courtyard.": "धाम प्रांगण में संध्या महाआरती के पश्चात ताज़ा सात्विक भंडारा भोजन ससम्मान परोसा गया।",
+  "Green Fodder & Gau Seva Sanctuary Support": "हरा चारा एवं गौ सेवा आश्रय सहयोग",
+  "Delivered 2 tonnes of fresh green fodder, jaggery, and clean water troughs for sheltered cows.": "आश्रयित गायों के लिए 2 टन ताज़ा हरा चारा, गुड़ और स्वच्छ जल कुंड की व्यवस्था की गई।",
+  "Bal Sanskar Notebook & School Kit Distribution": "बाल संस्कार कॉपी एवं स्कूल किट वितरण",
+  "Provided school bags, notebooks, geometry boxes, and storytelling books to 110 students.": "110 विद्यार्थियों को स्कूल बैग, कॉपियाँ, ज्योमेट्री बॉक्स और प्रेरणादायी पुस्तकें प्रदान की गईं।",
+  "Free Health Screening & Medicine Seva Camp": "निःशुल्क स्वास्थ्य जांच एवं औषधि सेवा शिविर",
+  "Conducted blood pressure, blood sugar, and general physician consultations with free essential medicines for 180 seniors.": "180 वरिष्ठ नागरिकों के लिए रक्तचाप, मधुमेह जांच, चिकित्सक परामर्श और निःशुल्क आवश्यक दवाओं का वितरण किया गया।",
 };
