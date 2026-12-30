@@ -27,9 +27,11 @@ import {
   Search,
   Settings,
   ShieldCheck,
+  TrendingDown,
   UserCheck,
   Users,
   Video,
+  Wallet,
   X,
 } from "lucide-react";
 import { TrustEmblem } from "@/Components/TrustEmblem";
@@ -93,20 +95,42 @@ export function PortalLayout({ children, portal, title }: PortalLayoutProps) {
     });
   };
 
-  const memberLinks: NavItem[] = useMemo(
+  const memberGroups: NavGroup[] = useMemo(
     () => [
-      { href: "/member", label: "Overview", icon: LayoutDashboard },
-      { href: "/member/id-card", label: "Ready-Made ID Card", icon: IdCard },
-      { href: "/member/appointment-letters", label: "Appointment Letters", icon: FileBadge2 },
-      { href: "/member/certificates", label: "My Certificates", icon: Award },
       {
-        href: "/member/notices",
-        label: "Notices",
-        icon: Bell,
-        badge: user?.unread_notices_count || 0,
+        id: "core",
+        label: "Core",
+        items: [{ href: "/member", label: "Overview", icon: LayoutDashboard }],
       },
-      { href: "/member/donations", label: "My Donation Receipts", icon: FileText },
-      { href: "/member/profile", label: "My Profile", icon: Users },
+      {
+        id: "credentials",
+        label: "Membership & Credentials",
+        items: [
+          { href: "/member/id-card", label: "Ready-Made ID Card", icon: IdCard },
+          { href: "/member/appointment-letters", label: "Appointment Letters", icon: FileBadge2 },
+          { href: "/member/certificates", label: "My Certificates", icon: Award },
+        ],
+      },
+      {
+        id: "seva",
+        label: "Seva & Contributions",
+        items: [
+          { href: "/member/donations", label: "My Donation Receipts", icon: FileText },
+        ],
+      },
+      {
+        id: "updates",
+        label: "Updates & Account",
+        items: [
+          {
+            href: "/member/notices",
+            label: "Notices",
+            icon: Bell,
+            badge: user?.unread_notices_count || 0,
+          },
+          { href: "/member/profile", label: "My Profile", icon: Users },
+        ],
+      },
     ],
     [user?.unread_notices_count]
   );
@@ -149,6 +173,13 @@ export function PortalLayout({ children, portal, title }: PortalLayoutProps) {
             icon: HeartHandshake,
             badge: adminBadges?.donations || 0,
           },
+          {
+            href: "/admin/expenses",
+            label: "Expenses & Outgoing",
+            icon: TrendingDown,
+            badge: adminBadges?.expenses || 0,
+          },
+          { href: "/admin/cash-flow", label: "Cash Flow & Balance", icon: Wallet },
           { href: "/admin/reports", label: "Financial Reports", icon: FileText },
         ],
       },
@@ -187,15 +218,17 @@ export function PortalLayout({ children, portal, title }: PortalLayoutProps) {
     [adminBadges]
   );
 
+  const navGroups = portal === "admin" ? adminGroups : memberGroups;
+
   const isActiveLink = (href: string) =>
     href === `/${portal}`
       ? currentPath === href
       : currentPath === href || currentPath.startsWith(`${href}/`);
 
   const activeGroupId = useMemo(() => {
-    const found = adminGroups.find((g) => g.items.some((i) => isActiveLink(i.href)));
+    const found = navGroups.find((g) => g.items.some((i) => isActiveLink(i.href)));
     return found?.id ?? "core";
-  }, [adminGroups, currentPath]);
+  }, [navGroups, currentPath]);
 
   const [openGroup, setOpenGroup] = useState<string>(activeGroupId);
 
@@ -204,16 +237,16 @@ export function PortalLayout({ children, portal, title }: PortalLayoutProps) {
   }, [activeGroupId]);
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
-  const filteredAdminItems = useMemo(() => {
+  const filteredNavItems = useMemo(() => {
     if (!normalizedQuery) return [];
-    return adminGroups.flatMap((g) =>
+    return navGroups.flatMap((g) =>
       g.items.filter((item) => {
         const en = item.label.toLowerCase();
         const hi = t(item.label).toLowerCase();
         return en.includes(normalizedQuery) || hi.includes(normalizedQuery);
       })
     );
-  }, [adminGroups, normalizedQuery, t]);
+  }, [navGroups, normalizedQuery, t]);
 
   const handleLogout = () => {
     router.post("/logout");
@@ -328,8 +361,8 @@ export function PortalLayout({ children, portal, title }: PortalLayoutProps) {
           </button>
         </div>
 
-        {/* Admin Quick Filter (Expanded Only) */}
-        {portal === "admin" && !collapsed && (
+        {/* Quick Filter (Expanded Only — Consistent Across Admin & Member) */}
+        {!collapsed && (
           <div className="px-3 pt-3 pb-1">
             <div className="relative">
               <Search
@@ -359,20 +392,18 @@ export function PortalLayout({ children, portal, title }: PortalLayoutProps) {
         )}
 
         <nav className="sidebar-scroll flex-1 overflow-y-auto px-3 py-3 space-y-1.5">
-          {portal === "member" ? (
-            memberLinks.map((item) => renderNavLink(item))
-          ) : normalizedQuery && !collapsed ? (
-            filteredAdminItems.length > 0 ? (
-              filteredAdminItems.map((item) => renderNavLink(item))
+          {normalizedQuery && !collapsed ? (
+            filteredNavItems.length > 0 ? (
+              filteredNavItems.map((item) => renderNavLink(item))
             ) : (
               <p className="px-3 py-4 text-xs text-amber-200/70 text-center">
                 {t("No matching menu items")}
               </p>
             )
           ) : collapsed ? (
-            adminGroups.flatMap((g) => g.items).map((item) => renderNavLink(item))
+            navGroups.flatMap((g) => g.items).map((item) => renderNavLink(item))
           ) : (
-            adminGroups.map((group) => {
+            navGroups.map((group) => {
               const isOpen = openGroup === group.id;
               const groupBadges = group.items.reduce(
                 (sum, item) => sum + Number(item.badge || 0),

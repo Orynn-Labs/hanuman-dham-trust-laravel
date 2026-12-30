@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\Donation;
+use App\Models\Expense;
 use App\Models\Grievance;
 use App\Models\MembershipApplication;
 use App\Models\MembershipRenewal;
@@ -61,6 +62,7 @@ class HandleInertiaRequests extends Middleware
                             'applications' => MembershipApplication::where('status', 'pending')->count(),
                             'renewals' => MembershipRenewal::where('status', 'pending')->count(),
                             'donations' => Donation::whereIn('status', ['pledged', 'payment_pending'])->count(),
+                            'expenses' => Expense::where('status', 'pending_approval')->count(),
                             'grievances' => Grievance::whereIn('status', ['Pending', 'In Review'])->count(),
                         ]
                     ) : null,

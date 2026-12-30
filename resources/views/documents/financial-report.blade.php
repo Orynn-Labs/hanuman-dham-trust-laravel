@@ -18,24 +18,68 @@
     <h1>{{ $trustName }} — Financial Collection Report</h1>
     <div class="sub">{{ $trustAddress }} • Period: {{ $from }} to {{ $to }} • Mode: {{ $paymentMode }} • Cause: {{ $cause }}</div>
 
-    <table class="kpi">
-        <tr>
-            <th>Total Verified (INR)</th>
-            <th>Online (INR)</th>
-            <th>Cash (INR)</th>
-            <th>Cheque (INR)</th>
-            <th>Receipts Issued</th>
-            <th>Cancelled/Refunded (INR)</th>
-        </tr>
-        <tr>
-            <td>₹{{ number_format($summary['total_amount']) }}</td>
-            <td>₹{{ number_format($summary['online_total']) }}</td>
-            <td>₹{{ number_format($summary['cash_total']) }}</td>
-            <td>₹{{ number_format($summary['cheque_total']) }}</td>
-            <td>{{ $summary['receipt_count'] }}</td>
-            <td>₹{{ number_format($summary['cancelled_total']) }}</td>
-        </tr>
-    </table>
+    @if(isset($cashFlow))
+        <table class="kpi">
+            <tr>
+                <th>Opening Balance</th>
+                <th>Total Incoming (+)</th>
+                <th>Expenses (−)</th>
+                <th>Refunds (−)</th>
+                <th>Cash-in-Hand</th>
+                <th>Bank / Online</th>
+                <th>Remaining Balance</th>
+            </tr>
+            <tr>
+                <td>₹{{ number_format($cashFlow['opening_total']) }}</td>
+                <td>₹{{ number_format($cashFlow['inflow_total']) }}</td>
+                <td>₹{{ number_format($cashFlow['outflow_expenses_total']) }}</td>
+                <td>₹{{ number_format($cashFlow['outflow_refunds_total']) }}</td>
+                <td>₹{{ number_format($cashFlow['remaining_cash']) }}</td>
+                <td>₹{{ number_format($cashFlow['remaining_bank']) }}</td>
+                <td>₹{{ number_format($cashFlow['remaining_total']) }}</td>
+            </tr>
+        </table>
+    @else
+        <table class="kpi">
+            <tr>
+                <th>Total Verified (INR)</th>
+                <th>Online (INR)</th>
+                <th>Cash (INR)</th>
+                <th>Cheque (INR)</th>
+                <th>Receipts Issued</th>
+                <th>Cancelled/Refunded (INR)</th>
+            </tr>
+            <tr>
+                <td>₹{{ number_format($summary['total_amount']) }}</td>
+                <td>₹{{ number_format($summary['online_total']) }}</td>
+                <td>₹{{ number_format($summary['cash_total']) }}</td>
+                <td>₹{{ number_format($summary['cheque_total']) }}</td>
+                <td>{{ $summary['receipt_count'] }}</td>
+                <td>₹{{ number_format($summary['cancelled_total']) }}</td>
+            </tr>
+        </table>
+    @endif
+
+    @if(isset($expenseBreakdown) && count($expenseBreakdown['byCategory'] ?? []) > 0)
+        <table>
+            <thead>
+                <tr>
+                    <th>Expense Category</th>
+                    <th class="right">Vouchers</th>
+                    <th class="right">Total Outgoing (INR)</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach($expenseBreakdown['byCategory'] as $cat)
+                    <tr>
+                        <td>{{ $cat['category'] }}</td>
+                        <td class="right">{{ $cat['count'] }}</td>
+                        <td class="right">₹{{ number_format($cat['amount']) }}</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    @endif
 
     <table>
         <thead>

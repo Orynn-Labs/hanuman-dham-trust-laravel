@@ -143,7 +143,7 @@ class SiteSetting extends Model
                 'headline' => 'When Devotion Becomes Seva, Every Offering Transforms Lives',
                 'headline_hi' => 'जब भक्ति सेवा बनती है, तो हर अर्पण जीवन बदल देता है',
                 'message' => "Jai Shri Ram. At Shri Rameshwar Hanuman Dham Mandir Trust in Madhinath, Bareilly, our guiding belief is that true worship of Lord Shri Hanuman is incomplete without service to humanity. Whether through a warm Bhandara meal on Tuesday, green fodder for sheltered cows, or notebooks for a child's schooling, every contribution from our devotees and members is stewarded with full transparency and accountability under Sections 332(8) and 354(4).",
-                'message_hi' => "जय श्री राम। मढ़ीनाथ, बरेली स्थित श्री रामेश्वर हनुमान धाम मंदिर ट्रस्ट में हमारा दृढ़ विश्वास है कि मानव सेवा के बिना प्रभु श्री हनुमान की सच्ची आराधना अधूरी है। चाहे मंगलवार का गर्म भंडारा प्रसाद हो, गोशाला की गायों के लिए हरा चारा हो, या किसी बच्चे की पढ़ाई के लिए कॉपी-किताबें—हमारे भक्तों और सदस्यों का प्रत्येक योगदान धारा 332(8) और 354(4) के अंतर्गत पूर्ण पारदर्शिता और उत्तरदायित्व के साथ समर्पित किया जाता है।",
+                'message_hi' => 'जय श्री राम। मढ़ीनाथ, बरेली स्थित श्री रामेश्वर हनुमान धाम मंदिर ट्रस्ट में हमारा दृढ़ विश्वास है कि मानव सेवा के बिना प्रभु श्री हनुमान की सच्ची आराधना अधूरी है। चाहे मंगलवार का गर्म भंडारा प्रसाद हो, गोशाला की गायों के लिए हरा चारा हो, या किसी बच्चे की पढ़ाई के लिए कॉपी-किताबें—हमारे भक्तों और सदस्यों का प्रत्येक योगदान धारा 332(8) और 354(4) के अंतर्गत पूर्ण पारदर्शिता और उत्तरदायित्व के साथ समर्पित किया जाता है।',
                 'photo_path' => '/images/trust-logo.jpg',
             ],
             'objectives' => [
@@ -300,6 +300,12 @@ class SiteSetting extends Model
             'membership_settings' => [
                 'renewal_window_days' => 60,
             ],
+            'finance_settings' => [
+                'opening_cash_balance' => 0,
+                'opening_bank_balance' => 0,
+                'opening_balance_date' => '2026-04-01',
+                'low_balance_alert_threshold' => 0,
+            ],
             'legal_policies' => [
                 'terms_and_conditions' => [
                     'title' => 'Terms & Conditions',
@@ -405,6 +411,8 @@ class SiteSetting extends Model
         if (isset($all['donation_settings']) && is_array($all['donation_settings'])) {
             unset($all['donation_settings']['admin_notification_email']);
         }
+
+        unset($all['finance_settings']);
 
         if (
             isset($all['transparency_legal'])

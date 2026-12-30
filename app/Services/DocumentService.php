@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\AppointmentLetter;
 use App\Models\Certificate;
 use App\Models\Donation;
+use App\Models\Expense;
 use App\Models\MemberProfile;
 use App\Models\SiteSetting;
 use App\Support\TrustCatalog;
@@ -157,6 +158,21 @@ class DocumentService
             'trustAddress' => $meta['trustAddress'],
             'trustMeta' => $meta,
         ])->setPaper('a4', 'landscape');
+    }
+
+    public function expenseVoucherPdf(Expense $expense): DomPdfInstance
+    {
+        $expense->loadMissing(['program', 'recorder', 'approver', 'canceller']);
+        $meta = $this->trustMeta();
+
+        return Pdf::loadView('documents.expense-voucher', [
+            'expense' => $expense,
+            'amountInWords' => $this->amountInIndianWords($expense->amount),
+            'logoDataUri' => $this->resolveLocalImageDataUri('/images/trust-logo.jpg'),
+            'trustName' => $meta['trustName'],
+            'trustAddress' => $meta['trustAddress'],
+            'trustMeta' => $meta,
+        ])->setPaper('a4', 'portrait');
     }
 
     public function amountInIndianWords(int $number): string

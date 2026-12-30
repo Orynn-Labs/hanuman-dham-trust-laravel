@@ -10,6 +10,7 @@ use App\Models\Certificate;
 use App\Models\Donation;
 use App\Models\EmailLog;
 use App\Models\Event;
+use App\Models\Expense;
 use App\Models\Grievance;
 use App\Models\Inquiry;
 use App\Models\MemberProfile;
@@ -18,6 +19,7 @@ use App\Models\MembershipRenewal;
 use App\Models\Notice;
 use App\Models\SiteSetting;
 use App\Services\ActionMailService;
+use App\Services\CashFlowService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -25,9 +27,10 @@ use Inertia\Response;
 
 class AdminDashboardController extends Controller
 {
-    public function index(): Response
+    public function index(CashFlowService $cashFlow): Response
     {
         $windowDays = (int) (SiteSetting::getJson('membership_settings')['renewal_window_days'] ?? 60);
+        $balance = $cashFlow->getSummary();
 
         return Inertia::render('Admin/Dashboard', [
             'stats' => [
@@ -54,6 +57,19 @@ class AdminDashboardController extends Controller
                 'cash_donations_total' => (int) Donation::where('status', 'receipt_issued')
                     ->where('payment_mode', 'cash')
                     ->sum('amount'),
+                'total_expenses' => (int) $balance['outflow_expenses_total'],
+                'total_outgoing' => (int) $balance['outflow_total'],
+                'today_expenses_total' => (int) Expense::where('status', 'paid')
+                    ->whereDate('expense_date', today())
+                    ->sum('amount'),
+                'month_expenses_total' => (int) Expense::where('status', 'paid')
+                    ->whereYear('expense_date', now()->year)
+                    ->whereMonth('expense_date', now()->month)
+                    ->sum('amount'),
+                'pending_expenses' => (int) $balance['pending_expenses_count'],
+                'remaining_balance' => (int) $balance['remaining_total'],
+                'remaining_cash' => (int) $balance['remaining_cash'],
+                'remaining_bank' => (int) $balance['remaining_bank'],
                 'upcoming_events' => Event::where('status', 'upcoming')
                     ->whereDate('event_date', '>=', today())
                     ->count(),

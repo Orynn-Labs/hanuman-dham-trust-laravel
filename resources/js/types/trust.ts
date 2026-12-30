@@ -10,6 +10,7 @@ export interface AuthUser {
     applications: number;
     renewals: number;
     donations: number;
+    expenses?: number;
     grievances: number;
   } | null;
 }
@@ -487,6 +488,80 @@ export interface AuditLogItem {
     name: string;
     email: string;
   } | null;
+}
+
+export interface FinanceSettings {
+  opening_cash_balance: number;
+  opening_bank_balance: number;
+  opening_balance_date: string;
+  low_balance_alert_threshold: number;
+}
+
+export interface CashFlowSummary {
+  opening_cash: number;
+  opening_bank: number;
+  opening_total: number;
+  inflow_cash: number;
+  inflow_bank: number;
+  inflow_total: number;
+  outflow_expenses_cash: number;
+  outflow_expenses_bank: number;
+  outflow_expenses_total: number;
+  outflow_refunds_cash: number;
+  outflow_refunds_bank: number;
+  outflow_refunds_total: number;
+  outflow_cash: number;
+  outflow_bank: number;
+  outflow_total: number;
+  net_period_change: number;
+  remaining_cash: number;
+  remaining_bank: number;
+  remaining_total: number;
+  pending_expenses_count: number;
+  pending_expenses_amount: number;
+  low_balance_threshold: number;
+}
+
+export interface CashFlowEntry {
+  key: string;
+  record_id: number;
+  type: "inflow" | "expense" | "refund";
+  date: string;
+  display_date: string;
+  reference: string;
+  particulars: string;
+  category: string;
+  payment_mode: string;
+  bucket: "cash" | "bank";
+  credit: number;
+  debit: number;
+  balance_after: number;
+  document_url?: string | null;
+}
+
+export interface ExpenseRecord {
+  id: number;
+  voucher_number: string;
+  title: string;
+  category: string;
+  program_id?: number | null;
+  vendor_name: string;
+  vendor_phone?: string | null;
+  amount: number;
+  payment_mode: string;
+  reference_number?: string | null;
+  expense_date: string;
+  paid_by: string;
+  description?: string | null;
+  bill_attachment_path?: string | null;
+  status: "pending_approval" | "paid" | "cancelled";
+  approved_at?: string | null;
+  cancelled_at?: string | null;
+  cancellation_reason?: string | null;
+  program?: { id: number; title: string } | null;
+  recorder?: { id: number; name: string } | null;
+  approver?: { id: number; name: string } | null;
+  canceller?: { id: number; name: string } | null;
 }
 
 export interface GrievanceItem extends PublicGrievanceItem {

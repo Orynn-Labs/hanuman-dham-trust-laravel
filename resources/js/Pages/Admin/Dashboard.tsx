@@ -12,8 +12,10 @@ import {
   MessageSquareWarning,
   RefreshCw,
   ShieldCheck,
+  TrendingDown,
   UserCheck,
   Users,
+  Wallet,
 } from "lucide-react";
 import { PortalLayout } from "@/Layouts/PortalLayout";
 import { useTranslation } from "@/i18n/useTranslation";
@@ -34,6 +36,14 @@ interface AdminDashboardProps {
     today_donations_total?: number;
     month_donations_total?: number;
     cash_donations_total: number;
+    total_expenses?: number;
+    total_outgoing?: number;
+    today_expenses_total?: number;
+    month_expenses_total?: number;
+    pending_expenses?: number;
+    remaining_balance?: number;
+    remaining_cash?: number;
+    remaining_bank?: number;
     upcoming_events: number;
     published_notices: number;
     open_grievances?: number;
@@ -76,8 +86,12 @@ export default function AdminDashboard({
     { label: "Pending Renewals", value: stats.pending_renewals ?? 0, href: "/admin/renewals", icon: RefreshCw },
     { label: "Issued Ready-Made ID Cards", value: stats.issued_id_cards, href: "/admin/members", icon: IdCard },
     { label: "Verified Donations", value: `₹${stats.verified_donations_total.toLocaleString("en-IN")}`, href: "/admin/donations", icon: HeartHandshake },
+    { label: "Total Outgoing / Expenses", value: `₹${(stats.total_outgoing ?? stats.total_expenses ?? 0).toLocaleString("en-IN")}`, href: "/admin/expenses", icon: TrendingDown },
+    { label: "Remaining Balance", value: `₹${(stats.remaining_balance ?? 0).toLocaleString("en-IN")}`, href: "/admin/cash-flow", icon: Wallet },
+    { label: "Cash / Bank Balance", value: `₹${(stats.remaining_cash ?? 0).toLocaleString("en-IN")} / ₹${(stats.remaining_bank ?? 0).toLocaleString("en-IN")}`, href: "/admin/cash-flow", icon: Wallet },
     { label: "Today's Donations", value: `₹${(stats.today_donations_total ?? 0).toLocaleString("en-IN")}`, href: "/admin/reports", icon: HeartHandshake },
     { label: "This Month Donations", value: `₹${(stats.month_donations_total ?? 0).toLocaleString("en-IN")}`, href: "/admin/reports", icon: HeartHandshake },
+    { label: "This Month Expenses", value: `₹${(stats.month_expenses_total ?? 0).toLocaleString("en-IN")}`, href: "/admin/expenses", icon: TrendingDown },
     { label: "Pending Pledges", value: stats.pledged_donations, href: "/admin/donations", icon: AlertTriangle },
     { label: "Appointment Letters", value: stats.appointment_letters, href: "/admin/appointment-letters", icon: FileBadge2 },
     { label: "Certificates Issued", value: stats.certificates_count ?? 0, href: "/admin/certificates", icon: Award },

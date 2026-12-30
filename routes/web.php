@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\CertificateManagementController;
 use App\Http\Controllers\Admin\CmsManagementController;
 use App\Http\Controllers\Admin\DonationManagementController;
+use App\Http\Controllers\Admin\ExpenseManagementController;
 use App\Http\Controllers\Admin\GrievanceManagementController;
 use App\Http\Controllers\Admin\MemberManagementController;
 use App\Http\Controllers\Admin\NoticeManagementController;
@@ -193,6 +194,16 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::post('/donations/{donation}/cancel', [DonationManagementController::class, 'cancelDonation'])->name('donations.cancel');
     Route::patch('/donations/{donation}/visibility', [DonationManagementController::class, 'toggleDonorListVisibility'])->name('donations.visibility');
     Route::get('/donations/{donation}/receipt-pdf', [DonationManagementController::class, 'downloadReceiptPdf'])->name('donations.receipt-pdf');
+
+    // Expenses, Vouchers & Unified Cash Flow Ledger
+    Route::get('/expenses', [ExpenseManagementController::class, 'index'])->name('expenses.index');
+    Route::post('/expenses', [ExpenseManagementController::class, 'store'])->name('expenses.store');
+    Route::post('/expenses/{expense}/approve', [ExpenseManagementController::class, 'approve'])->name('expenses.approve');
+    Route::post('/expenses/{expense}/cancel', [ExpenseManagementController::class, 'cancel'])->name('expenses.cancel');
+    Route::get('/expenses/{expense}/voucher-pdf', [ExpenseManagementController::class, 'downloadVoucherPdf'])->name('expenses.voucher-pdf');
+    Route::get('/expenses/{expense}/attachment', [ExpenseManagementController::class, 'downloadAttachment'])->name('expenses.attachment');
+    Route::post('/finance/settings', [ExpenseManagementController::class, 'updateFinanceSettings'])->name('finance.settings');
+    Route::get('/cash-flow', [ExpenseManagementController::class, 'cashFlow'])->name('cash-flow.index');
 
     // Financial & Member Reports + Exports
     Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');

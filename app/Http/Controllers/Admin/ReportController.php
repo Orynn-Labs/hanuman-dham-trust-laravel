@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Donation;
+use App\Models\Expense;
 use App\Models\MemberProfile;
 use App\Models\SiteSetting;
 use App\Services\AuditLogService;
+use App\Services\CashFlowService;
 use App\Support\TrustCatalog;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -17,7 +19,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReportController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, CashFlowService $cashFlow): Response
     {
         $from = $request->string('from')->toString() ?: now()->startOfMonth()->toDateString();
         $to = $request->string('to')->toString() ?: now()->toDateString();
@@ -34,17 +36,20 @@ class ReportController extends Controller
                 'cause' => $cause,
             ],
             ...$data,
+            'cashFlow' => $cashFlow->getSummary($from, $to),
+            'expenseBreakdown' => $cashFlow->getExpenseBreakdown($from, $to),
             'causes' => Donation::distinct()->orderBy('cause')->pluck('cause')->values(),
         ]);
     }
 
-    public function exportCsv(Request $request): StreamedResponse
+    public function exportCsv(Request $request, CashFlowService $cashFlow): StreamedResponse
     {
         $type = $request->string('type')->toString() ?: 'donations';
         $from = $request->string('from')->toString() ?: now()->startOfYear()->toDateString();
         $to = $request->string('to')->toString() ?: now()->toDateString();
         $paymentMode = $request->string('payment_mode')->toString() ?: 'All';
         $cause = $request->string('cause')->toString() ?: 'All';
+        $bucket = $request->string('bucket')->toString() ?: 'All';
 
         AuditLogService::record(
             action: 'report.export_csv',
@@ -54,7 +59,7 @@ class ReportController extends Controller
 
         $filename = "hanuman-dham-{$type}-{$from}-to-{$to}.csv";
 
-        return response()->streamDownload(function () use ($type, $from, $to, $paymentMode, $cause) {
+        return response()->streamDownload(function () use ($type, $from, $to, $paymentMode, $cause, $bucket, $cashFlow) {
             $out = fopen('php://output', 'w');
             if ($out === false) {
                 return;
@@ -78,6 +83,56 @@ class ReportController extends Controller
                         ]));
                     }
                 });
+            } elseif ($type === 'expenses') {
+                fputcsv($out, ['Voucher No', 'Date', 'Title', 'Category', 'Program', 'Vendor / Payee', 'Vendor Phone', 'Payment Mode', 'Ref / Bill No', 'Paid By', 'Amount (INR)', 'Status', 'Cancellation Reason']);
+                Expense::with('program:id,title')
+                    ->whereDate('expense_date', '>=', $from)
+                    ->whereDate('expense_date', '<=', $to)
+                    ->when($paymentMode !== 'All' && $paymentMode !== '', fn ($q) => $q->where('payment_mode', $paymentMode))
+                    ->orderBy('expense_date')
+                    ->orderBy('id')
+                    ->chunk(200, function ($rows) use ($out) {
+                        foreach ($rows as $e) {
+                            fputcsv($out, array_map([$this, 'csvSafe'], [
+                                $e->voucher_number,
+                                optional($e->expense_date)->format('Y-m-d') ?? '',
+                                $e->title,
+                                $e->category,
+                                $e->program?->title ?? '',
+                                $e->vendor_name,
+                                $e->vendor_phone ?? '',
+                                $e->payment_mode,
+                                $e->reference_number ?? '',
+                                $e->paid_by,
+                                (string) $e->amount,
+                                $e->status,
+                                $e->cancellation_reason ?? '',
+                            ]));
+                        }
+                    });
+            } elseif ($type === 'cashflow') {
+                fputcsv($out, ['Date', 'Type', 'Reference', 'Particulars', 'Category', 'Mode', 'Bucket', 'Credit / Inflow (INR)', 'Debit / Outflow (INR)', 'Running Balance (INR)']);
+                $summary = $cashFlow->getSummary($from, $to);
+                $opening = match ($bucket) {
+                    'cash' => $summary['opening_cash'],
+                    'bank' => $summary['opening_bank'],
+                    default => $summary['opening_total'],
+                };
+                fputcsv($out, array_map([$this, 'csvSafe'], [$from, 'opening', '', 'Opening Balance', '', '', $bucket, '', '', (string) $opening]));
+                foreach ($cashFlow->getLedger($from, $to, $bucket) as $entry) {
+                    fputcsv($out, array_map([$this, 'csvSafe'], [
+                        $entry['date'],
+                        $entry['type'],
+                        $entry['reference'],
+                        $entry['particulars'],
+                        $entry['category'],
+                        $entry['payment_mode'],
+                        $entry['bucket'],
+                        (string) $entry['credit'],
+                        (string) $entry['debit'],
+                        (string) $entry['balance_after'],
+                    ]));
+                }
             } else {
                 fputcsv($out, ['Receipt No', 'Date', 'Donor Name', 'Email', 'Phone', 'PAN', 'City', 'Cause', 'Payment Mode', 'Txn Ref', 'Collected By', 'Amount (INR)', 'Status']);
                 $query = $this->donationsQuery($from, $to, $paymentMode, $cause);
@@ -106,7 +161,7 @@ class ReportController extends Controller
         }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
-    public function exportPdf(Request $request): HttpResponse
+    public function exportPdf(Request $request, CashFlowService $cashFlow): HttpResponse
     {
         $from = $request->string('from')->toString() ?: now()->startOfMonth()->toDateString();
         $to = $request->string('to')->toString() ?: now()->toDateString();
@@ -129,6 +184,8 @@ class ReportController extends Controller
             'to' => $to,
             'paymentMode' => $paymentMode,
             'cause' => $cause,
+            'cashFlow' => $cashFlow->getSummary($from, $to),
+            'expenseBreakdown' => $cashFlow->getExpenseBreakdown($from, $to),
             ...$data,
         ])->setPaper('a4', 'landscape');
 
